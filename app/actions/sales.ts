@@ -81,7 +81,7 @@ export async function refundSale(saleId: string) {
         .update({ status: 'refunding', updated_at: new Date().toISOString() })
         .eq('id', saleId)
         .eq('status', 'paid')
-        .select('stripe_payment_intent_id, total_amount')
+        .select('stripe_payment_intent_id, total_amount, refunded_amount')
         .single()
 
     if (claimError || !sale) throw new Error("Sale not found or not in paid status")
@@ -90,27 +90,44 @@ export async function refundSale(saleId: string) {
       throw new Error("No Stripe transaction linked to this sale")
     }
 
-    // 2. Initialize Stripe
-    const Stripe = (await import('stripe')).default
-    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-        apiVersion: '2026-01-28.clover',
-    })
+    const totalAmount = Number(sale.total_amount || 0)
+    const alreadyRefunded = Number(sale.refunded_amount || 0)
+    const remainingCents = Math.max(0, Math.round((totalAmount - alreadyRefunded) * 100))
 
-    // 3. Create Refund on Stripe
-    try {
-      await stripe.refunds.create({
-          payment_intent: sale.stripe_payment_intent_id,
+    // 2. Initialize Stripe & refund remaining balance (if any)
+    if (remainingCents > 0) {
+      const Stripe = (await import('stripe')).default
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
+          apiVersion: '2026-01-28.clover',
       })
-    } catch (stripeErr: any) {
-      // Stripe failed — revert status
-      await supabase.from('sales').update({ status: 'paid' }).eq('id', saleId)
-      throw stripeErr
+
+      // 3. Create Refund on Stripe for the remaining unrefunded balance
+      try {
+        await stripe.refunds.create({
+            payment_intent: sale.stripe_payment_intent_id,
+            amount: remainingCents,
+        })
+      } catch (stripeErr: any) {
+        // Stripe failed — revert status
+        await supabase.from('sales').update({ status: 'paid' }).eq('id', saleId)
+        throw stripeErr
+      }
     }
 
-    // 4. Finalize in Database
+    // 4. Finalize in Database (mark sale + any remaining items as refunded)
+    await supabase
+        .from('sale_items')
+        .update({ status: 'refunded' })
+        .eq('sale_id', saleId)
+        .neq('status', 'refunded')
+
     await supabase
         .from('sales')
-        .update({ status: 'refunded', updated_at: new Date().toISOString() })
+        .update({
+          status: 'refunded',
+          refunded_amount: totalAmount,
+          updated_at: new Date().toISOString(),
+        })
         .eq('id', saleId)
 
     revalidatePath(`/admin/sales/${saleId}`)
@@ -182,11 +199,28 @@ export async function refundSaleItem(saleItemId: string) {
     // 5. Finalize in Database
     await supabase.from('sale_items').update({ status: 'refunded' }).eq('id', saleItemId)
 
-    const newRefundTotal = Number(sale.refunded_amount || 0) + (totalRefundCents / 100)
-    await supabase.from('sales').update({ refunded_amount: newRefundTotal }).eq('id', sale.id)
+    const newRefundTotal = Math.round((Number(sale.refunded_amount || 0) + (totalRefundCents / 100)) * 100) / 100
+    const { count: remainingActiveItems } = await supabase
+      .from('sale_items')
+      .select('id', { count: 'exact', head: true })
+      .eq('sale_id', sale.id)
+      .neq('status', 'refunded')
+
+    const totalSaleAmount = Number(sale.total_amount || 0)
+    const isFullyRefunded = (remainingActiveItems ?? 0) === 0 || newRefundTotal >= totalSaleAmount - 0.005
+
+    await supabase
+      .from('sales')
+      .update({
+        refunded_amount: isFullyRefunded ? totalSaleAmount : newRefundTotal,
+        ...(isFullyRefunded ? { status: 'refunded' } : {}),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', sale.id)
 
     revalidatePath(`/admin/sales/${sale.id}`)
-    return { success: true, amount: totalRefundCents / 100 }
+    revalidatePath('/admin/sales')
+    return { success: true, amount: totalRefundCents / 100, fullyRefunded: isFullyRefunded }
 
   } catch (err: any) {
     console.error("Partial refund error:", err.message)

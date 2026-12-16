@@ -61,11 +61,15 @@ export const SaleShow = () => {
   }
 
   const handleRefund = async () => {
-    if (!confirm("CRITICAL: This will return the full amount to the customer via Stripe. Proceed?")) return
+    const remaining = Math.max(0, Number(sale?.total_amount || 0) - Number(sale?.refunded_amount || 0))
+    const label = Number(sale?.refunded_amount || 0) > 0
+      ? `the remaining $${remaining.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+      : `the full amount ($${remaining.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})`
+    if (!confirm(`CRITICAL: This will refund ${label} to the customer via Stripe. Proceed?`)) return
     setRefunding(true)
     const res = await refundSale(id as string)
     if (res.success) {
-      toast.success("Full refund issued successfully")
+      toast.success("Refund issued successfully")
       query?.refetch()
     } else {
       toast.error("Refund failed: " + res.error)
@@ -426,37 +430,77 @@ export const SaleShow = () => {
               Internal Controls
             </h3>
             <div className="space-y-2">
-              {sale.status !== 'cancelled' && (
+              {sale.status === 'refunded' ? (
+                <div className="p-3 bg-zinc-50 border border-zinc-200/70 rounded-xl flex items-center gap-2 text-xs font-semibold text-zinc-600">
+                  <CheckCircle2 size={15} className="text-emerald-600 shrink-0" />
+                  <span>Transaction fully refunded.</span>
+                </div>
+              ) : sale.status === 'cancelled' ? (
+                <div className="p-3 bg-rose-50/70 border border-rose-200/70 rounded-xl flex items-center gap-2 text-xs font-semibold text-rose-700">
+                  <XCircle size={15} className="shrink-0" />
+                  <span>Transaction cancelled.</span>
+                </div>
+              ) : sale.status === 'pending' ? (
                 <button
                   disabled={loading}
-                  onClick={() => handleStatusUpdate('cancelled')}
+                  onClick={() => {
+                    if (!confirm("Cancel this unpaid invoice? This action marks the transaction as cancelled.")) return
+                    handleStatusUpdate('cancelled')
+                  }}
                   className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-rose-200/80 text-rose-600 text-xs font-bold hover:bg-rose-50 transition-all"
                 >
-                  Cancel Transaction
+                  Cancel Unpaid Invoice
                   <XCircle size={15} />
                 </button>
-              )}
-              {sale.status === 'paid' && (
-                sale.stripe_payment_intent_id ? (
+              ) : sale.status === 'paid' ? (
+                netCollected <= 0 ? (
+                  <button
+                    disabled={loading}
+                    onClick={() => handleStatusUpdate('refunded')}
+                    className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-zinc-200 text-zinc-700 text-xs font-bold hover:bg-zinc-50 transition-all"
+                  >
+                    Mark Invoice as Refunded
+                    <CheckCircle2 size={15} className="text-emerald-600" />
+                  </button>
+                ) : sale.stripe_payment_intent_id ? (
                   <button
                     disabled={refunding}
                     onClick={handleRefund}
                     className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-amber-200 text-amber-700 text-xs font-bold hover:bg-amber-50 transition-all disabled:opacity-50"
                   >
-                    {refunding ? "Processing Refund..." : "Issue Full Refund"}
+                    <span>
+                      {refunding
+                        ? "Processing Refund..."
+                        : Number(sale.refunded_amount) > 0
+                          ? `Refund Remaining ($${netCollected.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})`
+                          : `Issue Full Refund ($${netCollected.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})`}
+                    </span>
                     {refunding ? <Loader2 size={15} className="animate-spin" /> : <CreditCard size={15} />}
                   </button>
                 ) : (
-                  <div className="p-3 bg-zinc-50 border border-zinc-200/70 rounded-xl space-y-1">
-                    <p className="text-[10px] font-black text-zinc-500 uppercase tracking-wider flex items-center gap-1.5">
-                      <Shield size={12} /> Manual Payment
-                    </p>
-                    <p className="text-[11px] text-zinc-400 leading-snug">
-                      No Stripe ID found. Automatic refunds are unavailable for this record.
-                    </p>
+                  <div className="space-y-2">
+                    <div className="p-3 bg-zinc-50 border border-zinc-200/70 rounded-xl space-y-1">
+                      <p className="text-[10px] font-black text-zinc-500 uppercase tracking-wider flex items-center gap-1.5">
+                        <Shield size={12} /> Manual Payment
+                      </p>
+                      <p className="text-[11px] text-zinc-400 leading-snug">
+                        No Stripe ID found. Automatic refunds are unavailable for this record.
+                      </p>
+                    </div>
+                    <button
+                      disabled={loading}
+                      onClick={() => {
+                        if (!confirm("Cancel this manually paid transaction?")) return
+                        handleStatusUpdate('cancelled')
+                      }}
+                      className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-rose-200/80 text-rose-600 text-xs font-bold hover:bg-rose-50 transition-all"
+                    >
+                      Cancel Transaction
+                      <XCircle size={15} />
+                    </button>
                   </div>
                 )
-              )}
+              ) : null}
             </div>
           </section>
         </div>
