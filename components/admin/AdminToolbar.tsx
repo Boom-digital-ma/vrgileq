@@ -16,35 +16,59 @@ export default function AdminToolbar() {
   const supabase = createClient();
 
   useEffect(() => {
-    async function getProfile() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        const { data } = await supabase
-          .from("profiles")
-          .select("role, full_name")
-          .eq("id", user.id)
-          .single();
-        
-        if (data?.role === "admin") {
-          setProfile(data);
-          setIsVisible(true);
-          fetchStats();
+    let cancelled = false
+
+    async function fetchStats() {
+      try {
+        const [auctionsCount, bidsCount] = await Promise.all([
+          supabase.from('auctions').select('id', { count: 'exact', head: true }).eq('status', 'live'),
+          supabase.from('bids').select('id', { count: 'exact', head: true })
+        ]);
+        if (!cancelled) {
+          setStats({
+            activeAuctions: auctionsCount.count || 0,
+            totalBids: bidsCount.count || 0
+          });
+        }
+      } catch {
+        // Non-critical toolbar stats
+      }
+    }
+
+    async function getProfile(attempt = 0) {
+      try {
+        const { data: { session }, error } = await supabase.auth.getSession();
+        if (error) throw error;
+        const user = session?.user;
+        if (user && !cancelled) {
+          const { data } = await supabase
+            .from("profiles")
+            .select("role, full_name")
+            .eq("id", user.id)
+            .single();
+
+          if (data?.role === "admin" && !cancelled) {
+            setProfile(data);
+            setIsVisible(true);
+            fetchStats();
+          }
+        }
+      } catch (err: any) {
+        const isAbort =
+          err?.name === 'AbortError' ||
+          err?.message?.includes('AbortError') ||
+          err?.message?.includes('signal is aborted');
+        if (isAbort && attempt < 2 && !cancelled) {
+          await new Promise((r) => setTimeout(r, 150));
+          return getProfile(attempt + 1);
         }
       }
     }
 
-    async function fetchStats() {
-        const [auctionsCount, bidsCount] = await Promise.all([
-            supabase.from('auctions').select('id', { count: 'exact', head: true }).eq('status', 'live'),
-            supabase.from('bids').select('id', { count: 'exact', head: true })
-        ]);
-        setStats({
-            activeAuctions: auctionsCount.count || 0,
-            totalBids: bidsCount.count || 0
-        });
-    }
-
     getProfile();
+    return () => {
+      cancelled = true;
+    };
   }, [supabase]);
 
   if (!isVisible) return null;

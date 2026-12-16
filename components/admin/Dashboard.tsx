@@ -1,5 +1,6 @@
 'use client'
 
+import { useMemo } from "react"
 import { useList } from "@refinedev/core"
 import { 
   Users, 
@@ -32,9 +33,12 @@ import {
   Bar, 
   Cell
 } from 'recharts'
-import { format, subDays, startOfMonth, subMonths, isSameDay } from 'date-fns'
+import { format, subDays, startOfDay, startOfMonth, subMonths, isSameDay } from 'date-fns'
 
 export const Dashboard = () => {
+  // Stable date filter so TanStack Query does not abort & refetch on every render
+  const sevenDaysAgoIso = useMemo(() => startOfDay(subDays(new Date(), 7)).toISOString(), [])
+
   // Fetching resources with minimal selects
   const eventsResult = useList({ resource: "auction_events", meta: { select: "id, title, status, start_at, ends_at, image_url" }, pagination: { mode: "off" } })
   const auctionsResult = useList({ resource: "auctions", meta: { select: "id, status, current_price, winner_id, bids(count)" }, pagination: { mode: "off" } })
@@ -51,7 +55,7 @@ export const Dashboard = () => {
         {
             field: "created_at",
             operator: "gte",
-            value: subDays(new Date(), 7).toISOString()
+            value: sevenDaysAgoIso
         }
     ],
     pagination: { mode: "off" }
@@ -221,8 +225,8 @@ export const Dashboard = () => {
               <div className={cn("p-2 rounded-xl border transition-colors group-hover:bg-white", stat.bg, stat.border)}>
                 <stat.icon size={18} className={stat.color} />
               </div>
-              <div className="h-8 w-16 opacity-40 group-hover:opacity-100 transition-opacity">
-                <ResponsiveContainer width="100%" height="100%">
+              <div className="h-8 w-16 min-w-0 opacity-40 group-hover:opacity-100 transition-opacity">
+                <ResponsiveContainer width="100%" height={32} minWidth={0}>
                   <AreaChart data={last7Days}>
                     <Area type="monotone" dataKey="count" stroke={stat.color.replace('text-', '#').replace('-600', '')} fill={stat.color.replace('text-', '#').replace('-600', '')} fillOpacity={0.1} />
                   </AreaChart>
@@ -241,7 +245,7 @@ export const Dashboard = () => {
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Main Trend Chart */}
-        <div className="lg:col-span-2 bg-white border border-zinc-200 rounded-2xl p-5 shadow-sm">
+        <div className="lg:col-span-2 min-w-0 bg-white border border-zinc-200 rounded-2xl p-5 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-400 flex items-center gap-1.5">
@@ -254,8 +258,8 @@ export const Dashboard = () => {
               <span className="text-[10px] font-bold text-zinc-500">Live Signals</span>
             </div>
           </div>
-          <div className="h-[220px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
+          <div className="h-[220px] w-full min-w-0">
+            <ResponsiveContainer width="100%" height={220} minWidth={0}>
               <AreaChart data={last7Days}>
                 <defs>
                   <linearGradient id="colorBids" x1="0" y1="0" x2="0" y2="1">
@@ -274,15 +278,15 @@ export const Dashboard = () => {
         </div>
 
         {/* Monthly User Registration Chart */}
-        <div className="bg-white border border-zinc-200 rounded-2xl p-5 shadow-sm">
+        <div className="min-w-0 bg-white border border-zinc-200 rounded-2xl p-5 shadow-sm">
           <div className="mb-4">
             <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-400 flex items-center gap-1.5">
               <Users size={13} className="text-primary" /> User Growth
             </h3>
             <p className="text-xs font-bold text-zinc-800 mt-0.5">Client signups (last 6 months)</p>
           </div>
-          <div className="h-[220px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
+          <div className="h-[220px] w-full min-w-0">
+            <ResponsiveContainer width="100%" height={220} minWidth={0}>
               <BarChart data={monthlyRegistrationTrend}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
                 <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: '#A1A1AA' }} dy={6} />

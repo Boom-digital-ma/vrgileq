@@ -84,9 +84,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       }
     },
     getIdentity: async () => {
-      const { data } = await supabaseClient.auth.getUser();
-      if (data?.user) return { ...data.user, name: data.user.email };
-      return null;
+      try {
+        const { data, error } = await supabaseClient.auth.getSession();
+        if (error) return null;
+        if (data?.session?.user) {
+          return { ...data.session.user, name: data.session.user.email };
+        }
+        return null;
+      } catch {
+        return null;
+      }
     },
     onError: async (error) => {
       // Ignore AbortErrors (React Strict Mode / navigation)

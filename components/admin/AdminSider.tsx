@@ -31,16 +31,40 @@ export const AdminSider = ({ isOpen, onClose }: { isOpen?: boolean, onClose?: ()
   const supabase = createClient()
 
   useEffect(() => {
-    async function fetchRole() {
-        const { data: { user } } = await supabase.auth.getUser()
-        if (user) {
-            const { data } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-            if (data) setDbRole(data.role)
+    let cancelled = false
+
+    async function fetchRole(attempt = 0) {
+      try {
+        const { data: { session }, error } = await supabase.auth.getSession()
+        if (error) throw error
+        if (session?.user && !cancelled) {
+          const { data } = await supabase
+            .from('profiles')
+            .select('role')
+            .eq('id', session.user.id)
+            .single()
+          if (data && !cancelled) setDbRole(data.role)
         }
-        setLoading(false)
+      } catch (err: any) {
+        const isAbort =
+          err?.name === 'AbortError' ||
+          err?.message?.includes('AbortError') ||
+          err?.message?.includes('signal is aborted')
+        if (isAbort && attempt < 2 && !cancelled) {
+          await new Promise((r) => setTimeout(r, 150))
+          await fetchRole(attempt + 1)
+          return
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
     }
+
     fetchRole()
-  }, [])
+    return () => {
+      cancelled = true
+    }
+  }, [supabase])
 
   const userRole = dbRole || identity?.role || 'client'
 
