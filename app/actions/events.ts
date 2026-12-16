@@ -148,3 +148,257 @@ export async function deleteEventPickupSlots(eventId: string) {
     revalidatePath(`/admin/events/${eventId}`)
     return { success: true }
 }
+
+async function requireAdmin() {
+    const supabase = await createClient()
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+
+    if (authError || !user) {
+        return { error: 'Unauthorized: please sign in again.' }
+    }
+
+    const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', user.id)
+        .single()
+
+    if (profileError || profile?.role !== 'admin') {
+        return { error: 'Forbidden: administrator access required.' }
+    }
+
+    return { user }
+}
+
+export interface EventDeletionImpact {
+    eventTitle: string
+    eventStatus: string
+    lotCount: number
+    salesCount: number
+    paidSalesCount: number
+    totalRevenue: number
+    saleIds: string[]
+    auctionIds: string[]
+    slotIds: string[]
+}
+
+async function computeEventDeletionImpact(eventId: string): Promise<{ data?: EventDeletionImpact; error?: string }> {
+    const adminSupabase = createAdminClient()
+
+    const [eventRes, auctionsRes, slotsRes, directSalesRes] = await Promise.all([
+        adminSupabase.from('auction_events').select('id, title, status').eq('id', eventId).single(),
+        adminSupabase.from('auctions').select('id').eq('event_id', eventId),
+        adminSupabase.from('pickup_slots').select('id').eq('event_id', eventId),
+        adminSupabase.from('sales').select('id, status, total_amount').eq('event_id', eventId),
+    ])
+
+    if (eventRes.error || !eventRes.data) {
+        return { error: 'Event not found.' }
+    }
+
+    const auctionIds = (auctionsRes.data || []).map((a) => a.id)
+    const slotIds = (slotsRes.data || []).map((s) => s.id)
+
+    const salesMap = new Map<string, { id: string; status: string | null; total_amount: number | null }>()
+    for (const sale of directSalesRes.data || []) {
+        salesMap.set(sale.id, sale)
+    }
+
+    if (auctionIds.length > 0) {
+        const [legacySalesRes, saleItemsRes] = await Promise.all([
+            adminSupabase.from('sales').select('id, status, total_amount').in('auction_id', auctionIds),
+            adminSupabase.from('sale_items').select('sale_id').in('auction_id', auctionIds),
+        ])
+
+        for (const sale of legacySalesRes.data || []) {
+            salesMap.set(sale.id, sale)
+        }
+
+        const missingSaleIds = Array.from(
+            new Set(
+                (saleItemsRes.data || [])
+                    .map((item) => item.sale_id)
+                    .filter((id): id is string => Boolean(id) && !salesMap.has(id))
+            )
+        )
+
+        if (missingSaleIds.length > 0) {
+            const { data: extraSales } = await adminSupabase
+                .from('sales')
+                .select('id, status, total_amount')
+                .in('id', missingSaleIds)
+
+            for (const sale of extraSales || []) {
+                salesMap.set(sale.id, sale)
+            }
+        }
+    }
+
+    const allSales = Array.from(salesMap.values())
+    const paidSales = allSales.filter((s) => s.status === 'paid')
+    const totalRevenue = paidSales.reduce((acc, s) => acc + Number(s.total_amount || 0), 0)
+
+    return {
+        data: {
+            eventTitle: eventRes.data.title,
+            eventStatus: eventRes.data.status,
+            lotCount: auctionIds.length,
+            salesCount: allSales.length,
+            paidSalesCount: paidSales.length,
+            totalRevenue,
+            saleIds: allSales.map((s) => s.id),
+            auctionIds,
+            slotIds,
+        },
+    }
+}
+
+export async function getEventDeletionImpact(eventId: string) {
+    try {
+        const authCheck = await requireAdmin()
+        if (authCheck.error) return { error: authCheck.error }
+
+        const impact = await computeEventDeletionImpact(eventId)
+        if (impact.error || !impact.data) {
+            return { error: impact.error || 'Unable to inspect event dependencies.' }
+        }
+
+        const { eventTitle, eventStatus, lotCount, salesCount, paidSalesCount, totalRevenue } = impact.data
+        return {
+            success: true,
+            data: { eventTitle, eventStatus, lotCount, salesCount, paidSalesCount, totalRevenue },
+        }
+    } catch (err: any) {
+        console.error('EVENT DELETION IMPACT ERROR:', err)
+        return { error: err.message || 'Failed to inspect event dependencies.' }
+    }
+}
+
+export async function deleteEventAction(eventId: string, force: boolean = false) {
+    try {
+        const authCheck = await requireAdmin()
+        if (authCheck.error) return { error: authCheck.error }
+
+        const adminSupabase = createAdminClient()
+
+        // 1. Prefer atomic PostgreSQL RPC when deployed
+        const { data: rpcData, error: rpcError } = await adminSupabase.rpc('delete_auction_event', {
+            p_event_id: eventId,
+            p_force: force,
+        })
+
+        const isMissingRpc =
+            rpcError &&
+            (rpcError.code === 'PGRST202' ||
+                rpcError.code === '42883' ||
+                rpcError.message?.toLowerCase().includes('could not find the function'))
+
+        if (!rpcError && rpcData) {
+            const result = rpcData as {
+                success?: boolean
+                blocked?: boolean
+                salesCount?: number
+                paidSalesCount?: number
+                totalRevenue?: number
+                deletedSales?: number
+                error?: string
+            }
+
+            if (result.blocked) {
+                return {
+                    success: false,
+                    blocked: true,
+                    salesCount: result.salesCount || 0,
+                    paidSalesCount: result.paidSalesCount || 0,
+                    totalRevenue: Number(result.totalRevenue || 0),
+                    error: result.error,
+                }
+            }
+
+            if (!result.success) {
+                return { error: result.error || 'Failed to delete event.' }
+            }
+
+            revalidatePath('/admin/events')
+            revalidatePath('/admin/sales')
+            revalidatePath('/admin/auctions')
+            revalidatePath('/admin/logistics')
+            revalidatePath('/admin')
+
+            return { success: true, deletedSales: result.deletedSales || 0 }
+        }
+
+        if (rpcError && !isMissingRpc) {
+            throw rpcError
+        }
+
+        // 2. Fallback path when the SQL migration has not yet been applied
+        const impactRes = await computeEventDeletionImpact(eventId)
+        if (impactRes.error || !impactRes.data) {
+            return { error: impactRes.error || 'Event not found.' }
+        }
+
+        const { salesCount, paidSalesCount, totalRevenue, saleIds, auctionIds, slotIds } = impactRes.data
+
+        if (salesCount > 0 && !force) {
+            return {
+                success: false,
+                blocked: true,
+                salesCount,
+                paidSalesCount,
+                totalRevenue,
+                error: `Cannot delete event with ${salesCount} associated invoice(s). Use Force Delete to permanently remove both the event and its invoices.`,
+            }
+        }
+
+        if (force) {
+            if (auctionIds.length > 0) {
+                const { error: itemsByAuctionErr } = await adminSupabase
+                    .from('sale_items')
+                    .delete()
+                    .in('auction_id', auctionIds)
+                if (itemsByAuctionErr) throw itemsByAuctionErr
+            }
+
+            if (saleIds.length > 0) {
+                const { error: itemsBySaleErr } = await adminSupabase
+                    .from('sale_items')
+                    .delete()
+                    .in('sale_id', saleIds)
+                if (itemsBySaleErr) throw itemsBySaleErr
+
+                const { error: salesDeleteErr } = await adminSupabase
+                    .from('sales')
+                    .delete()
+                    .in('id', saleIds)
+                if (salesDeleteErr) throw salesDeleteErr
+            }
+        }
+
+        if (slotIds.length > 0) {
+            const { error: detachSlotsErr } = await adminSupabase
+                .from('sales')
+                .update({ pickup_slot_id: null })
+                .in('pickup_slot_id', slotIds)
+            if (detachSlotsErr) throw detachSlotsErr
+        }
+
+        const { error: deleteEventErr } = await adminSupabase
+            .from('auction_events')
+            .delete()
+            .eq('id', eventId)
+
+        if (deleteEventErr) throw deleteEventErr
+
+        revalidatePath('/admin/events')
+        revalidatePath('/admin/sales')
+        revalidatePath('/admin/auctions')
+        revalidatePath('/admin/logistics')
+        revalidatePath('/admin')
+
+        return { success: true, deletedSales: force ? saleIds.length : 0 }
+    } catch (err: any) {
+        console.error('EVENT DELETION ERROR:', err)
+        return { error: err.message || 'Failed to delete event.' }
+    }
+}

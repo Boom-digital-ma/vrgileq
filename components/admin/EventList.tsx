@@ -1,14 +1,14 @@
 'use client'
 
-import { useTable, useNavigation, useDelete, useForm, useList } from "@refinedev/core"
-import { Edit, Trash2, Plus, Loader2, Calendar, DollarSign, Eye, Save, Gavel, ArrowLeft, Copy, AlertCircle } from "lucide-react"
+import { useTable, useNavigation, useForm, useList, useInvalidate } from "@refinedev/core"
+import { Edit, Trash2, Plus, Loader2, Calendar, DollarSign, Eye, Save, Gavel, Copy, AlertCircle, AlertTriangle, ShieldAlert, FileText } from "lucide-react"
 import { cn, formatEventDate, formatDateForInput, parseNYTimeToUTC } from "@/lib/utils"
 import { useState } from "react"
-import { Modal, ConfirmModal } from "./Modal"
+import { Modal } from "./Modal"
 import { ImageUpload } from "./ImageUpload"
 import { toast } from "sonner"
 import { createClient } from "@/lib/supabase/client"
-import { duplicateEvent } from "@/app/actions/events"
+import { duplicateEvent, getEventDeletionImpact, deleteEventAction } from "@/app/actions/events"
 
 export const EventList = () => {
   const [activeTab, setActiveTab] = useState<'all' | 'live' | 'upcoming' | 'closed'>('all')
@@ -68,14 +68,27 @@ export const EventList = () => {
   const events = tableQuery?.data?.data || []
   const isLoading = tableQuery?.isLoading
 
-  const { mutate: deleteRecord } = useDelete()
+  const invalidate = useInvalidate()
 
   // --- ÉTATS DES MODALES ---
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [isEditOpen, setIsEditOpen] = useState(false)
-  const [isDeleteOpen, setIsDeleteOpen] = useState(false) // AJOUTÉ
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [uploadedImages, setUploadedImages] = useState<string[]>([])
+
+  // --- ÉTATS SUPPRESSION HYBRIDE ---
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string; status: string } | null>(null)
+  const [deleteImpact, setDeleteImpact] = useState<{
+    lotCount: number
+    salesCount: number
+    paidSalesCount: number
+    totalRevenue: number
+  } | null>(null)
+  const [isLoadingImpact, setIsLoadingImpact] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
+  const [showForceConfirm, setShowForceConfirm] = useState(false)
+  const [forceConfirmInput, setForceConfirmInput] = useState("")
 
   // --- FORMULAIRES ---
   const createForm = useForm({ 
@@ -99,9 +112,89 @@ export const EventList = () => {
     setIsEditOpen(true)
   }
 
-  const handleDeleteClick = (id: string) => {
-    setSelectedId(id)
+  const closeDeleteModal = () => {
+    if (isDeleting) return
+    setIsDeleteOpen(false)
+    setDeleteTarget(null)
+    setDeleteImpact(null)
+    setShowForceConfirm(false)
+    setForceConfirmInput("")
+  }
+
+  const handleDeleteClick = async (event: any) => {
+    setSelectedId(event.id)
+    setDeleteTarget({ id: event.id, title: event.title, status: event.status })
+    setDeleteImpact(null)
+    setShowForceConfirm(false)
+    setForceConfirmInput("")
     setIsDeleteOpen(true)
+    setIsLoadingImpact(true)
+
+    const res = await getEventDeletionImpact(event.id)
+    if (res.success && res.data) {
+      setDeleteImpact({
+        lotCount: res.data.lotCount,
+        salesCount: res.data.salesCount,
+        paidSalesCount: res.data.paidSalesCount,
+        totalRevenue: res.data.totalRevenue,
+      })
+    } else {
+      toast.error(res.error || "Failed to check event dependencies")
+      setIsDeleteOpen(false)
+    }
+    setIsLoadingImpact(false)
+  }
+
+  const handleConfirmDelete = async (force: boolean) => {
+    if (!deleteTarget) return
+    if (force && forceConfirmInput.trim().toUpperCase() !== "DELETE") {
+      toast.error('Please type "DELETE" to confirm permanent removal.')
+      return
+    }
+
+    setIsDeleting(true)
+    try {
+      const res = await deleteEventAction(deleteTarget.id, force)
+
+      if (res.blocked) {
+        setDeleteImpact((prev) => ({
+          lotCount: prev?.lotCount ?? 0,
+          salesCount: res.salesCount ?? prev?.salesCount ?? 1,
+          paidSalesCount: res.paidSalesCount ?? prev?.paidSalesCount ?? 0,
+          totalRevenue: res.totalRevenue ?? prev?.totalRevenue ?? 0,
+        }))
+        toast.warning(res.error || "This event has invoices. Use Force Delete to remove it.")
+        return
+      }
+
+      if (!res.success) {
+        toast.error(res.error || "Failed to delete event")
+        return
+      }
+
+      toast.success(
+        force && (res.deletedSales ?? 0) > 0
+          ? `Event and ${res.deletedSales} associated invoice(s) permanently deleted.`
+          : "Event deleted successfully."
+      )
+
+      setIsDeleteOpen(false)
+      setDeleteTarget(null)
+      setDeleteImpact(null)
+      setShowForceConfirm(false)
+      setForceConfirmInput("")
+
+      tableQuery?.refetch?.()
+      invalidate({ resource: "auction_events", invalidates: ["list", "many"] })
+      if (force) {
+        invalidate({ resource: "sales", invalidates: ["list", "many"] })
+        invalidate({ resource: "auctions", invalidates: ["list", "many"] })
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Unexpected error while deleting event")
+    } finally {
+      setIsDeleting(false)
+    }
   }
 
   const handleCreateSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -226,7 +319,7 @@ export const EventList = () => {
                         </button>
                         <button onClick={() => handleEditClick(event)} className="p-2 hover:bg-zinc-50 rounded-xl transition-colors text-zinc-400 hover:text-zinc-900"><Edit size={18} /></button>
                         <button onClick={() => show("auction_events", event.id)} className="p-2 hover:bg-zinc-50 rounded-xl transition-colors text-zinc-400 hover:text-zinc-900"><Eye size={18} /></button>
-                        <button onClick={() => handleDeleteClick(event.id)} className="p-2 hover:bg-rose-50 rounded-xl transition-colors text-zinc-300 hover:text-rose-600"><Trash2 size={18} /></button>
+                        <button onClick={() => handleDeleteClick(event)} className="p-2 hover:bg-rose-50 rounded-xl transition-colors text-zinc-300 hover:text-rose-600" title="Delete Event"><Trash2 size={18} /></button>
                     </div>
                 </div>
                 
@@ -350,15 +443,166 @@ export const EventList = () => {
         })()}
       </Modal>
 
-      <ConfirmModal 
-        isOpen={isDeleteOpen} 
-        onClose={() => setIsDeleteOpen(false)} 
-        onConfirm={() => deleteRecord({ resource: "auction_events", id: selectedId! })}
-        title="Cancel Sale Event"
-        message="Are you sure? This action will remove the event registry entry."
-        confirmText="Cancel Event"
-        variant="danger"
-      />
+      <Modal
+        isOpen={isDeleteOpen}
+        onClose={closeDeleteModal}
+        title={deleteImpact && deleteImpact.salesCount > 0 ? "Protected Event — Invoices Attached" : "Delete Auction Event"}
+        maxWidth="max-w-lg"
+      >
+        <div className="p-8 space-y-6 font-sans not-italic text-zinc-900">
+          {isLoadingImpact ? (
+            <div className="py-10 flex flex-col items-center justify-center gap-3 text-zinc-400">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <p className="text-xs font-bold uppercase tracking-widest">Checking invoices & dependencies...</p>
+            </div>
+          ) : deleteImpact && deleteImpact.salesCount > 0 ? (
+            <>
+              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 flex items-start gap-4">
+                <div className="h-10 w-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                  <ShieldAlert size={20} />
+                </div>
+                <div className="space-y-1.5">
+                  <p className="text-xs font-black uppercase tracking-wider text-amber-900">
+                    Standard deletion blocked
+                  </p>
+                  <p className="text-xs text-amber-800/90 leading-relaxed">
+                    <span className="font-bold">{deleteTarget?.title}</span> has active billing records attached. Normal deletion is prevented to protect invoices and revenue history.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div className="bg-zinc-50 border border-zinc-200 rounded-2xl p-4 text-center">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Lots</p>
+                  <p className="text-xl font-black text-zinc-900 mt-1">{deleteImpact.lotCount}</p>
+                </div>
+                <div className="bg-zinc-50 border border-zinc-200 rounded-2xl p-4 text-center">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Invoices</p>
+                  <p className="text-xl font-black text-rose-600 mt-1">{deleteImpact.salesCount}</p>
+                </div>
+                <div className="bg-zinc-50 border border-zinc-200 rounded-2xl p-4 text-center">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Paid Vol.</p>
+                  <p className="text-xl font-black text-zinc-900 mt-1">
+                    ${deleteImpact.totalRevenue.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                  </p>
+                </div>
+              </div>
+
+              {deleteImpact.paidSalesCount > 0 && (
+                <div className="flex items-center gap-2.5 text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3">
+                  <FileText size={16} className="shrink-0" />
+                  <span>
+                    Includes {deleteImpact.paidSalesCount} paid invoice(s). Deleting them will remove their Gate Passes and affect dashboard revenue totals.
+                  </span>
+                </div>
+              )}
+
+              {!showForceConfirm ? (
+                <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={closeDeleteModal}
+                    className="flex-1 px-5 py-3 text-xs font-bold uppercase tracking-widest text-zinc-600 bg-zinc-100 hover:bg-zinc-200 rounded-xl transition-all"
+                  >
+                    Keep Event
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowForceConfirm(true)}
+                    className="flex-1 px-5 py-3 text-xs font-bold uppercase tracking-widest text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition-all"
+                  >
+                    Force Delete...
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-4 border-t border-zinc-100 pt-5">
+                  <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 space-y-2">
+                    <p className="text-xs font-black uppercase tracking-wider text-rose-800 flex items-center gap-2">
+                      <AlertTriangle size={15} /> Final Confirmation Required
+                    </p>
+                    <p className="text-xs text-rose-700 leading-relaxed">
+                      This will permanently delete the event, its <strong>{deleteImpact.lotCount}</strong> lot(s), all bids, pickup slots, and all <strong>{deleteImpact.salesCount}</strong> invoice(s). This action cannot be undone.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-black uppercase tracking-widest text-zinc-500 block mb-2">
+                      Type <span className="text-rose-600">DELETE</span> to confirm
+                    </label>
+                    <input
+                      type="text"
+                      value={forceConfirmInput}
+                      onChange={(e) => setForceConfirmInput(e.target.value)}
+                      placeholder="DELETE"
+                      autoFocus
+                      className={cn(inputClasses, "border-rose-200 focus:border-rose-500 focus:ring-rose-500/10 uppercase tracking-widest font-bold")}
+                    />
+                  </div>
+
+                  <div className="flex gap-3 pt-1">
+                    <button
+                      type="button"
+                      disabled={isDeleting}
+                      onClick={closeDeleteModal}
+                      className="flex-1 px-5 py-3 text-xs font-bold uppercase tracking-widest text-zinc-500 bg-zinc-100 hover:bg-zinc-200 rounded-xl transition-all disabled:opacity-50"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isDeleting || forceConfirmInput.trim().toUpperCase() !== "DELETE"}
+                      onClick={() => handleConfirmDelete(true)}
+                      className="flex-1 px-5 py-3 text-xs font-bold uppercase tracking-widest text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition-all shadow-lg shadow-rose-600/20 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    >
+                      {isDeleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
+                      Force Delete All
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="flex items-start gap-4">
+                <div className="h-12 w-12 rounded-2xl bg-rose-50 text-rose-500 border border-rose-100 flex items-center justify-center shrink-0">
+                  <AlertTriangle size={22} />
+                </div>
+                <div className="space-y-1.5">
+                  <p className="text-sm font-bold text-zinc-900">
+                    Delete &ldquo;{deleteTarget?.title}&rdquo;?
+                  </p>
+                  <p className="text-xs text-zinc-500 leading-relaxed">
+                    This event has no invoices attached. Deleting it will permanently remove the event
+                    {deleteImpact && deleteImpact.lotCount > 0
+                      ? ` along with its ${deleteImpact.lotCount} lot(s), bids, and pickup slots.`
+                      : " from the registry."}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={closeDeleteModal}
+                  className="flex-1 px-5 py-3 text-xs font-bold uppercase tracking-widest text-zinc-500 bg-zinc-100 hover:bg-zinc-200 rounded-xl transition-all disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={() => handleConfirmDelete(false)}
+                  className="flex-1 px-5 py-3 text-xs font-bold uppercase tracking-widest text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition-all shadow-lg shadow-rose-600/20 disabled:opacity-50 flex items-center justify-center gap-2"
+                >
+                  {isDeleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
+                  Delete Event
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </Modal>
     </div>
   )
 }
