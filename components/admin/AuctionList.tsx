@@ -1,7 +1,7 @@
 'use client'
 
 import { useTable, useNavigation, useDelete, useForm, useSelect } from "@refinedev/core"
-import { Edit, Trash2, Plus, Loader2, Package, Search, Save, Filter, Gavel, Eye, ArrowLeft, Copy, AlertCircle } from "lucide-react"
+import { Edit, Trash2, Plus, Loader2, Package, Search, Save, Gavel, Eye, ArrowLeft, ArrowRight, Copy, AlertCircle, X } from "lucide-react"
 import { cn, formatDateForInput } from "@/lib/utils"
 import { useState, useEffect } from "react"
 import { Modal, ConfirmModal } from "./Modal"
@@ -14,12 +14,14 @@ export const AuctionList = () => {
   
   const result = useTable({
     resource: "auctions",
-    meta: { select: "*, auction_events(title), bids(id), categories(name)" },
-    pagination: { pageSize: 10 }
+    meta: { select: "*, auction_events(title), bids(count), categories(name)" },
+    sorters: { initial: [{ field: "created_at", order: "desc" }] },
+    pagination: { pageSize: 25 }
   })
 
   const tableQuery = (result as any).tableQuery;
   const auctions = tableQuery?.data?.data || []
+  const totalLots = tableQuery?.data?.total ?? auctions.length
   const isLoading = tableQuery?.isLoading
 
   const handleDuplicate = async (id: string) => {
@@ -38,6 +40,8 @@ export const AuctionList = () => {
     setCurrent,
     currentPage = 1,
     setCurrentPage,
+    pageSize = 25,
+    setPageSize,
     pageCount = 1,
     setFilters, 
     filters 
@@ -63,10 +67,12 @@ export const AuctionList = () => {
   const handleSearch = (val: string) => {
     setSearchValue(val)
     setFilters([{ field: "title", operator: "contains", value: val || undefined }], "merge")
+    setActivePage?.(1)
   }
 
   const handleStatusFilter = (status: string) => {
     setFilters([{ field: "status", operator: "eq", value: status === "all" ? undefined : status }], "merge")
+    setActivePage?.(1)
   }
 
   const handleEditClick = (id: string) => {
@@ -83,169 +89,203 @@ export const AuctionList = () => {
   const labelClasses = "text-[11px] font-black uppercase tracking-widest text-zinc-400 ml-1 mb-1 block"
 
   if (isLoading) return (
-    <div className="p-20 text-center flex flex-col items-center gap-4">
-        <Loader2 className="h-10 w-10 text-primary animate-spin" />
-        <p className="text-zinc-400 font-bold uppercase tracking-widest text-[10px]">Filtering Inventory...</p>
+    <div className="p-16 text-center flex flex-col items-center gap-3">
+      <Loader2 className="h-8 w-8 text-primary animate-spin" />
+      <p className="text-zinc-400 font-bold uppercase tracking-widest text-[10px]">Loading Inventory...</p>
     </div>
   )
 
+  const currentStatus = filters.find((f: any) => f.field === "status")?.value || 'all'
+  const showingFrom = totalLots === 0 ? 0 : (activePage - 1) * pageSize + 1
+  const showingTo = Math.min(activePage * pageSize, totalLots)
+
   return (
-    <div className="space-y-8 text-zinc-900">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <div>
-            <h1 className="text-3xl font-black uppercase tracking-tighter">Inventory</h1>
-            <p className="text-xs font-medium text-zinc-500 uppercase tracking-widest">{auctions.length} Lots Managed</p>
+    <div className="space-y-4 text-zinc-900 pb-10">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-baseline gap-3">
+          <h1 className="text-2xl font-black uppercase tracking-tight">Lots Inventory</h1>
+          <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">{totalLots.toLocaleString()} lots</span>
         </div>
-        <button 
-            onClick={() => setIsCreateOpen(true)}
-            className="inline-flex items-center gap-2 bg-zinc-900 text-white px-6 py-3 rounded-xl text-xs font-bold transition-all shadow-lg active:scale-95"
+        <button
+          onClick={() => setIsCreateOpen(true)}
+          className="inline-flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-sm active:scale-95 self-start sm:self-auto"
         >
-            <Plus size={16} /> Create New Lot
+          <Plus size={15} /> Create Lot
         </button>
       </div>
 
-      {/* Barre de recherche et filtres RÉ-INTÉGRÉS */}
-      <div className="flex flex-col md:flex-row gap-4 items-center bg-white p-4 rounded-2xl border border-zinc-200 shadow-sm">
-        <div className="relative flex-1 w-full">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
-            <input 
-                type="text" 
-                placeholder="Search lots by title..." 
-                value={searchValue}
-                onChange={(e) => handleSearch(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 text-sm border-none outline-none focus:ring-0 placeholder:text-zinc-400 bg-transparent"
-            />
+      {/* Compact Filter Bar */}
+      <div className="flex flex-col md:flex-row gap-2 items-stretch md:items-center bg-white px-3 py-2.5 rounded-2xl border border-zinc-200 shadow-sm">
+        <div className="relative flex-1 flex items-center bg-zinc-50 border border-zinc-200/70 rounded-xl px-3 h-9">
+          <Search className="h-3.5 w-3.5 text-zinc-400 shrink-0 mr-2" />
+          <input
+            type="text"
+            placeholder="Search lots by title..."
+            value={searchValue}
+            onChange={(e) => handleSearch(e.target.value)}
+            className="w-full text-xs border-none outline-none focus:ring-0 placeholder:text-zinc-400 bg-transparent"
+          />
+          {searchValue && (
+            <button onClick={() => handleSearch("")} className="text-zinc-400 hover:text-zinc-700 p-0.5">
+              <X size={13} />
+            </button>
+          )}
         </div>
-        
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0">
-            {['all', 'live', 'sold', 'draft'].map((s) => (
-                <button
-                    key={s}
-                    onClick={() => handleStatusFilter(s)}
-                    className={cn(
-                        "px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all whitespace-nowrap",
-                        (filters.find((f: any) => f.field === "status")?.value === s || (s === 'all' && !filters.find((f: any) => f.field === "status")?.value))
-                        ? "bg-zinc-900 text-white border-zinc-900 shadow-md" 
-                        : "bg-white text-zinc-400 border-zinc-100 hover:border-zinc-300"
-                    )}
-                >
-                    {s}
-                </button>
-            ))}
+
+        <div className="flex items-center gap-1 overflow-x-auto">
+          {['all', 'live', 'sold', 'draft', 'ended'].map((s) => (
+            <button
+              key={s}
+              onClick={() => handleStatusFilter(s)}
+              className={cn(
+                "px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap",
+                currentStatus === s
+                  ? "bg-zinc-900 text-white shadow-sm"
+                  : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100"
+              )}
+            >
+              {s}
+            </button>
+          ))}
         </div>
       </div>
 
       <div className="bg-white border border-zinc-200 rounded-2xl shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm border-collapse">
+          <table className="w-full text-left text-xs border-collapse min-w-[780px]">
             <thead>
-              <tr className="text-zinc-400 font-bold border-b border-zinc-100 bg-zinc-50/50">
-                <th className="px-6 py-5 uppercase text-[10px] tracking-widest w-20 text-center">Lot #</th>
-                <th className="px-6 py-5 uppercase text-[10px] tracking-widest w-16">Item</th>
-                <th className="px-6 py-5 uppercase text-[10px] tracking-widest">Asset Details</th>
-                <th className="px-6 py-5 uppercase text-[10px] tracking-widest font-sans">Event</th>
-                <th className="px-6 py-5 uppercase text-[10px] tracking-widest font-sans">Activity</th>
-                <th className="px-6 py-5 uppercase text-[10px] tracking-widest font-sans text-right">Value</th>
-                <th className="px-6 py-5 uppercase text-[10px] tracking-widest font-sans text-right">Actions</th>
+              <tr className="text-zinc-400 font-bold border-b border-zinc-100 bg-zinc-50/70">
+                <th className="px-3.5 py-2.5 uppercase text-[10px] tracking-widest w-16 text-center">Lot #</th>
+                <th className="px-3.5 py-2.5 uppercase text-[10px] tracking-widest">Asset</th>
+                <th className="px-3.5 py-2.5 uppercase text-[10px] tracking-widest">Event</th>
+                <th className="px-3.5 py-2.5 uppercase text-[10px] tracking-widest">Status</th>
+                <th className="px-3.5 py-2.5 uppercase text-[10px] tracking-widest text-center">Bids</th>
+                <th className="px-3.5 py-2.5 uppercase text-[10px] tracking-widest text-right">Value</th>
+                <th className="px-3.5 py-2.5 uppercase text-[10px] tracking-widest text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 font-sans">
-              {auctions.map((auction: any) => (
-                <tr key={auction.id} className="hover:bg-zinc-50/50 transition-colors group">
-                  <td className="px-6 py-5 font-black text-zinc-900 text-center">
-                    {auction.lot_number || '---'}
-                  </td>
-                  <td className="px-6 py-5">
-                    <div className="h-10 w-10 rounded-lg bg-zinc-100 overflow-hidden border border-zinc-200">
-                        {auction.image_url ? (
-                            <img src={auction.image_url} alt="" className="h-full w-full object-cover" />
-                        ) : (
-                            <div className="h-full w-full flex items-center justify-center text-zinc-300">
-                                <Package size={16} />
-                            </div>
-                        )}
-                    </div>
-                  </td>
-                  <td className="px-6 py-5">
-                    <div className="flex flex-col">
-                        <span className="font-bold text-zinc-900 text-base">{auction.title}</span>
-                        <div className="flex items-center gap-2 mt-0.5">
-                            <span className="text-[10px] text-primary font-black uppercase tracking-widest">{auction.categories?.name || 'No Category'}</span>
-                            <span className="text-[10px] text-zinc-300">•</span>
-                            <span className="text-[10px] text-zinc-400 font-mono italic uppercase">#{auction.id.slice(0,8)}</span>
-                        </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-5">
-                    <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-bold bg-zinc-100 text-zinc-600 border border-zinc-200 uppercase">
-                        {auction.auction_events?.title || 'UNASSIGNED'}
-                    </span>
-                  </td>
-                  <td className="px-6 py-5">
-                    <div className="flex items-center gap-2">
-                        <Gavel size={14} className={auction.bids?.length > 0 ? "text-primary" : "text-zinc-300"} />
-                        <span className="font-bold text-zinc-900">{auction.bids?.length || 0} Bids</span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-5 text-right font-bold text-zinc-900 tabular-nums">
-                    ${Number(auction.current_price).toLocaleString()}
-                  </td>
-                  <td className="px-6 py-5 text-right font-sans">
-                    <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button onClick={() => show("auctions", auction.id)} className="p-2 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded-lg transition-colors"><Eye size={18} /></button>
-                        <button 
-                            onClick={() => handleDuplicate(auction.id)} 
-                            disabled={isDuplicating === auction.id}
-                            className="p-2 text-zinc-400 hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
+              {auctions.map((auction: any) => {
+                const bidCount = auction.bids?.[0]?.count ?? 0
+                return (
+                  <tr key={auction.id} className="hover:bg-zinc-50/70 transition-colors group">
+                    <td className="px-3.5 py-2 font-black text-zinc-700 text-center font-mono">
+                      {auction.lot_number ?? '—'}
+                    </td>
+                    <td className="px-3.5 py-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => show("auctions", auction.id)}
+                          className="h-9 w-9 rounded-lg bg-zinc-100 overflow-hidden border border-zinc-200/80 shrink-0 flex items-center justify-center"
                         >
-                            {isDuplicating === auction.id ? <Loader2 size={18} className="animate-spin" /> : <Copy size={18} />}
+                          {auction.image_url ? (
+                            <img src={auction.image_url} alt="" className="h-full w-full object-cover" />
+                          ) : (
+                            <Package size={14} className="text-zinc-300" />
+                          )}
                         </button>
-                        <button onClick={() => handleEditClick(auction.id)} className="p-2 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded-lg transition-colors"><Edit size={18} /></button>
-                        <button onClick={() => handleDeleteClick(auction.id)} className="p-2 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"><Trash2 size={18} /></button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                        <div className="min-w-0">
+                          <button
+                            type="button"
+                            onClick={() => show("auctions", auction.id)}
+                            className="font-bold text-zinc-900 hover:text-primary transition-colors text-xs text-left truncate block max-w-[240px]"
+                          >
+                            {auction.title}
+                          </button>
+                          <div className="flex items-center gap-1.5 text-[10px] text-zinc-400 mt-0.5">
+                            <span className="text-primary font-bold">{auction.categories?.name || 'Uncategorized'}</span>
+                            <span>•</span>
+                            <span className="font-mono">#{auction.id.slice(0, 8)}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-3.5 py-2">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-zinc-100 text-zinc-600 border border-zinc-200/70 truncate max-w-[160px]">
+                        {auction.auction_events?.title || 'Unassigned'}
+                      </span>
+                    </td>
+                    <td className="px-3.5 py-2 whitespace-nowrap">
+                      <span className={cn(
+                        "px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider border",
+                        auction.status === 'live' ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
+                        auction.status === 'sold' ? "bg-blue-50 text-blue-700 border-blue-200" :
+                        auction.status === 'draft' ? "bg-amber-50 text-amber-700 border-amber-200" :
+                        "bg-zinc-100 text-zinc-500 border-zinc-200"
+                      )}>
+                        {auction.status}
+                      </span>
+                    </td>
+                    <td className="px-3.5 py-2 text-center whitespace-nowrap">
+                      <span className={cn("inline-flex items-center gap-1 font-bold", bidCount > 0 ? "text-teal-700" : "text-zinc-400")}>
+                        <Gavel size={12} /> {bidCount}
+                      </span>
+                    </td>
+                    <td className="px-3.5 py-2 text-right font-black text-zinc-900 tabular-nums whitespace-nowrap">
+                      ${Number(auction.current_price || 0).toLocaleString()}
+                    </td>
+                    <td className="px-3.5 py-2 text-right whitespace-nowrap">
+                      <div className="flex justify-end gap-0.5">
+                        <button onClick={() => show("auctions", auction.id)} className="p-1.5 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded-lg transition-colors" title="View"><Eye size={14} /></button>
+                        <button
+                          onClick={() => handleDuplicate(auction.id)}
+                          disabled={isDuplicating === auction.id}
+                          className="p-1.5 text-zinc-400 hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
+                          title="Duplicate"
+                        >
+                          {isDuplicating === auction.id ? <Loader2 size={14} className="animate-spin" /> : <Copy size={14} />}
+                        </button>
+                        <button onClick={() => handleEditClick(auction.id)} className="p-1.5 text-zinc-400 hover:text-teal-600 hover:bg-teal-50 rounded-lg transition-colors" title="Edit"><Edit size={14} /></button>
+                        <button onClick={() => handleDeleteClick(auction.id)} className="p-1.5 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="Delete"><Trash2 size={14} /></button>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
               {auctions.length === 0 && (
                 <tr>
-                    <td colSpan={3} className="p-24 text-center">
-                        <div className="flex flex-col items-center gap-3 text-zinc-300">
-                            <Package size={40} strokeWidth={1} />
-                            <p className="text-sm font-medium uppercase tracking-widest italic text-zinc-400">No results found</p>
-                        </div>
-                    </td>
+                  <td colSpan={7} className="py-12 text-center text-zinc-400 font-semibold">
+                    No lots found
+                  </td>
                 </tr>
               )}
             </tbody>
           </table>
         </div>
-      </div>
 
-      {/* Pagination Controls */}
-      {pageCount > 1 && setActivePage && (
-        <div className="flex items-center justify-between bg-white px-8 py-4 rounded-2xl border border-zinc-200 shadow-sm">
-            <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Page</span>
-                <span className="text-xs font-black italic">{activePage} / {pageCount}</span>
+        {/* Compact Footer Pagination */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-2 px-4 py-2.5 bg-zinc-50/60 border-t border-zinc-100 text-[11px]">
+          <div className="flex items-center gap-2.5 text-zinc-500">
+            <span>
+              Showing <strong className="text-zinc-900">{showingFrom}–{showingTo}</strong> of{" "}
+              <strong className="text-zinc-900">{totalLots}</strong> lots
+            </span>
+            {setPageSize && (
+              <select
+                value={pageSize}
+                onChange={(e) => { setPageSize(Number(e.target.value)); setActivePage?.(1); }}
+                className="h-7 bg-white border border-zinc-200 rounded-lg px-2 text-[11px] font-bold text-zinc-700 outline-none"
+              >
+                <option value={10}>10 / page</option>
+                <option value={25}>25 / page</option>
+                <option value={50}>50 / page</option>
+              </select>
+            )}
+          </div>
+          {pageCount > 1 && setActivePage && (
+            <div className="flex items-center gap-1.5">
+              <button disabled={activePage <= 1} onClick={() => setActivePage(activePage - 1)} className="px-2.5 py-1 bg-white border border-zinc-200 rounded-lg hover:bg-zinc-50 disabled:opacity-40 font-bold text-zinc-700 flex items-center gap-1">
+                <ArrowLeft size={13} /> Prev
+              </button>
+              <span className="font-bold text-zinc-600 px-1.5">{activePage} / {pageCount}</span>
+              <button disabled={activePage >= pageCount} onClick={() => setActivePage(activePage + 1)} className="px-2.5 py-1 bg-white border border-zinc-200 rounded-lg hover:bg-zinc-50 disabled:opacity-40 font-bold text-zinc-700 flex items-center gap-1">
+                Next <ArrowRight size={13} />
+              </button>
             </div>
-            <div className="flex items-center gap-2">
-                <button 
-                    disabled={activePage === 1}
-                    onClick={() => setActivePage(activePage - 1)}
-                    className="p-2 border border-zinc-100 rounded-lg hover:bg-zinc-50 disabled:opacity-20 transition-all text-zinc-400"
-                >
-                    <ArrowLeft size={16} />
-                </button>
-                <button 
-                    disabled={activePage === pageCount}
-                    onClick={() => setActivePage(activePage + 1)}
-                    className="p-2 border border-zinc-100 rounded-lg hover:bg-zinc-50 disabled:opacity-20 transition-all text-zinc-400 rotate-180"
-                >
-                    <ArrowLeft size={16} />
-                </button>
-            </div>
+          )}
         </div>
-      )}
+      </div>
 
       {/* --- MODALES --- */}
       <Modal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} title="Add New Auction Lot">
@@ -352,7 +392,20 @@ export const AuctionList = () => {
       <ConfirmModal 
         isOpen={isDeleteOpen} 
         onClose={() => setIsDeleteOpen(false)} 
-        onConfirm={() => deleteRecord({ resource: "auctions", id: selectedId! })}
+        onConfirm={() =>
+          deleteRecord(
+            { resource: "auctions", id: selectedId! },
+            {
+              onSuccess: () => toast.success("Lot removed"),
+              onError: (err: any) =>
+                toast.error(
+                  err?.message?.includes("foreign key") || err?.statusCode === 409
+                    ? "Cannot delete lot linked to an existing invoice."
+                    : err?.message || "Failed to remove lot"
+                ),
+            }
+          )
+        }
         title="Revoke Asset"
         message="Are you sure you want to permanently remove this lot from the inventory?"
         confirmText="Remove Lot"

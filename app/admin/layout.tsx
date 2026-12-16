@@ -189,8 +189,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <span className="font-black uppercase tracking-tighter text-zinc-900 italic">Virginia Admin</span>
             </div>
           </header>
-          <main className="flex-1 p-4 lg:p-8 overflow-x-hidden">
-            <div className="mx-auto max-w-7xl">
+          <main className="flex-1 p-3 lg:p-5 overflow-x-hidden">
+            <div className="mx-auto max-w-[1440px]">
               {children}
             </div>
           </main>

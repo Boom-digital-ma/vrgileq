@@ -2,7 +2,7 @@
 
 import { useTable, useInvalidate } from "@refinedev/core"
 import { cn, formatEventDate } from "@/lib/utils"
-import { Search, Loader2, ArrowLeft, User, Clock, Trash2, Layers, CalendarDays, Package, Users, Ban, X } from "lucide-react"
+import { Search, Loader2, ArrowLeft, ArrowRight, User, Clock, Layers, CalendarDays, Package, Users, Ban, X } from "lucide-react"
 import { useState, useMemo } from "react"
 import { adminCancelBid } from "@/app/actions/bids"
 import { toast } from "sonner"
@@ -116,10 +116,10 @@ export const BidList = () => {
 
   if (isLoading) {
     return (
-        <div className="p-20 text-center flex flex-col items-center gap-4">
-            <Loader2 className="h-10 w-10 text-primary animate-spin" />
-            <p className="text-zinc-400 font-bold uppercase tracking-widest text-[10px]">Loading bids...</p>
-        </div>
+      <div className="p-16 text-center flex flex-col items-center gap-3">
+        <Loader2 className="h-8 w-8 text-primary animate-spin" />
+        <p className="text-zinc-400 font-bold uppercase tracking-widest text-[10px]">Loading bids...</p>
+      </div>
     )
   }
 
@@ -130,148 +130,145 @@ export const BidList = () => {
     { value: 'bidder', label: 'Bidder', icon: Users },
   ]
 
+  const hasFilters = Boolean(searchQuery || filters.some((f: any) => f.field === "status" && f.value))
+
   return (
-    <div className="space-y-6 text-zinc-900 pb-20">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <div>
-            <h1 className="text-3xl font-black uppercase tracking-tighter italic">Bid Registry</h1>
-            <p className="text-sm text-zinc-500 font-medium uppercase tracking-widest text-[10px] italic">{totalBidCount.toLocaleString()} total bids</p>
+    <div className="space-y-4 text-zinc-900 pb-10">
+      {/* Compact Header + Status Quick Filters */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex items-baseline gap-3">
+          <h1 className="text-2xl font-black uppercase tracking-tight">Live Bids</h1>
+          <span className="text-[11px] text-zinc-400 font-bold uppercase tracking-wider">{totalBidCount.toLocaleString()} total</span>
         </div>
 
-        {/* Status Quick Filters */}
-        <div className="flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-zinc-200 shadow-sm w-fit">
-            {['all', 'active', 'outbid', 'won', 'cancelled'].map((s) => {
-                const isActive = (filters.find((f: any) => f.field === "status")?.value === s || (s === 'all' && !filters.find((f: any) => f.field === "status")?.value));
-                return (
-                    <button
-                        key={s}
-                        onClick={() => handleStatusFilter(s)}
-                        className={cn(
-                            "px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all italic",
-                            isActive
-                                ? "bg-zinc-900 text-white shadow-lg shadow-zinc-200"
-                                : "bg-transparent text-zinc-400 hover:text-zinc-900"
-                        )}
-                    >
-                        {s}
-                    </button>
-                );
-            })}
+        <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-zinc-200 shadow-sm self-start md:self-auto overflow-x-auto">
+          {['all', 'active', 'outbid', 'won', 'cancelled'].map((s) => {
+            const isActive =
+              filters.find((f: any) => f.field === "status")?.value === s ||
+              (s === 'all' && !filters.find((f: any) => f.field === "status")?.value)
+            return (
+              <button
+                key={s}
+                onClick={() => handleStatusFilter(s)}
+                className={cn(
+                  "px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap",
+                  isActive ? "bg-zinc-900 text-white shadow-sm" : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50"
+                )}
+              >
+                {s}
+              </button>
+            )
+          })}
         </div>
       </div>
 
-      {/* Search + Group Mode Bar */}
-      <div className="bg-white p-4 rounded-3xl border border-zinc-200 shadow-sm flex flex-col md:flex-row items-center gap-4">
-        <div className="flex-1 flex items-center gap-3 bg-zinc-50 border border-zinc-100 rounded-2xl px-4 h-12 w-full">
-            <Search className="text-zinc-400 shrink-0" size={18} />
-            <input
-                type="text"
-                placeholder="Search by Asset Title, Bidder Name or Email..."
-                value={searchQuery}
-                onChange={(e) => handleSearch(e.target.value)}
-                className="flex-1 outline-none text-sm bg-transparent font-sans placeholder:text-zinc-400"
-            />
-        </div>
-
-        {/* Group Mode Switcher */}
-        <div className="flex items-center gap-1 bg-zinc-50 p-1 rounded-2xl border border-zinc-100 shrink-0">
-            {groupModes.map(({ value, label, icon: Icon }) => (
-                <button
-                    key={value}
-                    onClick={() => setGroupMode(value)}
-                    className={cn(
-                        "flex items-center gap-1.5 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all italic",
-                        groupMode === value
-                            ? "bg-secondary text-white shadow-sm"
-                            : "text-zinc-400 hover:text-zinc-700"
-                    )}
-                >
-                    <Icon size={13} />
-                    {label}
-                </button>
-            ))}
-        </div>
-
-        {(searchQuery || filters.some((f: any) => f.field === "status" && f.value)) && (
-            <button
-                onClick={() => {
-                    setSearchQuery("");
-                    setFilters([]);
-                }}
-                className="h-12 w-12 flex items-center justify-center bg-rose-50 text-rose-500 rounded-2xl hover:bg-rose-100 transition-all shrink-0"
-                title="Clear Filters"
-            >
-                <Trash2 size={18} />
+      {/* Compact Search + Group Mode Bar */}
+      <div className="bg-white px-3 py-2.5 rounded-2xl border border-zinc-200 shadow-sm flex flex-col md:flex-row items-stretch md:items-center gap-2">
+        <div className="flex-1 flex items-center gap-2 bg-zinc-50 border border-zinc-200/70 rounded-xl px-3 h-9">
+          <Search className="text-zinc-400 shrink-0" size={14} />
+          <input
+            type="text"
+            placeholder="Search by lot title, bidder name or email..."
+            value={searchQuery}
+            onChange={(e) => handleSearch(e.target.value)}
+            className="flex-1 outline-none text-xs bg-transparent font-sans placeholder:text-zinc-400"
+          />
+          {searchQuery && (
+            <button onClick={() => handleSearch("")} className="text-zinc-400 hover:text-zinc-700 p-0.5">
+              <X size={13} />
             </button>
-        )}
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-0.5 bg-zinc-100 p-0.5 rounded-xl border border-zinc-200/70 shrink-0">
+            {groupModes.map(({ value, label, icon: Icon }) => (
+              <button
+                key={value}
+                onClick={() => setGroupMode(value)}
+                className={cn(
+                  "flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all",
+                  groupMode === value ? "bg-secondary text-white shadow-sm" : "text-zinc-500 hover:text-zinc-800"
+                )}
+              >
+                <Icon size={12} />
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {hasFilters && (
+            <button
+              onClick={() => {
+                setSearchQuery("")
+                setFilters([])
+              }}
+              className="h-9 px-2.5 flex items-center gap-1 bg-rose-50 text-rose-600 border border-rose-100 rounded-xl hover:bg-rose-100 transition-all text-[11px] font-bold shrink-0"
+              title="Clear Filters"
+            >
+              <X size={13} /> Reset
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Content: Grouped or Flat */}
       {groupMode === 'none' ? (
-        <FlatTable bids={bids} confirmId={confirmId} cancellingId={cancellingId} onConfirm={setConfirmId} onCancel={handleCancelBid} />
+        <div className="bg-white border border-zinc-200 rounded-2xl shadow-sm overflow-hidden">
+          <FlatTable bids={bids} confirmId={confirmId} cancellingId={cancellingId} onConfirm={setConfirmId} onCancel={handleCancelBid} />
+        </div>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-3">
           {groupedBids?.map(([key, group]) => (
-            <div key={key} className="bg-white border border-zinc-200 rounded-[32px] shadow-sm overflow-hidden">
-              {/* Group Header */}
-              <div className="flex items-center justify-between px-6 py-5 bg-zinc-50/80 border-b border-zinc-100">
-                <div className="flex items-center gap-3">
-                  <div className="h-9 w-9 bg-secondary/10 rounded-xl flex items-center justify-center">
-                    {groupMode === 'event' && <CalendarDays size={16} className="text-secondary" />}
-                    {groupMode === 'lot' && <Package size={16} className="text-secondary" />}
-                    {groupMode === 'bidder' && <User size={16} className="text-secondary" />}
+            <div key={key} className="bg-white border border-zinc-200 rounded-2xl shadow-sm overflow-hidden">
+              <div className="flex items-center justify-between px-4 py-2.5 bg-zinc-50/80 border-b border-zinc-100">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="h-7 w-7 bg-secondary/10 rounded-lg flex items-center justify-center shrink-0">
+                    {groupMode === 'event' && <CalendarDays size={14} className="text-secondary" />}
+                    {groupMode === 'lot' && <Package size={14} className="text-secondary" />}
+                    {groupMode === 'bidder' && <User size={14} className="text-secondary" />}
                   </div>
-                  <div>
-                    <h3 className="font-bold text-sm uppercase tracking-tight text-secondary italic">{group.label}</h3>
-                    {group.sublabel && <p className="text-[10px] font-medium text-zinc-400 italic">{group.sublabel}</p>}
+                  <div className="min-w-0">
+                    <h3 className="font-bold text-xs text-secondary truncate">{group.label}</h3>
+                    {group.sublabel && <p className="text-[10px] text-zinc-400 truncate">{group.sublabel}</p>}
                   </div>
                 </div>
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-4 shrink-0">
                   <div className="text-right">
-                    <p className="text-[9px] font-bold text-zinc-300 uppercase tracking-widest">Bids</p>
-                    <p className="text-sm font-black text-secondary italic">{group.count}</p>
+                    <span className="text-[9px] font-bold text-zinc-400 uppercase block">Bids</span>
+                    <span className="text-xs font-black text-secondary">{group.count}</span>
                   </div>
                   <div className="text-right">
-                    <p className="text-[9px] font-bold text-zinc-300 uppercase tracking-widest">Total</p>
-                    <p className="text-sm font-black text-primary italic">${group.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                    <span className="text-[9px] font-bold text-zinc-400 uppercase block">Total</span>
+                    <span className="text-xs font-black text-primary tabular-nums">${group.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                   </div>
                 </div>
               </div>
-              {/* Group Rows */}
               <FlatTable bids={group.bids} hideColumn={groupMode} confirmId={confirmId} cancellingId={cancellingId} onConfirm={setConfirmId} onCancel={handleCancelBid} />
             </div>
           ))}
           {groupedBids?.length === 0 && (
-            <div className="bg-white border border-zinc-200 rounded-[32px] p-16 text-center">
-              <p className="text-zinc-400 text-[10px] font-bold uppercase tracking-widest italic">No bids found</p>
+            <div className="bg-white border border-zinc-200 rounded-2xl p-10 text-center">
+              <p className="text-zinc-400 text-xs font-semibold">No bids found</p>
             </div>
           )}
         </div>
       )}
 
-      {/* Pagination Controls */}
+      {/* Compact Pagination */}
       {pageCount > 1 && (
-        <div className="flex items-center justify-between bg-white px-8 py-4 rounded-[24px] border border-zinc-200 shadow-sm">
-            <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Registry Page</span>
-                <span className="text-xs font-black italic">{activePage} / {pageCount}</span>
-            </div>
-            <div className="flex items-center gap-2">
-                <button
-                    disabled={activePage === 1}
-                    onClick={() => goToPage(activePage - 1)}
-                    className="p-2.5 border border-zinc-100 rounded-xl hover:bg-zinc-50 disabled:opacity-20 transition-all text-zinc-400"
-                >
-                    <ArrowLeft size={18} />
-                </button>
-                <button
-                    disabled={activePage === pageCount}
-                    onClick={() => goToPage(activePage + 1)}
-                    className="p-2.5 border border-zinc-100 rounded-xl hover:bg-zinc-50 disabled:opacity-20 transition-all text-zinc-400 rotate-180"
-                >
-                    <ArrowLeft size={18} />
-                </button>
-            </div>
+        <div className="flex items-center justify-between bg-white px-4 py-2.5 rounded-xl border border-zinc-200 text-xs">
+          <span className="text-zinc-500 font-semibold">
+            Page <strong className="text-zinc-900">{activePage}</strong> / {pageCount}
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button disabled={activePage <= 1} onClick={() => goToPage(activePage - 1)} className="px-2.5 py-1 border border-zinc-200 rounded-lg hover:bg-zinc-50 disabled:opacity-40 font-bold text-zinc-700 flex items-center gap-1">
+              <ArrowLeft size={13} /> Prev
+            </button>
+            <button disabled={activePage >= pageCount} onClick={() => goToPage(activePage + 1)} className="px-2.5 py-1 border border-zinc-200 rounded-lg hover:bg-zinc-50 disabled:opacity-40 font-bold text-zinc-700 flex items-center gap-1">
+              Next <ArrowRight size={13} />
+            </button>
+          </div>
         </div>
       )}
     </div>
@@ -289,16 +286,16 @@ function FlatTable({ bids, hideColumn, confirmId, cancellingId, onConfirm, onCan
   const canCancel = (status: string) => status === 'active' || status === 'outbid'
 
   return (
-    <div className="text-sm font-sans overflow-x-auto">
-      <table className="w-full text-left">
+    <div className="text-xs font-sans overflow-x-auto">
+      <table className="w-full text-left min-w-[700px]">
         <thead>
-          <tr className="text-zinc-400 font-bold border-b border-zinc-100 bg-zinc-50/50 text-[10px] uppercase tracking-widest font-sans italic">
-            {hideColumn !== 'lot' && <th className="px-6 py-4">Lot / Auction</th>}
-            {hideColumn !== 'event' && <th className="px-6 py-4">Event</th>}
-            {hideColumn !== 'bidder' && <th className="px-6 py-4">Bidder</th>}
-            <th className="px-6 py-4">Bid / Proxy</th>
-            <th className="px-6 py-4">Timestamp</th>
-            <th className="px-6 py-4 text-right">Action</th>
+          <tr className="text-zinc-400 font-bold border-b border-zinc-100 bg-zinc-50/70 text-[10px] uppercase tracking-widest">
+            {hideColumn !== 'lot' && <th className="px-3.5 py-2.5">Lot / Auction</th>}
+            {hideColumn !== 'event' && <th className="px-3.5 py-2.5">Event</th>}
+            {hideColumn !== 'bidder' && <th className="px-3.5 py-2.5">Bidder</th>}
+            <th className="px-3.5 py-2.5">Bid / Proxy</th>
+            <th className="px-3.5 py-2.5">Timestamp</th>
+            <th className="px-3.5 py-2.5 text-right">Action</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-zinc-100 font-sans">
@@ -309,94 +306,91 @@ function FlatTable({ bids, hideColumn, confirmId, cancellingId, onConfirm, onCan
             return (
               <tr key={bid.id} className={cn(
                 "transition-colors group",
-                bid.status === 'cancelled' ? "opacity-40 bg-zinc-50/50" : "hover:bg-zinc-50/50"
+                bid.status === 'cancelled' ? "opacity-45 bg-zinc-50/50" : "hover:bg-zinc-50/70"
               )}>
                 {hideColumn !== 'lot' && (
-                  <td className="px-6 py-4">
-                      <div className="flex flex-col">
-                          {bid.auctions?.lot_number && (
-                              <span className="text-[9px] font-black text-primary uppercase tracking-widest mb-0.5">Lot #{bid.auctions.lot_number}</span>
-                          )}
-                          <span className="font-bold text-zinc-900 uppercase tracking-tight text-xs leading-tight line-clamp-1">
-                              {bid.auctions?.title || 'Unknown'}
-                          </span>
-                      </div>
+                  <td className="px-3.5 py-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      {bid.auctions?.lot_number && (
+                        <span className="px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-600 text-[10px] font-mono font-bold shrink-0">
+                          #{bid.auctions.lot_number}
+                        </span>
+                      )}
+                      <span className="font-bold text-zinc-900 text-xs truncate max-w-[200px]">
+                        {bid.auctions?.title || 'Unknown'}
+                      </span>
+                    </div>
                   </td>
                 )}
                 {hideColumn !== 'event' && (
-                  <td className="px-6 py-4">
-                      <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-tight line-clamp-1">
-                          {bid.auctions?.auction_events?.title || '—'}
-                      </span>
+                  <td className="px-3.5 py-2">
+                    <span className="text-[11px] font-medium text-zinc-500 truncate block max-w-[150px]">
+                      {bid.auctions?.auction_events?.title || '—'}
+                    </span>
                   </td>
                 )}
                 {hideColumn !== 'bidder' && (
-                  <td className="px-6 py-4">
-                      <div className="flex items-center gap-3">
-                          <div className="h-8 w-8 bg-zinc-50 rounded-lg flex items-center justify-center border border-zinc-100">
-                              <User size={14} className="text-zinc-300" />
-                          </div>
-                          <div className="flex flex-col">
-                              <span className="font-bold text-zinc-900 text-xs uppercase italic">{bid.profiles?.full_name || 'Anonymous'}</span>
-                              <span className="text-[10px] text-zinc-400 font-medium lowercase italic">{bid.profiles?.email || '—'}</span>
-                          </div>
-                      </div>
+                  <td className="px-3.5 py-2">
+                    <div className="min-w-0">
+                      <span className="font-bold text-zinc-900 text-xs block truncate max-w-[160px]">{bid.profiles?.full_name || 'Anonymous'}</span>
+                      <span className="text-[10px] text-zinc-400 block truncate max-w-[160px]">{bid.profiles?.email || '—'}</span>
+                    </div>
                   </td>
                 )}
-                <td className="px-6 py-4">
-                    <div className="flex flex-col gap-1">
-                        <div className="flex items-center gap-2">
-                            <span className={cn(
-                              "font-black tabular-nums text-sm",
-                              bid.status === 'cancelled' ? "text-zinc-400 line-through" : "text-secondary"
-                            )}>${Number(bid.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                            <span className={cn(
-                                "px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wide border italic",
-                                bid.status === 'won' ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
-                                bid.status === 'outbid' ? "bg-rose-50 text-rose-700 border-rose-200" :
-                                bid.status === 'cancelled' ? "bg-zinc-100 text-zinc-400 border-zinc-200" :
-                                "bg-blue-50 text-blue-700 border-blue-200"
-                            )}>{bid.status}</span>
-                        </div>
-                        {bid.max_amount && Number(bid.max_amount) > Number(bid.amount) && (
-                            <span className="text-[9px] font-bold text-amber-600 uppercase tracking-widest">
-                                Proxy: ${Number(bid.max_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                            </span>
-                        )}
-                    </div>
+                <td className="px-3.5 py-2 whitespace-nowrap">
+                  <div className="flex items-center gap-1.5">
+                    <span className={cn(
+                      "font-black tabular-nums text-xs",
+                      bid.status === 'cancelled' ? "text-zinc-400 line-through" : "text-secondary"
+                    )}>
+                      ${Number(bid.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                    <span className={cn(
+                      "px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wide border",
+                      bid.status === 'won' ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
+                      bid.status === 'outbid' ? "bg-rose-50 text-rose-700 border-rose-200" :
+                      bid.status === 'cancelled' ? "bg-zinc-100 text-zinc-400 border-zinc-200" :
+                      "bg-blue-50 text-blue-700 border-blue-200"
+                    )}>{bid.status}</span>
+                  </div>
+                  {bid.max_amount && Number(bid.max_amount) > Number(bid.amount) && (
+                    <span className="text-[9px] font-bold text-amber-600 block mt-0.5">
+                      Proxy: ${Number(bid.max_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  )}
                 </td>
-                <td className="px-6 py-4">
-                    <div className="flex items-center gap-1.5 text-zinc-900 font-bold text-[11px] tabular-nums">
-                        <Clock size={12} className="text-zinc-300" />
-                        {formatEventDate(bid.created_at)}
-                    </div>
+                <td className="px-3.5 py-2 whitespace-nowrap">
+                  <span className="inline-flex items-center gap-1 text-zinc-500 font-medium text-[11px] tabular-nums">
+                    <Clock size={11} className="text-zinc-300" />
+                    {formatEventDate(bid.created_at)}
+                  </span>
                 </td>
-                <td className="px-6 py-4 text-right">
+                <td className="px-3.5 py-2 text-right whitespace-nowrap">
                   {canCancel(bid.status) && (
                     isConfirming ? (
-                      <div className="flex items-center justify-end gap-1.5">
+                      <div className="flex items-center justify-end gap-1">
                         <button
                           onClick={() => onCancel(bid.id)}
                           disabled={isCancelling}
-                          className="flex items-center gap-1 px-3 py-1.5 bg-rose-500 text-white rounded-lg text-[10px] font-bold uppercase tracking-wide hover:bg-rose-600 transition-all disabled:opacity-50"
+                          className="flex items-center gap-1 px-2.5 py-1 bg-rose-500 text-white rounded-lg text-[10px] font-bold hover:bg-rose-600 transition-all disabled:opacity-50"
                         >
-                          {isCancelling ? <Loader2 size={12} className="animate-spin" /> : <Ban size={12} />}
+                          {isCancelling ? <Loader2 size={11} className="animate-spin" /> : <Ban size={11} />}
                           Confirm
                         </button>
                         <button
                           onClick={() => onConfirm(null)}
-                          className="p-1.5 text-zinc-400 hover:text-zinc-600 transition-all"
+                          className="p-1 text-zinc-400 hover:text-zinc-600"
                         >
-                          <X size={14} />
+                          <X size={13} />
                         </button>
                       </div>
                     ) : (
                       <button
                         onClick={() => onConfirm(bid.id)}
-                        className="p-2 text-zinc-300 hover:text-rose-500 hover:bg-rose-50 rounded-xl transition-all opacity-0 group-hover:opacity-100"
+                        className="p-1.5 text-zinc-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
                         title="Cancel this bid"
                       >
-                        <Ban size={16} />
+                        <Ban size={14} />
                       </button>
                     )
                   )}
@@ -406,7 +400,7 @@ function FlatTable({ bids, hideColumn, confirmId, cancellingId, onConfirm, onCan
           })}
           {bids.length === 0 && (
             <tr>
-              <td colSpan={6} className="px-6 py-12 text-center text-zinc-400 text-[10px] font-bold uppercase tracking-widest italic">
+              <td colSpan={6} className="px-4 py-10 text-center text-zinc-400 font-semibold">
                 No bids found
               </td>
             </tr>

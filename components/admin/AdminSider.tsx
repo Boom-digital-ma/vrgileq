@@ -5,7 +5,6 @@ import { useLogout, useGetIdentity } from "@refinedev/core"
 import { 
   LayoutDashboard, 
   Gavel, 
-  Layers, 
   Users as UsersIcon, 
   LogOut, 
   Package,
@@ -75,7 +74,6 @@ export const AdminSider = ({ isOpen, onClose }: { isOpen?: boolean, onClose?: ()
       items: [
         { label: "Live Bids", route: "/admin/bids", icon: Gavel, roles: ["admin"] },
         { label: "Users", route: "/admin/users", icon: UsersIcon, roles: ["admin"] },
-        { label: "Categories", route: "/admin/categories", icon: Layers, roles: ["admin"] },
       ]
     }
   ]

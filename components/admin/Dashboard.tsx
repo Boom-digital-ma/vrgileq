@@ -190,306 +190,287 @@ export const Dashboard = () => {
 
   if (isLoading) {
     return (
-        <div className="p-20 text-center flex flex-col items-center gap-4">
-            <Activity className="h-10 w-10 text-primary animate-spin" />
-            <p className="text-zinc-400 font-bold uppercase tracking-widest text-[10px]">Syncing Real-time Intel...</p>
-        </div>
+      <div className="p-16 text-center flex flex-col items-center gap-3">
+        <Activity className="h-8 w-8 text-primary animate-spin" />
+        <p className="text-zinc-400 font-bold uppercase tracking-widest text-[10px]">Syncing Real-time Intel...</p>
+      </div>
     )
   }
 
   return (
-    <div className="space-y-8 text-zinc-900 font-sans pb-20">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-zinc-100 pb-6">
-        <div>
-            <h1 className="text-2xl font-bold tracking-tight">Command Center</h1>
-            <p className="text-sm text-zinc-500 font-medium uppercase tracking-widest text-[10px]">Unified Operational Intelligence</p>
+    <div className="space-y-4 text-zinc-900 font-sans pb-10">
+      {/* Compact Header */}
+      <div className="flex items-center justify-between gap-3 border-b border-zinc-200/80 pb-3">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <h1 className="text-2xl font-black uppercase tracking-tight">Command Center</h1>
+          <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-widest">
+            Unified Operational Intelligence
+          </span>
         </div>
-        <div className="flex items-center gap-2 px-4 py-2 bg-zinc-900 text-white rounded-2xl shadow-xl">
-            <Activity size={14} className="text-primary animate-pulse" />
-            <span className="text-[10px] font-black uppercase tracking-widest">System Online</span>
+        <div className="flex items-center gap-1.5 px-3 py-1.5 bg-zinc-900 text-white rounded-xl shadow-sm shrink-0">
+          <Activity size={13} className="text-primary animate-pulse" />
+          <span className="text-[10px] font-black uppercase tracking-wider">Online</span>
         </div>
       </div>
 
       {/* Primary Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {primaryStats.map((stat, i) => (
-          <div key={i} className="bg-white border border-zinc-200 p-6 rounded-3xl shadow-sm hover:shadow-md transition-all flex flex-col justify-between group">
-            <div className="flex justify-between items-start mb-6">
-              <div className={cn("p-3 rounded-2xl border transition-colors group-hover:bg-white", stat.bg, stat.border)}>
-                <stat.icon size={22} className={stat.color} />
+          <div key={i} className="bg-white border border-zinc-200 p-4 rounded-2xl shadow-sm hover:shadow-md transition-all flex flex-col justify-between group">
+            <div className="flex justify-between items-start mb-3">
+              <div className={cn("p-2 rounded-xl border transition-colors group-hover:bg-white", stat.bg, stat.border)}>
+                <stat.icon size={18} className={stat.color} />
               </div>
-              <div className="h-10 w-20 opacity-40 group-hover:opacity-100 transition-opacity">
+              <div className="h-8 w-16 opacity-40 group-hover:opacity-100 transition-opacity">
                 <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={last7Days}>
-                        <Area type="monotone" dataKey="count" stroke={stat.color.replace('text-', '#').replace('-600', '')} fill={stat.color.replace('text-', '#').replace('-600', '')} fillOpacity={0.1} />
-                    </AreaChart>
+                  <AreaChart data={last7Days}>
+                    <Area type="monotone" dataKey="count" stroke={stat.color.replace('text-', '#').replace('-600', '')} fill={stat.color.replace('text-', '#').replace('-600', '')} fillOpacity={0.1} />
+                  </AreaChart>
                 </ResponsiveContainer>
               </div>
             </div>
             <div>
-                <p className="text-[10px] font-black text-zinc-400 uppercase tracking-widest mb-1">{stat.label}</p>
-                <div className="flex items-end gap-2">
-                    <h3 className="text-3xl font-black tabular-nums tracking-tighter italic">{stat.value}</h3>
-                </div>
-                <p className="text-xs text-zinc-500 font-medium mt-2">{stat.subValue}</p>
+              <p className="text-[10px] font-black text-zinc-400 uppercase tracking-wider">{stat.label}</p>
+              <h3 className="text-2xl font-black tabular-nums tracking-tight mt-0.5">{stat.value}</h3>
+              <p className="text-[11px] text-zinc-500 font-medium mt-1">{stat.subValue}</p>
             </div>
           </div>
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      {/* Charts Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Main Trend Chart */}
-        <div className="lg:col-span-2 bg-white border border-zinc-200 rounded-[32px] p-8 shadow-sm">
-            <div className="flex items-center justify-between mb-8">
-                <div>
-                    <h3 className="text-xs font-black uppercase tracking-widest text-zinc-400 mb-1 flex items-center gap-2">
-                        <TrendingUp size={14} className="text-primary" /> Engagement Velocity
-                    </h3>
-                    <p className="text-sm font-bold italic">Global Bid Volume (Last 7 Days)</p>
-                </div>
-                <div className="flex items-center gap-4">
-                    <div className="flex items-center gap-2">
-                        <div className="h-3 w-3 rounded-full bg-primary/20 border border-primary"></div>
-                        <span className="text-[10px] font-bold text-zinc-500">Live Signals</span>
-                    </div>
-                </div>
+        <div className="lg:col-span-2 bg-white border border-zinc-200 rounded-2xl p-5 shadow-sm">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-400 flex items-center gap-1.5">
+                <TrendingUp size={13} className="text-primary" /> Engagement Velocity
+              </h3>
+              <p className="text-xs font-bold text-zinc-800 mt-0.5">Global Bid Volume (Last 7 Days)</p>
             </div>
-            <div className="h-[300px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={last7Days}>
-                        <defs>
-                            <linearGradient id="colorBids" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="#049A9E" stopOpacity={0.3}/>
-                                <stop offset="95%" stopColor="#049A9E" stopOpacity={0}/>
-                            </linearGradient>
-                        </defs>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
-                        <XAxis 
-                            dataKey="date" 
-                            axisLine={false} 
-                            tickLine={false} 
-                            tick={{ fontSize: 10, fontWeight: 700, fill: '#A1A1AA' }}
-                            dy={10}
-                        />
-                        <YAxis 
-                            axisLine={false} 
-                            tickLine={false} 
-                            tick={{ fontSize: 10, fontWeight: 700, fill: '#A1A1AA' }}
-                        />
-                        <Tooltip 
-                            contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', padding: '12px' }}
-                            labelStyle={{ fontWeight: 800, fontSize: '12px', marginBottom: '4px' }}
-                        />
-                        <Area 
-                            type="monotone" 
-                            dataKey="count" 
-                            stroke="#049A9E" 
-                            strokeWidth={3}
-                            fillOpacity={1} 
-                            fill="url(#colorBids)" 
-                        />
-                    </AreaChart>
-                </ResponsiveContainer>
+            <div className="flex items-center gap-1.5">
+              <div className="h-2.5 w-2.5 rounded-full bg-primary/20 border border-primary" />
+              <span className="text-[10px] font-bold text-zinc-500">Live Signals</span>
             </div>
+          </div>
+          <div className="h-[220px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={last7Days}>
+                <defs>
+                  <linearGradient id="colorBids" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#049A9E" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#049A9E" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
+                <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: '#A1A1AA' }} dy={6} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: '#A1A1AA' }} />
+                <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', padding: '10px' }} labelStyle={{ fontWeight: 800, fontSize: '11px', marginBottom: '2px' }} />
+                <Area type="monotone" dataKey="count" stroke="#049A9E" strokeWidth={2.5} fillOpacity={1} fill="url(#colorBids)" />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
         </div>
 
         {/* Monthly User Registration Chart */}
-        <div className="bg-white border border-zinc-200 rounded-[32px] p-8 shadow-sm">
-            <div className="mb-8">
-                <h3 className="text-xs font-black uppercase tracking-widest text-zinc-400 mb-1 flex items-center gap-2">
-                    <Users size={14} className="text-primary" /> User Growth
-                </h3>
-                <p className="text-sm font-bold italic">Client registrations by month (last 6 months)</p>
-            </div>
-            <div className="h-[250px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={monthlyRegistrationTrend}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
-                        <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: '#A1A1AA' }} dy={10} />
-                        <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: '#A1A1AA' }} />
-                        <Tooltip contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', padding: '12px' }} />
-                        <Bar dataKey="count" name="Registrations" fill="#049A9E" radius={[8, 8, 0, 0]} />
-                    </BarChart>
-                </ResponsiveContainer>
-            </div>
+        <div className="bg-white border border-zinc-200 rounded-2xl p-5 shadow-sm">
+          <div className="mb-4">
+            <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-400 flex items-center gap-1.5">
+              <Users size={13} className="text-primary" /> User Growth
+            </h3>
+            <p className="text-xs font-bold text-zinc-800 mt-0.5">Client signups (last 6 months)</p>
+          </div>
+          <div className="h-[220px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={monthlyRegistrationTrend}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
+                <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: '#A1A1AA' }} dy={6} />
+                <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: '#A1A1AA' }} />
+                <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', padding: '10px' }} />
+                <Bar dataKey="count" name="Registrations" fill="#049A9E" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      {/* Operational Insights Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Pickup Calendar Summary */}
-        <div className="bg-white border border-zinc-200 rounded-[32px] p-8 shadow-sm">
-            <div className="flex items-center justify-between mb-8">
-                <h3 className="text-xs font-black uppercase tracking-widest text-zinc-400 flex items-center gap-2">
-                    <Calendar size={14} className="text-rose-500" /> Pickup Capacity
-                </h3>
-                <span className="px-2 py-1 bg-rose-50 text-rose-600 text-[9px] font-black rounded-lg uppercase italic">Next Phase</span>
-            </div>
-            
-            <div className="space-y-4">
-                {pickupSlots.slice(0, 5).map((slot: any) => {
-                    const bookingCount = sales.filter((s: any) => s.pickup_slot_id === slot.id).length
-                    const percentage = Math.round((bookingCount / (slot.max_capacity || 1)) * 100)
-                    const event = events.find((e: any) => e.id === slot.event_id)
-                    
-                    return (
-                        <div key={slot.id} className="space-y-2 group">
-                            <div className="flex justify-between items-center text-[10px] font-bold">
-                                <div className="flex flex-col">
-                                    <span className="text-zinc-900 uppercase">{format(new Date(slot.start_at), 'MMM dd @ HH:mm')}</span>
-                                    <span className="text-[8px] text-zinc-400 truncate max-w-[120px]">{event?.title || 'General Event'}</span>
-                                </div>
-                                <span className={cn(
-                                    "px-2 py-0.5 rounded-full border transition-colors",
-                                    percentage > 80 ? "bg-rose-50 text-rose-600 border-rose-100" : "bg-zinc-50 text-zinc-600 border-zinc-100 group-hover:bg-primary/10 group-hover:text-primary group-hover:border-primary/20"
-                                )}>
-                                    {bookingCount} / {slot.max_capacity} Slots
-                                </span>
-                            </div>
-                            <div className="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
-                                <div 
-                                    className={cn(
-                                        "h-full transition-all duration-700 ease-out",
-                                        percentage > 80 ? "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.4)]" : "bg-primary shadow-[0_0_8px_rgba(4,154,158,0.4)]"
-                                    )} 
-                                    style={{ width: `${Math.min(percentage, 100)}%` }}
-                                ></div>
-                            </div>
-                        </div>
-                    )
-                })}
-                {pickupSlots.length === 0 && (
-                    <p className="text-center py-10 text-zinc-300 text-[10px] font-black uppercase tracking-widest">No Slots Scheduled</p>
-                )}
-            </div>
+        <div className="bg-white border border-zinc-200 rounded-2xl p-5 shadow-sm">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-400 flex items-center gap-1.5">
+              <Calendar size={13} className="text-rose-500" /> Pickup Capacity
+            </h3>
+            <span className="px-2 py-0.5 bg-rose-50 text-rose-600 text-[9px] font-black rounded-md uppercase">Next Phase</span>
+          </div>
+
+          <div className="space-y-3">
+            {pickupSlots.slice(0, 5).map((slot: any) => {
+              const bookingCount = sales.filter((s: any) => s.pickup_slot_id === slot.id).length
+              const percentage = Math.round((bookingCount / (slot.max_capacity || 1)) * 100)
+              const event = events.find((e: any) => e.id === slot.event_id)
+
+              return (
+                <div key={slot.id} className="space-y-1.5 group">
+                  <div className="flex justify-between items-center text-[10px] font-bold">
+                    <div className="min-w-0">
+                      <span className="text-zinc-900 uppercase block leading-tight">{format(new Date(slot.start_at), 'MMM dd @ HH:mm')}</span>
+                      <span className="text-[9px] text-zinc-400 truncate block max-w-[140px]">{event?.title || 'General Event'}</span>
+                    </div>
+                    <span className={cn(
+                      "px-2 py-0.5 rounded-full border shrink-0",
+                      percentage > 80 ? "bg-rose-50 text-rose-600 border-rose-100" : "bg-zinc-50 text-zinc-600 border-zinc-200/70"
+                    )}>
+                      {bookingCount}/{slot.max_capacity}
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
+                    <div
+                      className={cn("h-full transition-all duration-700", percentage > 80 ? "bg-rose-500" : "bg-primary")}
+                      style={{ width: `${Math.min(percentage, 100)}%` }}
+                    />
+                  </div>
+                </div>
+              )
+            })}
+            {pickupSlots.length === 0 && (
+              <p className="text-center py-6 text-zinc-300 text-[10px] font-black uppercase tracking-widest">No Slots Scheduled</p>
+            )}
+          </div>
         </div>
 
-        {/* Participant and logistics insights */}
-        <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-8">
-            {/* Top Bidders Leaderboard */}
-            <div className="bg-white border border-zinc-200 rounded-[32px] p-8 shadow-sm flex flex-col">
-                <h3 className="text-xs font-black uppercase tracking-widest text-zinc-400 mb-6 flex items-center gap-2">
-                    <Target size={14} className="text-amber-500" /> Top Participants
-                </h3>
-                <div className="space-y-4 flex-1">
-                    {topBidders.map((bidder: any, i) => (
-                        <div key={i} className="flex items-center justify-between p-4 bg-zinc-50 rounded-2xl hover:bg-zinc-100 transition-colors group cursor-pointer">
-                            <div className="flex items-center gap-3">
-                                <div className="h-10 w-10 rounded-full bg-white border border-zinc-200 flex items-center justify-center font-black text-xs italic shadow-sm group-hover:bg-primary group-hover:text-white transition-colors">
-                                    #{i+1}
-                                </div>
-                                <div className="flex flex-col">
-                                    <span className="text-xs font-black uppercase tracking-tight">{bidder.name}</span>
-                                    <span className="text-[10px] font-bold text-zinc-400">{bidder.count} lots winning</span>
-                                </div>
-                            </div>
-                            <div className="text-right">
-                                <span className="text-sm font-black text-secondary tabular-nums italic">${bidder.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                                <div className="flex items-center justify-end text-[9px] text-emerald-500 font-bold">
-                                    <ArrowUpRight size={10} /> Live
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                    {topBidders.length === 0 && (
-                        <div className="flex flex-col items-center justify-center py-10 text-zinc-300 gap-2">
-                            <Users size={40} className="opacity-20" />
-                            <p className="text-[10px] font-black uppercase tracking-widest">No Bidders Yet</p>
-                        </div>
-                    )}
+        {/* Top Bidders Leaderboard */}
+        <div className="bg-white border border-zinc-200 rounded-2xl p-5 shadow-sm flex flex-col">
+          <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-3 flex items-center gap-1.5">
+            <Target size={13} className="text-amber-500" /> Top Participants
+          </h3>
+          <div className="space-y-2 flex-1">
+            {topBidders.map((bidder: any, i) => (
+              <div key={i} className="flex items-center justify-between px-3 py-2 bg-zinc-50 rounded-xl hover:bg-zinc-100 transition-colors group">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="h-7 w-7 rounded-full bg-white border border-zinc-200 flex items-center justify-center font-black text-[10px] shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
+                    #{i + 1}
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-xs font-bold text-zinc-900 truncate block">{bidder.name}</span>
+                    <span className="text-[10px] font-semibold text-zinc-400">{bidder.count} winning</span>
+                  </div>
                 </div>
-                <Link href="/admin/users" className="w-full mt-6 py-3 border border-zinc-100 rounded-xl text-[10px] font-black uppercase tracking-widest text-zinc-400 hover:bg-zinc-50 transition-colors flex items-center justify-center gap-2">
-                    Explore All Profiles <ChevronRight size={12} />
-                </Link>
+                <div className="text-right shrink-0">
+                  <span className="text-xs font-black text-secondary tabular-nums">${bidder.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                  <div className="flex items-center justify-end text-[9px] text-emerald-600 font-bold">
+                    <ArrowUpRight size={10} /> Live
+                  </div>
+                </div>
+              </div>
+            ))}
+            {topBidders.length === 0 && (
+              <div className="flex flex-col items-center justify-center py-8 text-zinc-300 gap-1.5">
+                <Users size={28} className="opacity-30" />
+                <p className="text-[10px] font-black uppercase tracking-widest">No Bidders Yet</p>
+              </div>
+            )}
+          </div>
+          <Link href="/admin/users" className="w-full mt-3 py-2 border border-zinc-200/80 rounded-xl text-[10px] font-black uppercase tracking-widest text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900 transition-colors flex items-center justify-center gap-1">
+            All Profiles <ChevronRight size={12} />
+          </Link>
+        </div>
+
+        {/* Fulfillment Velocity */}
+        <div className="bg-zinc-900 rounded-2xl p-5 text-white shadow-md relative overflow-hidden group flex flex-col justify-between">
+          <div className="relative z-10 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Truck size={15} className="text-primary" />
+                <h3 className="text-[10px] font-black uppercase tracking-widest text-white">Fulfillment Velocity</h3>
+              </div>
+              <span className="px-2 py-0.5 rounded bg-white/10 text-[9px] font-black uppercase text-primary border border-primary/20">Live Rate</span>
             </div>
 
-            {/* Logistics Engine (Revised) */}
-            <div className="bg-zinc-900 rounded-[32px] p-8 text-white shadow-2xl shadow-zinc-200 relative overflow-hidden group">
-                <div className="relative z-10">
-                    <div className="flex items-center justify-between mb-8">
-                        <div className="flex items-center gap-2">
-                            <Truck size={16} className="text-primary" />
-                            <h3 className="text-xs font-black uppercase tracking-widest text-white">Fullfilment Velocity</h3>
-                        </div>
-                        <span className="px-2 py-1 rounded bg-white/10 text-[9px] font-black uppercase text-primary border border-primary/20">Live Rate</span>
-                    </div>
-                    
-                    <div className="space-y-6">
-                        <div>
-                            <div className="flex justify-between items-end mb-2">
-                                <p className="text-[10px] text-white/40 font-bold uppercase tracking-wider">Pickup Success Rate</p>
-                                <span className="text-3xl font-black font-mono text-primary italic">{pickupRate}%</span>
-                            </div>
-                            <div className="h-2.5 bg-white/10 rounded-full overflow-hidden">
-                                <div 
-                                    className="h-full bg-primary shadow-[0_0_15px_rgba(4,154,158,0.6)] transition-all duration-1000 group-hover:scale-x-105 origin-left"
-                                    style={{ width: `${pickupRate}%` }}
-                                ></div>
-                            </div>
-                            <div className="flex justify-between items-center mt-4">
-                                <div className="flex flex-col">
-                                    <span className="text-[8px] text-white/30 uppercase font-bold">Collected</span>
-                                    <span className="text-xs font-black italic">{collectedLotsCount}</span>
-                                </div>
-                                <div className="flex flex-col text-right">
-                                    <span className="text-[8px] text-white/30 uppercase font-bold">Sold Total</span>
-                                    <span className="text-xs font-black italic">{soldLotsCount}</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+            <div>
+              <div className="flex justify-between items-baseline mb-2">
+                <p className="text-[10px] text-white/50 font-bold uppercase tracking-wider">Pickup Rate</p>
+                <span className="text-3xl font-black font-mono text-primary">{pickupRate}%</span>
+              </div>
+              <div className="h-2 bg-white/10 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-primary transition-all duration-1000"
+                  style={{ width: `${pickupRate}%` }}
+                />
+              </div>
+              <div className="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-white/10 text-center">
+                <div>
+                  <span className="text-[9px] text-white/40 uppercase font-bold block">Collected</span>
+                  <span className="text-sm font-black">{collectedLotsCount}</span>
                 </div>
-                <div className="absolute -bottom-10 -right-10 h-48 w-48 bg-primary/10 blur-3xl rounded-full transition-all duration-1000 group-hover:bg-primary/30"></div>
+                <div>
+                  <span className="text-[9px] text-white/40 uppercase font-bold block">Invoices</span>
+                  <span className="text-sm font-black">{soldLotsCount}</span>
+                </div>
+                <div>
+                  <span className="text-[9px] text-white/40 uppercase font-bold block">Active Holds</span>
+                  <span className="text-sm font-black text-primary">{activeHolds}</span>
+                </div>
+              </div>
             </div>
+          </div>
+          <Link href="/admin/logistics" className="relative z-10 mt-4 py-2 bg-white/10 hover:bg-white/15 rounded-xl text-[10px] font-black uppercase tracking-widest text-white/80 flex items-center justify-center gap-1 transition-colors">
+            Open Logistics <ChevronRight size={12} />
+          </Link>
         </div>
       </div>
-      
-      {/* Live Activity Stream (Condensed) */}
-      <div className="bg-white border border-zinc-200 rounded-[32px] shadow-sm overflow-hidden flex flex-col">
-            <div className="p-6 border-b border-zinc-100 bg-zinc-50/50 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                    <Activity size={18} className="text-primary" />
-                    <h2 className="text-sm font-black uppercase tracking-tighter italic">Live Intelligence Stream</h2>
-                </div>
-                <div className="flex items-center gap-2 px-3 py-1 bg-white border border-zinc-200 rounded-full shadow-sm">
-                    <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></div>
-                    <span className="text-[10px] font-bold uppercase text-zinc-600 tracking-widest">Real-time Push</span>
-                </div>
-            </div>
-            <div className="overflow-x-auto">
-                <table className="w-full text-left">
-                    <tbody className="divide-y divide-zinc-50 font-sans text-zinc-900">
-                        {recentBids.map((bid: any) => (
-                            <tr key={bid.id} className="hover:bg-zinc-50/50 transition-colors group">
-                                <td className="px-6 py-4">
-                                    <div className="flex items-center gap-4">
-                                        <div className="px-2.5 py-1.5 rounded-xl bg-zinc-100 text-zinc-600 text-[10px] font-black uppercase border border-zinc-200 group-hover:bg-white transition-colors">
-                                            Lot {bid.auctions?.lot_number || '-'}
-                                        </div>
-                                        <span className="font-bold text-xs truncate max-w-[200px] group-hover:text-primary transition-colors">{bid.auctions?.title || 'Unknown Asset'}</span>
-                                    </div>
-                                </td>
-                                <td className="px-6 py-4">
-                                    <div className="flex items-center gap-3">
-                                        <div className="h-8 w-8 rounded-full bg-zinc-100 flex items-center justify-center text-[10px] font-black border border-zinc-200 uppercase group-hover:border-primary group-hover:text-primary transition-all shadow-sm">
-                                            {bid.profiles?.full_name?.charAt(0) || '?'}
-                                        </div>
-                                        <span className="text-xs font-bold italic">{bid.profiles?.full_name || 'Anonymous Bidder'}</span>
-                                    </div>
-                                </td>
-                                <td className="px-6 py-4 text-right">
-                                    <span className="font-black text-secondary tabular-nums text-sm group-hover:text-primary transition-colors">${Number(bid.amount).toLocaleString()}</span>
-                                </td>
-                                <td className="px-6 py-4 text-right">
-                                    <div className="flex items-center justify-end gap-1.5 text-zinc-400 text-[10px] tabular-nums font-bold">
-                                        <Clock size={10} />
-                                        {formatEventDate(bid.created_at)}
-                                    </div>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+
+      {/* Compact Live Activity Stream */}
+      <div className="bg-white border border-zinc-200 rounded-2xl shadow-sm overflow-hidden flex flex-col">
+        <div className="px-4 py-3 border-b border-zinc-100 bg-zinc-50/70 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Activity size={15} className="text-primary" />
+            <h2 className="text-xs font-black uppercase tracking-wider">Live Intelligence Stream</h2>
+          </div>
+          <div className="flex items-center gap-1.5 px-2.5 py-0.5 bg-white border border-zinc-200 rounded-full">
+            <div className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="text-[9px] font-bold uppercase text-zinc-600 tracking-wider">Real-time</span>
+          </div>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <tbody className="divide-y divide-zinc-100 font-sans text-zinc-900">
+              {recentBids.map((bid: any) => (
+                <tr key={bid.id} className="hover:bg-zinc-50/70 transition-colors group">
+                  <td className="px-4 py-2.5">
+                    <div className="flex items-center gap-2.5">
+                      <span className="px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-600 text-[10px] font-mono font-bold border border-zinc-200/70 shrink-0">
+                        #{bid.auctions?.lot_number || '-'}
+                      </span>
+                      <span className="font-bold text-xs truncate max-w-[240px] group-hover:text-primary transition-colors">
+                        {bid.auctions?.title || 'Unknown Asset'}
+                      </span>
+                    </div>
+                  </td>
+                  <td className="px-4 py-2.5">
+                    <div className="flex items-center gap-2">
+                      <div className="h-6 w-6 rounded-full bg-zinc-100 flex items-center justify-center text-[10px] font-black border border-zinc-200 uppercase shrink-0">
+                        {bid.profiles?.full_name?.charAt(0) || '?'}
+                      </div>
+                      <span className="text-xs font-semibold text-zinc-700">{bid.profiles?.full_name || 'Anonymous Bidder'}</span>
+                    </div>
+                  </td>
+                  <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                    <span className="font-black text-secondary tabular-nums text-xs">${Number(bid.amount).toLocaleString()}</span>
+                  </td>
+                  <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1 text-zinc-400 text-[10px] tabular-nums font-semibold">
+                      <Clock size={10} />
+                      {formatEventDate(bid.created_at)}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   )
