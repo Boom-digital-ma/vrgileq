@@ -93,7 +93,9 @@ export default function EventWatchlistDrawer({ eventId, user: initialUser }: { e
         const currentUser = session?.user ?? null;
         setUser(currentUser);
         if (currentUser) {
-          fetchWatchedItems(currentUser);
+          setTimeout(() => {
+            if (isMounted) fetchWatchedItems(currentUser);
+          }, 0);
         } else {
           setItems([]);
         }

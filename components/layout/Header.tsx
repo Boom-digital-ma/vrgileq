@@ -57,14 +57,22 @@ export default function Header({ minimal = false }: HeaderProps) {
 
     checkSession();
 
-    const { data: authListener } = supabase.auth.onAuthStateChange(async (event: any, session: any) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event: any, session: any) => {
       if (!isMounted) return;
       const currentUser = session?.user ?? null;
-      const profileData = currentUser ? await fetchProfile(currentUser.id) : null;
-      if (!isMounted) return;
       setUser(currentUser);
-      setProfile(profileData);
       setLoading(false);
+
+      // Defer Supabase DB queries outside the auth lock callback to prevent deadlocks
+      if (currentUser) {
+        setTimeout(async () => {
+          if (!isMounted) return;
+          const profileData = await fetchProfile(currentUser.id);
+          if (isMounted) setProfile(profileData);
+        }, 0);
+      } else {
+        setProfile(null);
+      }
     });
 
     return () => {

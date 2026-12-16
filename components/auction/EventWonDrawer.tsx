@@ -67,7 +67,9 @@ export default function EventWonDrawer({ eventId, user: initialUser }: { eventId
         const currentUser = session?.user ?? null;
         setUser(currentUser);
         if (currentUser) {
-          fetchWonItems(currentUser);
+          setTimeout(() => {
+            if (isMounted) fetchWonItems(currentUser);
+          }, 0);
         } else {
           setItems([]);
           window.dispatchEvent(new CustomEvent("won-count-updated", { detail: { count: 0 } }));
