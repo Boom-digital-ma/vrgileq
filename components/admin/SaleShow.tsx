@@ -132,6 +132,8 @@ export const SaleShow = () => {
         : []
 
   const netCollected = Number(sale.total_amount || 0) - Number(sale.refunded_amount || 0)
+  const isVoid = sale.status === 'refunded' || sale.status === 'cancelled'
+  const hasActivePaidBalance = sale.status === 'paid' && netCollected > 0
 
   return (
     <div className="space-y-4 pb-10 font-sans text-zinc-900">
@@ -185,19 +187,21 @@ export const SaleShow = () => {
             target="_blank"
             className="bg-white text-zinc-800 border border-zinc-200 hover:bg-zinc-50 px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm transition-all inline-flex items-center gap-1.5"
           >
-            <Printer size={14} className="text-zinc-400" /> Invoice
+            <Printer size={14} className="text-zinc-400" /> {isVoid ? 'View Record' : 'Invoice'}
           </Link>
 
-          <button
-            disabled={sendingEmail}
-            onClick={handleSendInvoice}
-            className="bg-primary text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm active:scale-95 transition-all inline-flex items-center gap-1.5 hover:bg-primary/90 disabled:opacity-50"
-          >
-            {sendingEmail ? <Loader2 size={14} className="animate-spin" /> : <Mail size={14} />}
-            {sendingEmail ? 'Sending...' : 'Email Invoice'}
-          </button>
+          {!isVoid && (
+            <button
+              disabled={sendingEmail}
+              onClick={handleSendInvoice}
+              className="bg-primary text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm active:scale-95 transition-all inline-flex items-center gap-1.5 hover:bg-primary/90 disabled:opacity-50"
+            >
+              {sendingEmail ? <Loader2 size={14} className="animate-spin" /> : <Mail size={14} />}
+              {sendingEmail ? 'Sending...' : 'Email Invoice'}
+            </button>
+          )}
 
-          {sale.status === 'paid' && (
+          {hasActivePaidBalance && (
             <Link
               href={`/gate-pass/${sale.id}`}
               target="_blank"
@@ -207,7 +211,7 @@ export const SaleShow = () => {
             </Link>
           )}
 
-          {sale.status !== 'paid' && (
+          {sale.status === 'pending' && (
             <button
               disabled={loading}
               onClick={() => handleStatusUpdate('paid')}
@@ -355,17 +359,33 @@ export const SaleShow = () => {
             </div>
           </section>
 
-          {/* Pickup Assignment */}
+          {/* Pickup Assignment (hidden when fully refunded / cancelled) */}
           <section>
-            <PickupScheduler
-              saleId={sale.id}
-              eventId={sale.event_id}
-              currentSlotId={sale.pickup_slot_id}
-              slots={slots}
-              isPaid={sale.status === 'paid'}
-              isCollected={!!sale.collected_at}
-              onSuccess={() => query?.refetch()}
-            />
+            {isVoid || (sale.status === 'paid' && netCollected <= 0) ? (
+              <div className="bg-white border border-zinc-200 rounded-2xl p-4 shadow-sm flex items-center gap-3 text-xs text-zinc-500">
+                <div className="p-2 rounded-xl bg-rose-50 text-rose-500 shrink-0">
+                  <XCircle size={16} />
+                </div>
+                <div>
+                  <p className="font-bold text-zinc-800 uppercase text-[10px] tracking-wider">
+                    Pickup & Removal Cancelled
+                  </p>
+                  <p className="text-zinc-500 mt-0.5">
+                    No removal required — this transaction has been {sale.status === 'cancelled' ? 'cancelled' : 'fully refunded'} and any booked appointment slot has been released.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <PickupScheduler
+                saleId={sale.id}
+                eventId={sale.event_id}
+                currentSlotId={sale.pickup_slot_id}
+                slots={slots}
+                isPaid={sale.status === 'paid'}
+                isCollected={!!sale.collected_at}
+                onSuccess={() => query?.refetch()}
+              />
+            )}
           </section>
         </div>
 

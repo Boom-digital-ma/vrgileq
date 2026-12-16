@@ -85,7 +85,7 @@ export default async function InvoicePage({ params }: InvoicePageProps) {
         <div className="mb-5 flex items-center justify-between print:hidden">
           <h1 className="text-2xl font-bold text-prussian-blue font-geist">Invoice Details</h1>
           <div className="flex gap-3">
-            {sale.status === 'paid' && (
+            {sale.status === 'paid' && (Number(sale.total_amount || 0) - Number(sale.refunded_amount || 0)) > 0 && (
               <Link 
                 href={`/gate-pass/${sale.id}`}
                 className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-colors shadow-sm text-xs font-bold"
@@ -128,19 +128,30 @@ export default async function InvoicePage({ params }: InvoicePageProps) {
             </div>
           </div>
 
-          <div className="bg-prussian-blue px-6 pb-6 pt-4 sm:px-8 sm:pb-8 sm:pt-5">
-            {/* Pickup Scheduling Section - Hidden on print */}
-            <div className="mb-7 print:hidden">
-              <PickupScheduler 
-                saleId={sale.id}
-                eventId={sale.event_id}
-                currentSlotId={sale.pickup_slot_id}
-                slots={slots || []}
-                isPaid={sale.status === 'paid'}
-                isCollected={!!sale.collected_at}
-              />
+          {sale.status === 'refunded' || sale.status === 'cancelled' ? (
+            <div className="bg-rose-50 border-y border-rose-200 px-6 py-4 sm:px-8 text-center">
+              <p className="text-xs font-black uppercase tracking-widest text-rose-700">
+                {sale.status === 'refunded' ? 'Invoice Refunded — Pickup Cancelled' : 'Invoice Cancelled — Void'}
+              </p>
+              <p className="text-xs text-rose-600/90 mt-1">
+                No payment or warehouse pickup is required for this invoice.
+              </p>
             </div>
-          </div>
+          ) : (
+            <div className="bg-prussian-blue px-6 pb-6 pt-4 sm:px-8 sm:pb-8 sm:pt-5">
+              {/* Pickup Scheduling Section - Hidden on print */}
+              <div className="mb-7 print:hidden">
+                <PickupScheduler 
+                  saleId={sale.id}
+                  eventId={sale.event_id}
+                  currentSlotId={sale.pickup_slot_id}
+                  slots={slots || []}
+                  isPaid={sale.status === 'paid'}
+                  isCollected={!!sale.collected_at}
+                />
+              </div>
+            </div>
+          )}
 
           <div className="px-6 pb-6 sm:px-8 sm:pb-8">
             {/* Bill To / Details Grid */}

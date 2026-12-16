@@ -24,12 +24,22 @@ export async function bookPickupSlot(saleId: string, slotId: string) {
 
 export async function updateSaleStatus(saleId: string, status: 'pending' | 'paid' | 'cancelled' | 'refunded') {
   const supabase = await createClient()
-  const { error } = await supabase.from('sales').update({ status }).eq('id', saleId)
+  const shouldReleaseSlot = status === 'cancelled' || status === 'refunded'
+  const { error } = await supabase
+    .from('sales')
+    .update({
+      status,
+      ...(shouldReleaseSlot ? { pickup_slot_id: null } : {}),
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', saleId)
   
   if (error) return { error: error.message }
   
   revalidatePath(`/admin/sales/${saleId}`)
   revalidatePath('/admin/sales')
+  revalidatePath('/admin/logistics')
+  revalidatePath(`/invoices/${saleId}`)
   return { success: true }
 }
 
@@ -126,12 +136,15 @@ export async function refundSale(saleId: string) {
         .update({
           status: 'refunded',
           refunded_amount: totalAmount,
+          pickup_slot_id: null,
           updated_at: new Date().toISOString(),
         })
         .eq('id', saleId)
 
     revalidatePath(`/admin/sales/${saleId}`)
     revalidatePath('/admin/sales')
+    revalidatePath('/admin/logistics')
+    revalidatePath(`/invoices/${saleId}`)
     return { success: true }
 
   } catch (err: any) {
@@ -213,13 +226,15 @@ export async function refundSaleItem(saleItemId: string) {
       .from('sales')
       .update({
         refunded_amount: isFullyRefunded ? totalSaleAmount : newRefundTotal,
-        ...(isFullyRefunded ? { status: 'refunded' } : {}),
+        ...(isFullyRefunded ? { status: 'refunded', pickup_slot_id: null } : {}),
         updated_at: new Date().toISOString(),
       })
       .eq('id', sale.id)
 
     revalidatePath(`/admin/sales/${sale.id}`)
     revalidatePath('/admin/sales')
+    revalidatePath('/admin/logistics')
+    revalidatePath(`/invoices/${sale.id}`)
     return { success: true, amount: totalRefundCents / 100, fullyRefunded: isFullyRefunded }
 
   } catch (err: any) {
