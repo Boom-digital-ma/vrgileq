@@ -1,254 +1,910 @@
 'use client'
 
 import { useShow, useList, useNavigation } from "@refinedev/core"
-import { ArrowLeft, User, Mail, Shield, Calendar, BadgeCheck, ShieldAlert, History, Gavel, MapPin, Phone, DollarSign, Truck, FileText, Eye } from "lucide-react"
+import {
+  ArrowLeft,
+  Mail,
+  Shield,
+  Calendar,
+  BadgeCheck,
+  ShieldAlert,
+  History,
+  Gavel,
+  MapPin,
+  Phone,
+  DollarSign,
+  Truck,
+  FileText,
+  Eye,
+  CreditCard,
+  Clock,
+  Edit,
+  ExternalLink,
+  Copy,
+  Check,
+  CheckCircle2,
+  Loader2,
+  User,
+  Ticket,
+  Sparkles,
+  Package,
+} from "lucide-react"
 import { cn, formatEventDate } from "@/lib/utils"
 import Link from "next/link"
+import { useMemo, useState } from "react"
+import { format, formatDistanceToNow } from "date-fns"
+import { Modal } from "./Modal"
+import { adminUpdateUser } from "@/app/actions/users"
+import { toast } from "sonner"
+
+type BidFilter = "all" | "active" | "won" | "outbid"
+
+function getInitials(name?: string | null, email?: string | null) {
+  const source = (name || email || "?").trim()
+  const parts = source.split(/\s+/).filter(Boolean)
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
+  }
+  return source.slice(0, 2).toUpperCase()
+}
 
 export const UserShow = () => {
   const { show } = useNavigation()
+  const [bidFilter, setBidFilter] = useState<BidFilter>("all")
+  const [copiedField, setCopiedField] = useState<string | null>(null)
+  const [isEditOpen, setIsEditOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
+
   const result = useShow({
     resource: "profiles",
   })
 
   // SÉCURISATION REFINE v5
-  const queryResult = (result as any)?.queryResult || (result as any)?.query;
+  const queryResult = (result as any)?.queryResult || (result as any)?.query
   const { data, isLoading } = queryResult || {}
   const record = data?.data
 
-  // 1. Fetch bids for this user
+  // 1. Fetch ALL bids for this user, newest first
   const bidsResult = useList({
     resource: "bids",
     filters: [{ field: "user_id", operator: "eq", value: record?.id }],
-    meta: { select: "*, auctions(title)" },
-    queryOptions: { enabled: !!record?.id }
+    sorters: [{ field: "created_at", order: "desc" }],
+    pagination: { mode: "off" },
+    meta: { select: "*, auctions(id, title, lot_number, status, current_price)" },
+    queryOptions: { enabled: !!record?.id },
+    liveMode: "auto",
   })
-  const bids = (bidsResult as any).query?.data?.data || []
+  const bids = (bidsResult as any)?.query?.data?.data || []
 
-  // 2. Fetch sales (purchases) for this user
+  // 2. Fetch ALL sales (consolidated + legacy), newest first
   const salesResult = useList({
     resource: "sales",
     filters: [{ field: "winner_id", operator: "eq", value: record?.id }],
-    meta: { select: "*, auction:auctions(title, lot_number), pickup_slot:pickup_slots(*)" },
-    queryOptions: { enabled: !!record?.id }
+    sorters: [{ field: "created_at", order: "desc" }],
+    pagination: { mode: "off" },
+    meta: {
+      select:
+        "*, event:auction_events(id, title), auction:auctions(id, title, lot_number), sale_items(id, hammer_price, status, auction:auctions(id, title, lot_number)), pickup_slot:pickup_slots(id, start_at, end_at)",
+    },
+    queryOptions: { enabled: !!record?.id },
+    liveMode: "auto",
   })
-  const sales = (salesResult as any).query?.data?.data || []
+  const sales = (salesResult as any)?.query?.data?.data || []
 
-  if (isLoading || !queryResult) return (
-    <div className="p-20 text-center flex flex-col items-center gap-4">
-        <div className="h-8 w-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
-        <p className="text-zinc-400 font-bold uppercase tracking-widest text-[10px]">Assembling User Dossier...</p>
-    </div>
-  )
+  // 3. Fetch event registrations / deposit holds, newest first
+  const registrationsResult = useList({
+    resource: "event_registrations",
+    filters: [{ field: "user_id", operator: "eq", value: record?.id }],
+    sorters: [{ field: "created_at", order: "desc" }],
+    pagination: { mode: "off" },
+    meta: {
+      select: "*, auction_events(id, title, status, deposit_amount)",
+    },
+    queryOptions: { enabled: !!record?.id },
+  })
+  const registrations = (registrationsResult as any)?.query?.data?.data || []
 
-  const totalSpent = sales.filter((s: any) => s.status === 'paid').reduce((acc: number, curr: any) => acc + (Number(curr.total_amount) || 0), 0)
-  const wonCount = sales.length
-  const activeBidsCount = bids.filter((b: any) => b.status === 'active').length
+  const filteredBids = useMemo(() => {
+    if (bidFilter === "all") return bids
+    return bids.filter((b: any) => b.status === bidFilter)
+  }, [bids, bidFilter])
+
+  const copyToClipboard = async (label: string, value?: string | null) => {
+    if (!value) return
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopiedField(label)
+      toast.success(`${label} copied`)
+      setTimeout(() => setCopiedField(null), 1500)
+    } catch {
+      toast.error("Failed to copy")
+    }
+  }
+
+  const handleEditSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (!record?.id) return
+    setSaving(true)
+    const formData = new FormData(e.currentTarget)
+    const res = await adminUpdateUser(record.id, {
+      full_name: formData.get("full_name") as string,
+      role: formData.get("role") as string,
+      is_verified: formData.get("is_verified") === "true",
+    })
+    if (res.success) {
+      toast.success("User access updated")
+      setIsEditOpen(false)
+      queryResult?.refetch?.()
+    } else {
+      toast.error(res.error || "Failed to update user")
+    }
+    setSaving(false)
+  }
+
+  if (isLoading || !queryResult) {
+    return (
+      <div className="p-20 text-center flex flex-col items-center gap-4">
+        <Loader2 className="h-9 w-9 text-primary animate-spin" />
+        <p className="text-zinc-400 font-bold uppercase tracking-widest text-[10px]">
+          Assembling User Dossier...
+        </p>
+      </div>
+    )
+  }
+
+  if (!record) {
+    return (
+      <div className="p-20 text-center flex flex-col items-center gap-4">
+        <ShieldAlert className="h-10 w-10 text-zinc-300" />
+        <p className="text-sm font-bold text-zinc-700">User not found</p>
+        <Link
+          href="/admin/users"
+          className="px-5 py-2.5 bg-zinc-900 text-white rounded-xl text-xs font-bold"
+        >
+          Back to User Registry
+        </Link>
+      </div>
+    )
+  }
+
+  const isStaff =
+    record.role === "admin" || record.role === "moderator" || record.role === "logistics"
+
+  const totalSpent = sales
+    .filter((s: any) => s.status === "paid")
+    .reduce((acc: number, curr: any) => acc + (Number(curr.total_amount) || 0), 0)
+
+  const pendingBalance = sales
+    .filter((s: any) => s.status === "pending")
+    .reduce((acc: number, curr: any) => acc + (Number(curr.total_amount) || 0), 0)
+
+  const wonLotsCount = sales.reduce((acc: number, sale: any) => {
+    const items = Array.isArray(sale.sale_items) ? sale.sale_items : []
+    if (items.length > 0) {
+      return acc + items.filter((item: any) => item.status !== "refunded").length
+    }
+    return acc + (sale.auction_id ? 1 : 0)
+  }, 0)
+
+  const activeBidsCount = bids.filter((b: any) => b.status === "active").length
+  const wonBidsCount = bids.filter((b: any) => b.status === "won").length
+
+  const hasAddress = Boolean(record.address_line || record.city || record.state || record.zip_code)
+  const cityStateZip = [
+    [record.city, record.state].filter(Boolean).join(", "),
+    record.zip_code,
+  ]
+    .filter(Boolean)
+    .join(" ")
+
+  const inputClasses =
+    "w-full h-11 bg-zinc-50 border border-zinc-200 rounded-xl px-4 text-sm outline-none focus:bg-white focus:ring-4 focus:ring-zinc-900/5 focus:border-zinc-900 transition-all font-medium text-zinc-900"
+  const labelClasses = "text-[11px] font-black uppercase tracking-widest text-zinc-400 ml-1 mb-1 block"
 
   return (
-    <div className="space-y-8 font-sans text-zinc-900 pb-20">
-      <div className="flex items-center justify-between border-b border-zinc-100 pb-8">
+    <div className="space-y-6 font-sans text-zinc-900 pb-20">
+      {/* Top Bar */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-zinc-200/80 pb-6">
         <div className="flex items-center gap-4">
-            <Link href="/admin/users" className="p-2 hover:bg-zinc-100 rounded-full transition-colors text-zinc-400">
-                <ArrowLeft size={20} />
-            </Link>
-            <div>
-                <h1 className="text-3xl font-black uppercase tracking-tighter italic">User Dossier</h1>
-                <p className="text-xs font-medium text-zinc-500 uppercase tracking-widest italic">Identity Ref: #{record?.id?.slice(0,8)}</p>
+          <Link
+            href="/admin/users"
+            className="p-2.5 bg-white border border-zinc-200 hover:bg-zinc-50 rounded-xl transition-colors text-zinc-500 hover:text-zinc-900 shrink-0"
+            title="Back to User Registry"
+          >
+            <ArrowLeft size={18} />
+          </Link>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-2xl md:text-3xl font-black tracking-tight text-zinc-900 truncate">
+                {record.full_name || "Anonymous User"}
+              </h1>
+              <span
+                className={cn(
+                  "inline-flex items-center px-2.5 py-0.5 rounded-lg text-[10px] font-black border uppercase tracking-wider",
+                  record.role === "admin"
+                    ? "bg-zinc-900 text-white border-zinc-950"
+                    : record.role === "logistics"
+                      ? "bg-teal-50 text-teal-700 border-teal-200"
+                      : record.role === "moderator"
+                        ? "bg-blue-50 text-blue-700 border-blue-200"
+                        : "bg-zinc-100 text-zinc-600 border-zinc-200"
+                )}
+              >
+                {record.role}
+              </span>
             </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400 mt-1">
+              <button
+                type="button"
+                onClick={() => copyToClipboard("User ID", record.id)}
+                className="inline-flex items-center gap-1 font-mono hover:text-zinc-700 transition-colors"
+                title="Copy full UUID"
+              >
+                ID: #{record.id.slice(0, 8)}
+                {copiedField === "User ID" ? (
+                  <Check size={12} className="text-emerald-600" />
+                ) : (
+                  <Copy size={11} />
+                )}
+              </button>
+              {record.created_at && (
+                <span>
+                  • Joined {formatDistanceToNow(new Date(record.created_at), { addSuffix: true })} (
+                  {format(new Date(record.created_at), "MMM d, yyyy")})
+                </span>
+              )}
+            </div>
+          </div>
         </div>
-        <div className="flex items-center gap-3">
-            {record?.is_verified ? (
-                <div className="bg-emerald-50 text-emerald-600 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border border-emerald-100 flex items-center gap-2">
-                    <BadgeCheck size={16} /> Verified Bidder
-                </div>
-            ) : (
-                <div className="bg-rose-50 text-rose-400 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border border-rose-100 flex items-center gap-2 italic">
-                    <ShieldAlert size={16} /> Payment Setup Needed
-                </div>
-            )}
+
+        {/* Header Actions */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {isStaff ? (
+            <div className="bg-zinc-100 text-zinc-600 px-3.5 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border border-zinc-200 flex items-center gap-1.5">
+              <Shield size={14} /> Internal Staff
+            </div>
+          ) : record.is_verified ? (
+            <div className="bg-emerald-50 text-emerald-700 px-3.5 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border border-emerald-200/70 flex items-center gap-1.5">
+              <BadgeCheck size={15} /> Verified Bidder
+            </div>
+          ) : (
+            <div className="bg-amber-50 text-amber-700 px-3.5 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border border-amber-200/70 flex items-center gap-1.5">
+              <ShieldAlert size={15} /> Setup Needed
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setIsEditOpen(true)}
+            className="px-4 py-2 bg-white border border-zinc-200 hover:bg-zinc-50 rounded-xl text-xs font-bold text-zinc-700 flex items-center gap-1.5 transition-all"
+          >
+            <Edit size={14} /> Edit Access
+          </button>
+
+          <Link
+            href={`/profile/${record.id}`}
+            target="_blank"
+            className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm"
+          >
+            <ExternalLink size={14} /> Client View
+          </Link>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Left Sidebar: Profile & Contacts */}
+      {/* Main Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left Sidebar: Identity, Contact, Billing & Activity Timestamps */}
         <div className="lg:col-span-4 space-y-6">
-            <div className="bg-white border border-zinc-200 rounded-[40px] p-10 shadow-sm sticky top-24">
-                <div className="flex flex-col items-center text-center mb-10">
-                    <div className="h-28 w-24 bg-zinc-50 rounded-[32px] flex items-center justify-center border-2 border-white shadow-2xl mb-6 text-zinc-300 relative overflow-hidden">
-                        <User size={48} strokeWidth={1} />
-                        <div className="absolute bottom-0 inset-x-0 h-1/3 bg-gradient-to-t from-zinc-100 to-transparent opacity-50" />
+          <div className="bg-white border border-zinc-200 rounded-3xl p-6 shadow-sm space-y-6">
+            {/* Avatar & Quick Summary */}
+            <div className="flex items-center gap-4">
+              <div
+                className={cn(
+                  "h-16 w-16 rounded-2xl flex items-center justify-center text-xl font-black shrink-0 border",
+                  isStaff
+                    ? "bg-zinc-900 text-white border-zinc-900"
+                    : record.is_verified
+                      ? "bg-teal-50 text-primary border-teal-100"
+                      : "bg-zinc-100 text-zinc-500 border-zinc-200"
+                )}
+              >
+                {getInitials(record.full_name, record.email)}
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-lg font-bold text-zinc-900 truncate">
+                  {record.full_name || "Anonymous"}
+                </h2>
+                <p className="text-xs text-zinc-400 truncate">{record.email || "No email"}</p>
+              </div>
+            </div>
+
+            {/* Contact Details */}
+            <div className="space-y-4 border-t border-zinc-100 pt-5">
+              <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">
+                Contact Information
+              </p>
+
+              <div className="flex items-start gap-3">
+                <div className="p-2 bg-zinc-50 rounded-xl text-zinc-400 shrink-0">
+                  <Mail size={16} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Email</p>
+                  {record.email ? (
+                    <div className="flex items-center gap-2">
+                      <a
+                        href={`mailto:${record.email}`}
+                        className="text-sm font-semibold text-zinc-800 hover:text-primary break-all"
+                      >
+                        {record.email}
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => copyToClipboard("Email", record.email)}
+                        className="text-zinc-300 hover:text-zinc-600 shrink-0"
+                        title="Copy email"
+                      >
+                        {copiedField === "Email" ? (
+                          <Check size={13} className="text-emerald-600" />
+                        ) : (
+                          <Copy size={13} />
+                        )}
+                      </button>
                     </div>
-                    <h2 className="text-2xl font-bold text-zinc-900 uppercase tracking-tighter leading-none">{record?.full_name || 'Anonymous'}</h2>
-                    <p className="text-[10px] font-black text-primary uppercase tracking-[0.3em] mt-3">{record?.role} Account</p>
+                  ) : (
+                    <p className="text-sm text-zinc-400">Not provided</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <div className="p-2 bg-zinc-50 rounded-xl text-zinc-400 shrink-0">
+                  <Phone size={16} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Phone</p>
+                  {record.phone ? (
+                    <a
+                      href={`tel:${record.phone}`}
+                      className="text-sm font-semibold text-zinc-800 hover:text-primary"
+                    >
+                      {record.phone}
+                    </a>
+                  ) : (
+                    <p className="text-sm text-zinc-400">Not provided</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <div className="p-2 bg-zinc-50 rounded-xl text-zinc-400 shrink-0">
+                  <MapPin size={16} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Address</p>
+                  {hasAddress ? (
+                    <div className="text-sm font-medium text-zinc-700 leading-snug">
+                      {record.address_line && <p>{record.address_line}</p>}
+                      {cityStateZip && <p>{cityStateZip}</p>}
+                      <p className="text-xs text-zinc-400">{record.country || "USA"}</p>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-zinc-400">Not provided</p>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Account & Payment Metadata */}
+            <div className="space-y-3 border-t border-zinc-100 pt-5">
+              <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">
+                Account & Billing Readiness
+              </p>
+
+              <div className="bg-zinc-50 border border-zinc-100 rounded-2xl p-3.5 space-y-2.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-zinc-500 flex items-center gap-1.5">
+                    <CreditCard size={13} className="text-zinc-400" /> Payment Method
+                  </span>
+                  {record.default_payment_method_id ? (
+                    <span className="font-bold text-emerald-700 flex items-center gap-1">
+                      <CheckCircle2 size={13} /> Card on file
+                    </span>
+                  ) : (
+                    <span className="font-semibold text-amber-600">No card saved</span>
+                  )}
                 </div>
 
-                <div className="space-y-6 border-t border-zinc-50 pt-8">
-                    <div className="flex items-start gap-4 group">
-                        <div className="p-2.5 bg-zinc-50 rounded-xl text-zinc-400 group-hover:text-primary transition-colors"><Mail size={18} /></div>
-                        <div className="flex flex-col">
-                            <span className="text-[9px] font-black text-zinc-300 uppercase tracking-widest mb-0.5">Email Status</span>
-                            <span className="text-sm font-bold text-zinc-600 truncate max-w-[180px]">{record?.email}</span>
-                        </div>
-                    </div>
-                    <div className="flex items-start gap-4 group">
-                        <div className="p-2.5 bg-zinc-50 rounded-xl text-zinc-400 group-hover:text-primary transition-colors"><Phone size={18} /></div>
-                        <div className="flex flex-col">
-                            <span className="text-[9px] font-black text-zinc-300 uppercase tracking-widest mb-0.5">Mobile Hub</span>
-                            <span className="text-sm font-bold text-zinc-600">{record?.phone || 'Not Provided'}</span>
-                        </div>
-                    </div>
-                    <div className="flex items-start gap-4 group">
-                        <div className="p-2.5 bg-zinc-50 rounded-xl text-zinc-400 group-hover:text-primary transition-colors"><MapPin size={18} /></div>
-                        <div className="flex flex-col">
-                            <span className="text-[9px] font-black text-zinc-300 uppercase tracking-widest mb-0.5">Physical Node</span>
-                            <span className="text-sm font-bold text-zinc-600 leading-relaxed italic uppercase">
-                                {record?.address_line || '---'}<br/>
-                                {record?.city} {record?.state && `, ${record.state}`} {record?.zip_code}<br/>
-                                {record?.country || 'USA'}
-                            </span>
-                        </div>
-                    </div>
+                {record.stripe_customer_id && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-zinc-500">Stripe Customer</span>
+                    <button
+                      type="button"
+                      onClick={() => copyToClipboard("Stripe ID", record.stripe_customer_id)}
+                      className="font-mono text-[11px] font-semibold text-zinc-700 hover:text-primary inline-flex items-center gap-1"
+                    >
+                      {record.stripe_customer_id}
+                      {copiedField === "Stripe ID" ? (
+                        <Check size={11} className="text-emerald-600" />
+                      ) : (
+                        <Copy size={11} className="text-zinc-400" />
+                      )}
+                    </button>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-zinc-200/60">
+                  <span className="text-zinc-500 flex items-center gap-1.5">
+                    <Calendar size={13} className="text-zinc-400" /> Registered
+                  </span>
+                  <span className="font-semibold text-zinc-800">
+                    {record.created_at
+                      ? format(new Date(record.created_at), "MMM d, yyyy • h:mm a")
+                      : "Unknown"}
+                  </span>
                 </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-zinc-500 flex items-center gap-1.5">
+                    <Clock size={13} className="text-zinc-400" /> Last Sign In
+                  </span>
+                  <span className="font-semibold text-zinc-800">
+                    {record.last_sign_in_at
+                      ? formatDistanceToNow(new Date(record.last_sign_in_at), { addSuffix: true })
+                      : "Never"}
+                  </span>
+                </div>
+              </div>
             </div>
+          </div>
+
+          {/* Event Registrations & Deposits */}
+          <div className="bg-white border border-zinc-200 rounded-3xl shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-zinc-100 bg-zinc-50/50 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Ticket size={16} className="text-zinc-400" />
+                <h3 className="text-xs font-black uppercase tracking-widest text-zinc-800">
+                  Event Registrations
+                </h3>
+              </div>
+              <span className="text-[11px] font-bold text-zinc-400">{registrations.length}</span>
+            </div>
+
+            {registrations.length === 0 ? (
+              <div className="px-6 py-8 text-center text-xs text-zinc-400">
+                No event deposit authorizations yet.
+              </div>
+            ) : (
+              <div className="divide-y divide-zinc-100 max-h-72 overflow-y-auto">
+                {registrations.map((reg: any) => (
+                  <div key={reg.id} className="px-6 py-3.5 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      {reg.auction_events?.id ? (
+                        <button
+                          type="button"
+                          onClick={() => show("auction_events", reg.auction_events.id)}
+                          className="text-xs font-bold text-zinc-800 hover:text-primary truncate block max-w-[200px] text-left"
+                        >
+                          {reg.auction_events.title}
+                        </button>
+                      ) : (
+                        <p className="text-xs font-bold text-zinc-600">Event removed</p>
+                      )}
+                      <p className="text-[10px] text-zinc-400 mt-0.5">
+                        {reg.created_at ? format(new Date(reg.created_at), "MMM d, yyyy") : ""}
+                        {reg.auction_events?.deposit_amount != null &&
+                          ` • $${Number(reg.auction_events.deposit_amount).toLocaleString()} hold`}
+                      </p>
+                    </div>
+                    <span
+                      className={cn(
+                        "px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider border shrink-0",
+                        reg.status === "captured"
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : reg.status === "authorized"
+                            ? "bg-blue-50 text-blue-700 border-blue-200"
+                            : "bg-zinc-100 text-zinc-500 border-zinc-200"
+                      )}
+                    >
+                      {reg.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Main Content: Stats & History */}
-        <div className="lg:col-span-8 space-y-8">
-            {/* High Level Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-sans">
-                <div className="bg-white border border-zinc-200 rounded-3xl p-6 shadow-sm flex flex-col justify-between italic">
-                    <div className="flex items-center gap-3 mb-4">
-                        <div className="p-2 bg-blue-50 rounded-xl text-blue-600"><Gavel size={20} /></div>
-                        <span className="text-[10px] font-black uppercase text-zinc-400 tracking-[0.2em]">Active Bids</span>
-                    </div>
-                    <p className="text-4xl font-black text-zinc-900 tracking-tighter">{activeBidsCount}</p>
+        {/* Main Content: KPIs, Invoices & Bid Stream */}
+        <div className="lg:col-span-8 space-y-6">
+          {/* KPI Row */}
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+            <div className="bg-white border border-zinc-200 rounded-3xl p-5 shadow-sm">
+              <div className="flex items-center gap-2.5 mb-3">
+                <div className="p-2 bg-teal-50 rounded-xl text-primary">
+                  <Gavel size={18} />
                 </div>
-                <div className="bg-white border border-zinc-200 rounded-3xl p-6 shadow-sm flex flex-col justify-between italic">
-                    <div className="flex items-center gap-3 mb-4">
-                        <div className="p-2 bg-emerald-50 rounded-xl text-emerald-600"><Truck size={20} /></div>
-                        <span className="text-[10px] font-black uppercase text-zinc-400 tracking-[0.2em]">Lots Won</span>
-                    </div>
-                    <p className="text-4xl font-black text-zinc-900 tracking-tighter">{wonCount}</p>
-                </div>
-                <div className="bg-zinc-900 rounded-3xl p-6 shadow-xl shadow-zinc-200 flex flex-col justify-between italic text-white relative overflow-hidden">
-                    <div className="relative z-10">
-                        <div className="flex items-center gap-3 mb-4">
-                            <div className="p-2 bg-white/10 rounded-xl text-primary"><DollarSign size={20} /></div>
-                            <span className="text-[10px] font-black uppercase text-white/40 tracking-[0.2em]">Settled Value</span>
-                        </div>
-                        <p className="text-4xl font-black tracking-tighter text-white">${totalSpent.toLocaleString()}</p>
-                    </div>
-                    <div className="absolute -bottom-4 -right-4 h-20 w-20 bg-primary/10 blur-2xl rounded-full" />
-                </div>
+                <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400">
+                  Bids Placed
+                </span>
+              </div>
+              <p className="text-3xl font-black text-zinc-900 tracking-tight">{bids.length}</p>
+              <p className="text-[11px] font-semibold text-zinc-400 mt-1">
+                {activeBidsCount} active • {wonBidsCount} won
+              </p>
             </div>
 
-            {/* Purchase & Logistics History */}
-            <div className="bg-white border border-zinc-200 rounded-[40px] shadow-sm overflow-hidden font-sans">
-                <div className="px-10 py-8 border-b border-zinc-100 bg-zinc-50/30 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                        <FileText size={20} className="text-zinc-400" />
-                        <h3 className="text-sm font-black uppercase tracking-widest text-zinc-900">Acquisition & Invoice Log</h3>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                        <div className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        <span className="text-[10px] font-black uppercase text-emerald-600 tracking-tighter italic">Live Transmission</span>
-                    </div>
+            <div className="bg-white border border-zinc-200 rounded-3xl p-5 shadow-sm">
+              <div className="flex items-center gap-2.5 mb-3">
+                <div className="p-2 bg-emerald-50 rounded-xl text-emerald-600">
+                  <Package size={18} />
                 </div>
-                <div className="overflow-x-auto text-sm font-sans">
-                    <table className="w-full text-left font-sans">
-                        <thead>
-                            <tr className="text-zinc-400 font-bold border-b border-zinc-100 bg-zinc-50/10 font-sans uppercase text-[9px] tracking-widest">
-                                <th className="px-10 py-5 font-sans">Invoice / Lot</th>
-                                <th className="px-10 py-5 font-sans">Removal Window</th>
-                                <th className="px-10 py-5 font-sans text-right">Settlement</th>
-                                <th className="px-10 py-5 font-sans text-right italic">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-zinc-50 font-sans">
-                            {sales.map((sale: any) => (
-                                <tr key={sale.id} className="hover:bg-zinc-50/50 transition-colors font-sans group">
-                                    <td className="px-10 py-6">
-                                        <div className="flex flex-col">
-                                            <span className="font-black text-zinc-900 uppercase text-[11px] leading-none mb-1.5">{sale.invoice_number}</span>
-                                            <span className="text-[10px] font-bold text-zinc-400 uppercase truncate max-w-[200px]">{sale.auction?.title}</span>
-                                        </div>
-                                    </td>
-                                    <td className="px-10 py-6 font-sans">
-                                        {sale.pickup_slot ? (
-                                            <div className="flex items-center gap-3 text-emerald-600 font-bold">
-                                                <Calendar size={14} />
-                                                <span className="text-[11px] uppercase tracking-tight">{formatEventDate(sale.pickup_slot.start_at)}</span>
-                                            </div>
-                                        ) : (
-                                            <span className="text-[10px] text-zinc-300 uppercase font-black italic">No Appointment Set</span>
-                                        )}
-                                    </td>
-                                    <td className="px-10 py-6 text-right font-sans">
-                                        <div className="flex flex-col items-end gap-1">
-                                            <span className="font-black text-zinc-900 tabular-nums text-base italic leading-none">${Number(sale.total_amount).toLocaleString()}</span>
-                                            <span className={cn(
-                                                "text-[8px] font-black uppercase px-1.5 py-0.5 rounded border tracking-tighter",
-                                                sale.status === 'paid' ? "bg-emerald-50 text-emerald-700 border-emerald-100" : "bg-amber-50 text-amber-700 border-amber-100"
-                                            )}>{sale.status}</span>
-                                        </div>
-                                    </td>
-                                    <td className="px-10 py-6 text-right font-sans">
-                                        <button 
-                                            onClick={() => show("sales", sale.id)}
-                                            className="p-3 bg-zinc-50 rounded-2xl text-zinc-400 group-hover:bg-zinc-900 group-hover:text-white group-hover:shadow-xl transition-all"
-                                        >
-                                            <Eye size={16} />
-                                        </button>
-                                    </td>
-                                </tr>
-                            ))}
-                            {sales.length === 0 && (
-                                <tr>
-                                    <td colSpan={4} className="py-20 text-center text-zinc-200 font-black uppercase tracking-widest text-xs italic">No confirmed acquisitions detected</td>
-                                </tr>
+                <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400">
+                  Lots Won
+                </span>
+              </div>
+              <p className="text-3xl font-black text-zinc-900 tracking-tight">{wonLotsCount}</p>
+              <p className="text-[11px] font-semibold text-zinc-400 mt-1">
+                Across {sales.length} invoice(s)
+              </p>
+            </div>
+
+            <div className="bg-white border border-zinc-200 rounded-3xl p-5 shadow-sm">
+              <div className="flex items-center gap-2.5 mb-3">
+                <div className="p-2 bg-amber-50 rounded-xl text-amber-600">
+                  <FileText size={18} />
+                </div>
+                <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400">
+                  Balance Due
+                </span>
+              </div>
+              <p
+                className={cn(
+                  "text-3xl font-black tracking-tight tabular-nums",
+                  pendingBalance > 0 ? "text-amber-600" : "text-zinc-900"
+                )}
+              >
+                ${pendingBalance.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+              </p>
+              <p className="text-[11px] font-semibold text-zinc-400 mt-1">
+                {sales.filter((s: any) => s.status === "pending").length} unpaid invoice(s)
+              </p>
+            </div>
+
+            <div className="bg-zinc-900 rounded-3xl p-5 shadow-lg shadow-zinc-200/70 text-white relative overflow-hidden">
+              <div className="relative z-10">
+                <div className="flex items-center gap-2.5 mb-3">
+                  <div className="p-2 bg-white/10 rounded-xl text-primary">
+                    <DollarSign size={18} />
+                  </div>
+                  <span className="text-[10px] font-black uppercase tracking-widest text-white/50">
+                    Total Paid
+                  </span>
+                </div>
+                <p className="text-3xl font-black tracking-tight tabular-nums">
+                  ${totalSpent.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                </p>
+                <p className="text-[11px] font-medium text-white/50 mt-1">
+                  {sales.filter((s: any) => s.status === "paid").length} settled invoice(s)
+                </p>
+              </div>
+              <div className="absolute -bottom-6 -right-6 h-24 w-24 bg-primary/20 blur-2xl rounded-full" />
+            </div>
+          </div>
+
+          {/* Acquisition & Invoice Log (supports consolidated sale_items + legacy) */}
+          <div className="bg-white border border-zinc-200 rounded-3xl shadow-sm overflow-hidden">
+            <div className="px-6 py-5 border-b border-zinc-100 bg-zinc-50/50 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-2.5">
+                <FileText size={18} className="text-zinc-400" />
+                <h3 className="text-xs font-black uppercase tracking-widest text-zinc-900">
+                  Invoices & Logistics ({sales.length})
+                </h3>
+              </div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                Newest first
+              </span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left min-w-[640px]">
+                <thead>
+                  <tr className="text-zinc-400 font-bold border-b border-zinc-100 bg-zinc-50/30 uppercase text-[10px] tracking-widest">
+                    <th className="px-6 py-3.5">Invoice & Event / Lots</th>
+                    <th className="px-6 py-3.5">Pickup Status</th>
+                    <th className="px-6 py-3.5 text-right">Amount & Status</th>
+                    <th className="px-6 py-3.5 text-right">View</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100">
+                  {sales.map((sale: any) => {
+                    const items = Array.isArray(sale.sale_items) ? sale.sale_items : []
+                    const itemCount = items.length > 0 ? items.length : sale.auction ? 1 : 0
+                    const primaryLabel =
+                      sale.event?.title ||
+                      sale.auction?.title ||
+                      items[0]?.auction?.title ||
+                      "Auction Purchase"
+
+                    return (
+                      <tr key={sale.id} className="hover:bg-zinc-50/60 transition-colors group">
+                        <td className="px-6 py-4">
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => show("sales", sale.id)}
+                                className="font-black text-zinc-900 hover:text-primary transition-colors text-xs"
+                              >
+                                {sale.invoice_number}
+                              </button>
+                              <span className="text-[10px] font-semibold text-zinc-400">
+                                {sale.created_at
+                                  ? format(new Date(sale.created_at), "MMM d, yyyy")
+                                  : ""}
+                              </span>
+                            </div>
+                            <p className="text-xs font-semibold text-zinc-600 truncate max-w-[260px]">
+                              {primaryLabel}
+                            </p>
+                            {itemCount > 0 && (
+                              <p className="text-[10px] font-bold text-zinc-400">
+                                {itemCount} {itemCount === 1 ? "lot" : "lots"}
+                                {items.length === 1 && items[0]?.auction?.lot_number
+                                  ? ` • Lot #${items[0].auction.lot_number}`
+                                  : ""}
+                              </p>
                             )}
-                        </tbody>
-                    </table>
-                </div>
+                          </div>
+                        </td>
+
+                        <td className="px-6 py-4">
+                          {sale.collected_at ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[10px] font-bold">
+                              <Truck size={12} /> Collected{" "}
+                              {format(new Date(sale.collected_at), "MMM d")}
+                            </span>
+                          ) : sale.pickup_slot ? (
+                            <div className="flex items-center gap-1.5 text-teal-700 font-semibold text-xs">
+                              <Calendar size={13} className="shrink-0" />
+                              <span>{formatEventDate(sale.pickup_slot.start_at)}</span>
+                            </div>
+                          ) : (
+                            <span className="text-[11px] text-zinc-400">Not scheduled</span>
+                          )}
+                        </td>
+
+                        <td className="px-6 py-4 text-right">
+                          <div className="flex flex-col items-end gap-1">
+                            <span className="font-black text-zinc-900 tabular-nums text-sm">
+                              ${Number(sale.total_amount).toLocaleString(undefined, {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                              })}
+                            </span>
+                            <span
+                              className={cn(
+                                "text-[9px] font-black uppercase px-2 py-0.5 rounded-md border tracking-wider",
+                                sale.status === "paid"
+                                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                  : sale.status === "refunded" || sale.status === "cancelled"
+                                    ? "bg-zinc-100 text-zinc-500 border-zinc-200"
+                                    : "bg-amber-50 text-amber-700 border-amber-200"
+                              )}
+                            >
+                              {sale.status}
+                            </span>
+                          </div>
+                        </td>
+
+                        <td className="px-6 py-4 text-right">
+                          <button
+                            onClick={() => show("sales", sale.id)}
+                            className="p-2 bg-zinc-50 hover:bg-zinc-900 text-zinc-500 hover:text-white rounded-xl transition-all"
+                            title="Open Invoice"
+                          >
+                            <Eye size={16} />
+                          </button>
+                        </td>
+                      </tr>
+                    )
+                  })}
+
+                  {sales.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="py-12 text-center text-xs font-medium text-zinc-400">
+                        No invoices generated for this user yet.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Bidding History (sorted newest-first with status tabs) */}
+          <div className="bg-white border border-zinc-200 rounded-3xl shadow-sm overflow-hidden">
+            <div className="px-6 py-5 border-b border-zinc-100 bg-zinc-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <History size={18} className="text-zinc-400" />
+                <h3 className="text-xs font-black uppercase tracking-widest text-zinc-900">
+                  Bidding History ({bids.length})
+                </h3>
+              </div>
+
+              <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-zinc-200 self-start sm:self-auto">
+                {(
+                  [
+                    ["all", `All (${bids.length})`],
+                    ["active", `Active (${activeBidsCount})`],
+                    ["won", `Won (${wonBidsCount})`],
+                    ["outbid", "Outbid"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setBidFilter(key)}
+                    className={cn(
+                      "px-2.5 py-1.5 rounded-lg text-[10px] font-bold transition-all whitespace-nowrap",
+                      bidFilter === key
+                        ? "bg-zinc-900 text-white shadow-sm"
+                        : "text-zinc-500 hover:text-zinc-900"
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {/* Bid History */}
-            <div className="bg-white border border-zinc-200 rounded-[40px] shadow-sm overflow-hidden font-sans">
-                <div className="px-10 py-8 border-b border-zinc-100 bg-zinc-50/30 flex items-center gap-3">
-                    <History size={20} className="text-zinc-400" />
-                    <h3 className="text-sm font-black uppercase tracking-widest text-zinc-900">Technical Bidding Stream</h3>
+            <div className="max-h-[420px] overflow-y-auto">
+              {filteredBids.length === 0 ? (
+                <div className="py-12 text-center text-xs font-medium text-zinc-400">
+                  {bids.length === 0
+                    ? "This user has not placed any bids yet."
+                    : `No ${bidFilter} bids found.`}
                 </div>
-                <div className="max-h-96 overflow-y-auto">
-                    <table className="w-full text-left font-sans">
-                        <tbody className="divide-y divide-zinc-50">
-                            {bids.map((bid: any) => (
-                                <tr key={bid.id} className="hover:bg-zinc-50/50 transition-colors font-sans">
-                                    <td className="px-10 py-5">
-                                        <div className="flex flex-col">
-                                            <span className="font-bold text-zinc-900 text-[11px] leading-none mb-1 uppercase">{bid.auctions?.title}</span>
-                                            <span className="text-[9px] font-black text-zinc-300 uppercase tracking-widest">{formatEventDate(bid.created_at)}</span>
-                                        </div>
-                                    </td>
-                                    <td className="px-10 py-5 text-right font-sans">
-                                        <div className="flex flex-col items-end gap-1">
-                                            <span className="font-black text-zinc-900 tabular-nums text-sm italic">${Number(bid.amount).toLocaleString()}</span>
-                                            <span className={cn(
-                                                "text-[8px] font-black uppercase px-1.5 py-0.5 rounded border tracking-tighter",
-                                                bid.status === 'active' ? "bg-blue-50 text-blue-700 border-blue-100" : 
-                                                bid.status === 'won' ? "bg-emerald-50 text-emerald-700 border-emerald-100" :
-                                                "bg-zinc-50 text-zinc-400 border-zinc-100"
-                                            )}>{bid.status}</span>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+              ) : (
+                <table className="w-full text-left">
+                  <tbody className="divide-y divide-zinc-100">
+                    {filteredBids.map((bid: any) => (
+                      <tr key={bid.id} className="hover:bg-zinc-50/60 transition-colors">
+                        <td className="px-6 py-3.5">
+                          <div className="space-y-0.5">
+                            <div className="flex items-center gap-2">
+                              {bid.auctions?.lot_number && (
+                                <span className="px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-600 text-[10px] font-mono font-bold shrink-0">
+                                  #{bid.auctions.lot_number}
+                                </span>
+                              )}
+                              {bid.auction_id ? (
+                                <button
+                                  type="button"
+                                  onClick={() => show("auctions", bid.auction_id)}
+                                  className="font-bold text-zinc-900 hover:text-primary transition-colors text-xs text-left line-clamp-1"
+                                >
+                                  {bid.auctions?.title || "Lot"}
+                                </button>
+                              ) : (
+                                <span className="font-bold text-zinc-600 text-xs">Deleted Lot</span>
+                              )}
+                              {bid.is_auto && (
+                                <span
+                                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 text-[9px] font-bold uppercase shrink-0"
+                                  title="Automatic proxy bid"
+                                >
+                                  <Sparkles size={10} /> Auto
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-zinc-400">
+                              {bid.created_at
+                                ? `${formatDistanceToNow(new Date(bid.created_at), { addSuffix: true })} • ${format(new Date(bid.created_at), "MMM d, yyyy h:mm a")}`
+                                : ""}
+                            </p>
+                          </div>
+                        </td>
+
+                        <td className="px-6 py-3.5 text-right whitespace-nowrap">
+                          <div className="flex flex-col items-end gap-1">
+                            <div className="flex items-baseline gap-2">
+                              <span className="font-black text-zinc-900 tabular-nums text-sm">
+                                ${Number(bid.amount).toLocaleString()}
+                              </span>
+                              {bid.max_amount && Number(bid.max_amount) > Number(bid.amount) && (
+                                <span className="text-[10px] font-bold text-primary">
+                                  Max ${Number(bid.max_amount).toLocaleString()}
+                                </span>
+                              )}
+                            </div>
+                            <span
+                              className={cn(
+                                "text-[9px] font-black uppercase px-2 py-0.5 rounded-md border tracking-wider",
+                                bid.status === "active"
+                                  ? "bg-blue-50 text-blue-700 border-blue-200"
+                                  : bid.status === "won"
+                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                    : "bg-zinc-100 text-zinc-500 border-zinc-200"
+                              )}
+                            >
+                              {bid.status}
+                            </span>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
             </div>
+          </div>
         </div>
       </div>
+
+      {/* Quick Edit Access Modal */}
+      <Modal
+        isOpen={isEditOpen}
+        onClose={() => setIsEditOpen(false)}
+        title="Modify User Access"
+        maxWidth="max-w-md"
+      >
+        <form onSubmit={handleEditSubmit} className="p-8 space-y-6 font-sans not-italic">
+          <div className="space-y-4 text-zinc-900">
+            <div>
+              <label className={labelClasses}>Account Identity</label>
+              <div className="relative">
+                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                <input
+                  name="full_name"
+                  defaultValue={record.full_name}
+                  required
+                  className={cn(inputClasses, "pl-10")}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className={labelClasses}>Privilege Role</label>
+                <select name="role" defaultValue={record.role} required className={inputClasses}>
+                  <option value="client">Client</option>
+                  <option value="logistics">Logistics</option>
+                  <option value="moderator">Moderator</option>
+                  <option value="admin">Administrator</option>
+                </select>
+              </div>
+              <div>
+                <label className={labelClasses}>Verification Status</label>
+                <select
+                  name="is_verified"
+                  defaultValue={record.is_verified ? "true" : "false"}
+                  required
+                  className={inputClasses}
+                >
+                  <option value="true">Verified</option>
+                  <option value="false">Payment Setup Needed</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-end pt-2">
+            <button
+              disabled={saving}
+              className="bg-secondary text-white px-7 py-3 rounded-xl text-sm font-bold flex items-center gap-2 hover:bg-zinc-800 transition-all active:scale-95 shadow-lg"
+            >
+              {saving ? (
+                <Loader2 size={18} className="animate-spin" />
+              ) : (
+                <>
+                  <Shield size={16} /> Update Privileges
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   )
 }
