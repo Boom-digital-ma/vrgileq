@@ -1,66 +1,171 @@
 'use client'
 
 import { useList, useTable, useNavigation, useDelete } from "@refinedev/core"
-import { BadgeCheck, ShieldAlert, User, UserPlus, Search, Plus, Trash2, ShieldCheck as StaffIcon, Loader2, Eye, Mail, Key, Save, ArrowLeft, Edit, Shield, Calendar } from "lucide-react"
+import {
+  BadgeCheck,
+  ShieldAlert,
+  User,
+  UserPlus,
+  Search,
+  Plus,
+  Trash2,
+  Loader2,
+  Eye,
+  Mail,
+  Key,
+  Save,
+  ArrowLeft,
+  ArrowRight,
+  Edit,
+  Shield,
+  Phone,
+  MapPin,
+  Gavel,
+  FileText,
+  CreditCard,
+  Clock,
+  Activity,
+  ArrowUpDown,
+  X,
+  Users,
+} from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useMemo, useState } from "react"
 import { Modal, ConfirmModal } from "./Modal"
 import { adminCreateUser, adminUpdateUser } from "@/app/actions/users"
 import { toast } from "sonner"
-import { format, startOfDay, startOfMonth, subMonths } from "date-fns"
+import {
+  differenceInHours,
+  format,
+  formatDistanceToNow,
+  startOfDay,
+  startOfMonth,
+  subDays,
+  subMonths,
+} from "date-fns"
 
 type RegistrationPeriod = "day" | "thisMonth" | "lastMonth" | "all"
+type SortOption = "created_desc" | "created_asc" | "signin_desc" | "name_asc"
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+const SORT_MAP: Record<SortOption, { field: string; order: "asc" | "desc" }> = {
+  created_desc: { field: "created_at", order: "desc" },
+  created_asc: { field: "created_at", order: "asc" },
+  signin_desc: { field: "last_sign_in_at", order: "desc" },
+  name_asc: { field: "full_name", order: "asc" },
+}
+
+function getInitials(name?: string | null, email?: string | null) {
+  const source = (name || email || "?").trim()
+  const parts = source.split(/\s+/).filter(Boolean)
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
+  }
+  return source.slice(0, 2).toUpperCase()
+}
 
 export const UserList = () => {
   const [registrationPeriod, setRegistrationPeriod] = useState<RegistrationPeriod>("thisMonth")
+  const [sortOption, setSortOption] = useState<SortOption>("created_desc")
+  const [searchQuery, setSearchQuery] = useState("")
+  const [roleFilter, setRoleFilter] = useState("")
+  const [statusFilter, setStatusFilter] = useState("")
+
   const result = useTable({
     resource: "profiles",
-    pagination: { pageSize: 10 }
+    pagination: { pageSize: 25 },
+    sorters: {
+      initial: [{ field: "created_at", order: "desc" }],
+    },
+    meta: {
+      select: "*, bids(count), sales(count)",
+    },
+    liveMode: "auto",
   })
-  const registrationPeriodStart = useMemo(() => {
-    const now = new Date()
-    if (registrationPeriod === "day") return startOfDay(now)
-    if (registrationPeriod === "thisMonth") return startOfMonth(now)
-    if (registrationPeriod === "lastMonth") return startOfMonth(subMonths(now, 1))
-    return null
-  }, [registrationPeriod])
-  const registrationFilters = useMemo(() => [
-    ...(registrationPeriodStart
-      ? [{ field: "created_at", operator: "gte" as const, value: registrationPeriodStart.toISOString() }]
-      : []),
-    ...(registrationPeriod === "lastMonth"
-      ? [{ field: "created_at", operator: "lt" as const, value: startOfMonth(new Date()).toISOString() }]
-      : []),
-    { field: "role", operator: "eq" as const, value: "client" },
-  ], [registrationPeriod, registrationPeriodStart])
-  const registrationsResult = useList({
+
+  // Lightweight full directory metrics for accurate KPI cards
+  const metricsResult = useList({
     resource: "profiles",
-    filters: registrationFilters,
+    meta: {
+      select: "id, role, is_verified, default_payment_method_id, created_at, last_sign_in_at",
+    },
     pagination: { mode: "off" },
     liveMode: "auto",
   })
 
-  const tableQuery = (result as any).tableQuery;
+  const tableQuery = (result as any).tableQuery
   const profiles = tableQuery?.data?.data || []
+  const totalRecords: number = tableQuery?.data?.total ?? profiles.length
   const isLoading = tableQuery?.isLoading
-  const registrations = registrationsResult.query.data?.data || []
+  const isFetching = tableQuery?.isFetching
 
-  const { 
+  const allProfiles = (metricsResult as any)?.query?.data?.data || []
+
+  const {
     current,
     setCurrent,
     currentPage,
     setCurrentPage,
+    pageSize = 25,
+    setPageSize,
     pageCount,
-    setFilters 
+    setFilters,
+    setSorters,
   } = result as any
 
   // Safety aliasing for Refine v5 inconsistencies
-  const activePage = currentPage || current;
-  const goToPage = setCurrentPage || setCurrent;
+  const activePage = currentPage || current || 1
+  const goToPage = setCurrentPage || setCurrent
 
   const { show } = useNavigation()
   const { mutate: deleteRecord } = useDelete()
 
+  // Compute KPI metrics from the lightweight query
+  const metrics = useMemo(() => {
+    const now = new Date()
+    const clients = allProfiles.filter((p: any) => p.role === "client")
+    const verifiedClients = clients.filter((p: any) => Boolean(p.is_verified))
+    const cardReadyClients = clients.filter((p: any) => Boolean(p.default_payment_method_id))
+
+    const periodStart =
+      registrationPeriod === "day"
+        ? startOfDay(now)
+        : registrationPeriod === "thisMonth"
+          ? startOfMonth(now)
+          : registrationPeriod === "lastMonth"
+            ? startOfMonth(subMonths(now, 1))
+            : null
+    const thisMonthStart = startOfMonth(now)
+
+    const periodRegistrations = clients.filter((p: any) => {
+      if (!periodStart) return true
+      if (!p.created_at) return false
+      const createdAt = new Date(p.created_at)
+      if (registrationPeriod === "lastMonth") {
+        return createdAt >= periodStart && createdAt < thisMonthStart
+      }
+      return createdAt >= periodStart
+    }).length
+
+    const sevenDaysAgo = subDays(now, 7)
+    const activeLast7d = clients.filter(
+      (p: any) => p.last_sign_in_at && new Date(p.last_sign_in_at) >= sevenDaysAgo
+    ).length
+
+    return {
+      totalAll: allProfiles.length,
+      totalClients: clients.length,
+      verifiedClients: verifiedClients.length,
+      cardReadyClients: cardReadyClients.length,
+      verifiedPct: clients.length > 0 ? Math.round((verifiedClients.length / clients.length) * 100) : 0,
+      periodRegistrations,
+      periodStart,
+      activeLast7d,
+    }
+  }, [allProfiles, registrationPeriod])
+
+  // --- MODAL STATES ---
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
@@ -75,18 +180,19 @@ export const UserList = () => {
     setCreateError(null)
     const formData = new FormData(e.currentTarget)
     const data = {
-        email: formData.get('email') as string,
-        password: formData.get('password') as string,
-        full_name: formData.get('full_name') as string,
-        role: formData.get('role') as string,
+      email: formData.get("email") as string,
+      password: formData.get("password") as string,
+      full_name: formData.get("full_name") as string,
+      role: formData.get("role") as string,
     }
     const res = await adminCreateUser(data)
     if (res.success) {
-        toast.success("User provisioned successfully")
-        setIsCreateOpen(false)
-        tableQuery.refetch()
+      toast.success("User provisioned successfully")
+      setIsCreateOpen(false)
+      tableQuery?.refetch?.()
+      ;(metricsResult as any)?.query?.refetch?.()
     } else {
-        setCreateError(res.error || "Failed to create user")
+      setCreateError(res.error || "Failed to create user")
     }
     setLoading(false)
   }
@@ -103,48 +209,56 @@ export const UserList = () => {
     setLoading(true)
     const formData = new FormData(e.currentTarget)
     const data = {
-        full_name: formData.get('full_name') as string,
-        role: formData.get('role') as string,
-        is_verified: formData.get('is_verified') === 'true'
+      full_name: formData.get("full_name") as string,
+      role: formData.get("role") as string,
+      is_verified: formData.get("is_verified") === "true",
     }
     const res = await adminUpdateUser(selectedId, data)
     if (res.success) {
-        toast.success("User updated successfully")
-        setIsEditOpen(false)
-        tableQuery.refetch()
+      toast.success("User updated successfully")
+      setIsEditOpen(false)
+      tableQuery?.refetch?.()
+      ;(metricsResult as any)?.query?.refetch?.()
     } else {
-        toast.error(res.error || "Failed to update user")
+      toast.error(res.error || "Failed to update user")
     }
     setLoading(false)
   }
 
-  const [searchQuery, setSearchQuery] = useState("")
-  const [roleFilter, setRoleFilter] = useState("")
-  const [statusFilter, setStatusFilter] = useState("")
-
   const applyFilters = (query: string, role: string, status: string) => {
-    const filters = []
-    
-    if (query) {
-      filters.push({
-        operator: "or" as const,
-        value: [
-          { field: "full_name", operator: "contains", value: query },
-          { field: "email", operator: "contains", value: query },
-          { field: "id", operator: "contains", value: query },
-        ]
-      })
+    const trimmed = query.trim()
+    const filters: any[] = []
+
+    if (trimmed) {
+      if (UUID_REGEX.test(trimmed)) {
+        filters.push({ field: "id", operator: "eq", value: trimmed })
+      } else {
+        filters.push({
+          operator: "or",
+          value: [
+            { field: "full_name", operator: "contains", value: trimmed },
+            { field: "email", operator: "contains", value: trimmed },
+            { field: "phone", operator: "contains", value: trimmed },
+            { field: "city", operator: "contains", value: trimmed },
+          ],
+        })
+      }
     }
 
     if (role) {
       filters.push({ field: "role", operator: "eq", value: role })
     }
 
-    if (status) {
-      filters.push({ field: "is_verified", operator: "eq", value: status === "verified" })
+    if (status === "verified") {
+      filters.push({ field: "is_verified", operator: "eq", value: true })
+    } else if (status === "unverified") {
+      filters.push({ field: "is_verified", operator: "eq", value: false })
+    } else if (status === "has_card") {
+      filters.push({ field: "default_payment_method_id", operator: "nnull", value: null })
     }
 
-    setFilters(filters)
+    setFilters(filters, "replace")
+    goToPage?.(1)
   }
 
   const handleSearch = (val: string) => {
@@ -162,335 +276,741 @@ export const UserList = () => {
     applyFilters(searchQuery, roleFilter, val)
   }
 
-  const inputClasses = "w-full h-11 bg-zinc-50 border border-zinc-200 rounded-xl px-4 text-sm outline-none focus:bg-white focus:ring-4 focus:ring-zinc-900/5 focus:border-zinc-900 transition-all font-medium text-zinc-900"
+  const handleSortChange = (option: SortOption) => {
+    setSortOption(option)
+    const { field, order } = SORT_MAP[option]
+    setSorters?.([{ field, order }])
+    goToPage?.(1)
+  }
+
+  const handleResetFilters = () => {
+    setSearchQuery("")
+    setRoleFilter("")
+    setStatusFilter("")
+    setFilters([], "replace")
+    goToPage?.(1)
+  }
+
+  const hasActiveFilters = Boolean(searchQuery || roleFilter || statusFilter)
+  const showingFrom = totalRecords === 0 ? 0 : (activePage - 1) * pageSize + 1
+  const showingTo = Math.min(activePage * pageSize, totalRecords)
+
+  const inputClasses =
+    "w-full h-11 bg-zinc-50 border border-zinc-200 rounded-xl px-4 text-sm outline-none focus:bg-white focus:ring-4 focus:ring-zinc-900/5 focus:border-zinc-900 transition-all font-medium text-zinc-900"
   const labelClasses = "text-[11px] font-black uppercase tracking-widest text-zinc-400 ml-1 mb-1 block"
 
-  if (isLoading) return (
-    <div className="p-20 text-center flex flex-col items-center gap-4">
+  if (isLoading) {
+    return (
+      <div className="p-20 text-center flex flex-col items-center gap-4">
         <Loader2 className="h-10 w-10 text-primary animate-spin" />
         <p className="text-zinc-400 font-bold uppercase tracking-widest text-[10px]">Syncing Directory...</p>
-    </div>
-  )
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6 text-zinc-900 font-sans pb-20">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-            <h1 className="text-3xl font-black uppercase tracking-tighter italic">User Registry</h1>
-            <p className="text-sm text-zinc-500 font-medium uppercase tracking-widest text-[10px] italic">Security Directory • {profiles.length} Active Records</p>
+          <h1 className="text-3xl font-black uppercase tracking-tighter">User Registry</h1>
+          <p className="text-zinc-500 font-semibold uppercase tracking-widest text-[10px] mt-1">
+            {totalRecords.toLocaleString()} {hasActiveFilters ? "Matching Accounts" : "Total Accounts"} • Sorted by{" "}
+            {sortOption === "created_desc"
+              ? "Newest First"
+              : sortOption === "created_asc"
+                ? "Oldest First"
+                : sortOption === "signin_desc"
+                  ? "Recent Sign-In"
+                  : "Name (A–Z)"}
+          </p>
         </div>
-        <button onClick={() => setIsCreateOpen(true)} className="bg-zinc-900 text-white px-6 py-3 rounded-xl text-xs font-bold shadow-lg active:scale-95 transition-all flex items-center gap-2">
-            <Plus size={16} /> Provision New Account
+        <button
+          onClick={() => setIsCreateOpen(true)}
+          className="bg-zinc-900 hover:bg-zinc-800 text-white px-6 py-3 rounded-xl text-xs font-bold shadow-lg active:scale-95 transition-all flex items-center gap-2 self-start md:self-auto"
+        >
+          <Plus size={16} /> Provision New Account
         </button>
       </div>
 
-      <div className="bg-white border border-teal-100 rounded-3xl p-5 shadow-sm flex flex-col sm:flex-row sm:items-center gap-4">
-        <div className="flex items-center gap-4">
-          <div className="h-12 w-12 rounded-2xl bg-teal-50 text-primary flex items-center justify-center shrink-0">
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {/* Registrations with period toggle */}
+        <div className="lg:col-span-6 bg-white border border-teal-100 rounded-3xl p-5 shadow-sm flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="flex items-center gap-4">
+            <div className="h-12 w-12 rounded-2xl bg-teal-50 text-primary flex items-center justify-center shrink-0">
               <UserPlus size={22} />
-          </div>
-          <div>
+            </div>
+            <div>
               <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">
-                {registrationPeriod === "day" ? "Daily" : registrationPeriod === "thisMonth" ? "This Month" : registrationPeriod === "lastMonth" ? "Last Month" : "All-Time"} Registrations
+                {registrationPeriod === "day"
+                  ? "Today's"
+                  : registrationPeriod === "thisMonth"
+                    ? "This Month"
+                    : registrationPeriod === "lastMonth"
+                      ? "Last Month"
+                      : "All-Time"}{" "}
+                Signups
               </p>
-              <p className="text-2xl font-black tracking-tight text-zinc-900">{registrations.length}</p>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-teal-700">
-                  {registrationPeriodStart
-                    ? registrationPeriod === "lastMonth"
-                      ? format(registrationPeriodStart, "MMMM yyyy")
-                      : `Since ${format(registrationPeriodStart, "MMM d, yyyy")}`
-                    : "All client accounts"}
+              <p className="text-2xl font-black tracking-tight text-zinc-900">{metrics.periodRegistrations}</p>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-teal-700">
+                {metrics.periodStart
+                  ? registrationPeriod === "lastMonth"
+                    ? format(metrics.periodStart, "MMMM yyyy")
+                    : `Since ${format(metrics.periodStart, "MMM d, yyyy")}`
+                  : "All client accounts"}
               </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-1 bg-zinc-50 p-1 rounded-xl border border-zinc-100 sm:ml-auto overflow-x-auto">
+            {(
+              [
+                ["day", "Daily"],
+                ["thisMonth", "Month"],
+                ["lastMonth", "Last Mo"],
+                ["all", "All"],
+              ] as const
+            ).map(([period, label]) => (
+              <button
+                key={period}
+                onClick={() => setRegistrationPeriod(period)}
+                className={cn(
+                  "px-2.5 py-2 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all whitespace-nowrap",
+                  registrationPeriod === period
+                    ? "bg-zinc-900 text-white shadow-sm"
+                    : "text-zinc-400 hover:text-zinc-900"
+                )}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
-        <div className="flex items-center gap-1 bg-zinc-50 p-1 rounded-xl border border-zinc-100 sm:ml-auto">
-          {([
-            ["day", "Daily"],
-            ["thisMonth", "This month"],
-            ["lastMonth", "Last month"],
-            ["all", "All time"],
-          ] as const).map(([period, label]) => (
+
+        {/* Verified / Bidding Ready */}
+        <div className="lg:col-span-3 bg-white border border-zinc-200 rounded-3xl p-5 shadow-sm flex items-center gap-4">
+          <div className="h-12 w-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <BadgeCheck size={22} />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Verified Bidders</p>
+            <div className="flex items-baseline gap-2">
+              <p className="text-2xl font-black tracking-tight text-zinc-900">{metrics.verifiedClients}</p>
+              <span className="text-xs font-bold text-emerald-600">{metrics.verifiedPct}%</span>
+            </div>
+            <p className="text-[10px] font-semibold text-zinc-400 truncate">
+              {metrics.cardReadyClients} card on file • {metrics.totalClients} clients
+            </p>
+          </div>
+        </div>
+
+        {/* Active Last 7 Days */}
+        <div className="lg:col-span-3 bg-white border border-zinc-200 rounded-3xl p-5 shadow-sm flex items-center gap-4">
+          <div className="h-12 w-12 rounded-2xl bg-blue-50 text-secondary flex items-center justify-center shrink-0">
+            <Activity size={22} />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Active (7 Days)</p>
+            <p className="text-2xl font-black tracking-tight text-zinc-900">{metrics.activeLast7d}</p>
+            <p className="text-[10px] font-semibold text-zinc-400 truncate">Recent client sign-ins</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Filters & Sorting Bar */}
+      <div className="bg-white p-4 rounded-3xl border border-zinc-200 shadow-sm flex flex-col xl:flex-row items-stretch xl:items-center gap-3">
+        <div className="flex-1 flex items-center gap-3 bg-zinc-50 border border-zinc-200/70 rounded-2xl px-4 h-11">
+          <Search className="text-zinc-400 shrink-0" size={16} />
+          <input
+            type="text"
+            placeholder="Search by name, email, phone, city or exact UUID..."
+            value={searchQuery}
+            onChange={(e) => handleSearch(e.target.value)}
+            className="flex-1 outline-none text-sm bg-transparent font-sans placeholder:text-zinc-400"
+          />
+          {searchQuery && (
             <button
-              key={period}
-              onClick={() => setRegistrationPeriod(period)}
-              className={cn(
-                "px-3 py-2 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all",
-                registrationPeriod === period
-                  ? "bg-zinc-900 text-white shadow-sm"
-                  : "text-zinc-400 hover:text-zinc-900"
-              )}
+              onClick={() => handleSearch("")}
+              className="text-zinc-400 hover:text-zinc-700 p-1"
+              title="Clear search"
             >
-              {label}
+              <X size={14} />
             </button>
-          ))}
+          )}
         </div>
-      </div>
 
-      <div className="bg-white p-4 rounded-3xl border border-zinc-200 shadow-sm flex flex-col md:flex-row items-center gap-4">
-        <div className="flex-1 flex items-center gap-3 bg-zinc-50 border border-zinc-100 rounded-2xl px-4 h-12 w-full">
-            <Search className="text-zinc-400 shrink-0" size={18} />
-            <input 
-                type="text" 
-                placeholder="Search by Identity, Email or ID..." 
-                value={searchQuery}
-                onChange={(e) => handleSearch(e.target.value)} 
-                className="flex-1 outline-none text-sm bg-transparent font-sans placeholder:text-zinc-400" 
-            />
-        </div>
-        
-        <div className="flex items-center gap-2 w-full md:w-auto">
-            <select 
-                value={roleFilter}
-                onChange={(e) => handleRoleChange(e.target.value)}
-                className="h-12 bg-white border border-zinc-200 rounded-2xl px-4 text-[10px] font-black uppercase tracking-widest text-zinc-900 outline-none focus:ring-4 focus:ring-zinc-900/5 transition-all w-full md:w-40 italic"
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={roleFilter}
+            onChange={(e) => handleRoleChange(e.target.value)}
+            aria-label="Filter by role"
+            className="h-11 bg-white border border-zinc-200 rounded-2xl px-3.5 text-xs font-bold text-zinc-700 outline-none focus:ring-4 focus:ring-zinc-900/5 transition-all"
+          >
+            <option value="">All Roles</option>
+            <option value="client">Client</option>
+            <option value="admin">Administrator</option>
+            <option value="logistics">Logistics</option>
+            <option value="moderator">Moderator</option>
+          </select>
+
+          <select
+            value={statusFilter}
+            onChange={(e) => handleStatusChange(e.target.value)}
+            aria-label="Filter by verification status"
+            className="h-11 bg-white border border-zinc-200 rounded-2xl px-3.5 text-xs font-bold text-zinc-700 outline-none focus:ring-4 focus:ring-zinc-900/5 transition-all"
+          >
+            <option value="">All Statuses</option>
+            <option value="verified">Verified Bidders</option>
+            <option value="unverified">Payment Setup Needed</option>
+            <option value="has_card">Card On File</option>
+          </select>
+
+          <div className="relative flex items-center">
+            <ArrowUpDown size={14} className="absolute left-3.5 text-zinc-400 pointer-events-none" />
+            <select
+              value={sortOption}
+              onChange={(e) => handleSortChange(e.target.value as SortOption)}
+              aria-label="Sort users"
+              className="h-11 bg-zinc-50 border border-zinc-200 rounded-2xl pl-9 pr-3.5 text-xs font-bold text-zinc-800 outline-none focus:ring-4 focus:ring-zinc-900/5 transition-all"
             >
-                <option value="">All Roles</option>
-                <option value="admin">Administrator</option>
-                <option value="logistics">Logistics</option>
-                <option value="moderator">Moderator</option>
-                <option value="client">Client</option>
+              <option value="created_desc">Newest Registered</option>
+              <option value="created_asc">Oldest Registered</option>
+              <option value="signin_desc">Recent Sign-In</option>
+              <option value="name_asc">Name (A–Z)</option>
             </select>
+          </div>
 
-            {(searchQuery || roleFilter || statusFilter) && (
-                <button 
-                    onClick={() => {
-                        setSearchQuery("");
-                        setRoleFilter("");
-                        setStatusFilter("");
-                        setFilters([]);
-                    }}
-                    className="h-12 w-12 flex items-center justify-center bg-rose-50 text-rose-500 rounded-2xl hover:bg-rose-100 transition-all shrink-0"
-                >
-                    <Trash2 size={18} />
-                </button>
-            )}
+          {hasActiveFilters && (
+            <button
+              onClick={handleResetFilters}
+              className="h-11 px-3.5 flex items-center gap-1.5 bg-rose-50 text-rose-600 border border-rose-100 rounded-2xl hover:bg-rose-100 transition-all text-xs font-bold shrink-0"
+              title="Reset all filters"
+            >
+              <X size={14} /> Reset
+            </button>
+          )}
         </div>
       </div>
 
-      <div className="bg-white border border-zinc-200 rounded-3xl shadow-sm overflow-hidden text-sm font-sans">
-        <table className="w-full text-left">
-          <thead>
-            <tr className="text-zinc-400 font-bold border-b border-zinc-100 bg-zinc-50/50 text-[10px] uppercase tracking-widest font-sans italic">
-              <th className="px-8 py-5">Identity Status</th>
-              <th className="px-8 py-5">Contact Node</th>
-              <th className="px-8 py-5 text-center">Authorization</th>
-              <th className="px-8 py-5 text-right">Verification</th>
-              <th className="px-8 py-5 text-right">Registered</th>
-              <th className="px-8 py-5 text-right">Last Sign In</th>
-              <th className="px-8 py-5 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-100 font-sans">
-            {profiles.map((profile: any) => (
-              <tr key={profile.id} className="hover:bg-zinc-50/50 transition-colors group text-zinc-900">
-                <td className="px-8 py-6">
-                    <div className="flex items-center gap-4">
-                        <div className="h-10 w-10 bg-zinc-50 rounded-xl flex items-center justify-center border border-zinc-100 group-hover:border-primary/20 transition-colors">
-                            <User size={18} className="text-zinc-300 group-hover:text-primary transition-colors" />
-                        </div>
-                        <div className="flex flex-col">
-                            <span className="font-bold text-zinc-900 uppercase tracking-tight text-sm leading-none mb-1.5">{profile.full_name || 'Anonymous'}</span>
-                            <span className="text-[10px] text-zinc-400 font-mono italic">UID: {profile.id.slice(0,8)}</span>
-                        </div>
-                    </div>
-                </td>
-                <td className="px-8 py-6">
-                    <div className="flex items-center gap-2 text-zinc-600 font-medium">
-                        <Mail size={14} className="text-zinc-300" />
-                        <span className="text-xs italic">{profile.email || 'N/A'}</span>
-                    </div>
-                </td>
-                <td className="px-8 py-6 text-center">
-                  <span className={cn(
-                      "inline-flex items-center px-3 py-1 rounded-lg text-[9px] font-black border uppercase tracking-[0.15em]",
-                      profile.role === 'admin' ? "bg-zinc-900 text-white border-zinc-950 shadow-sm" : 
-                      profile.role === 'logistics' ? "bg-teal-50 text-teal-700 border-teal-100" :
-                      profile.role === 'moderator' ? "bg-blue-50 text-blue-700 border-blue-100" :
-                      "bg-zinc-50 text-zinc-500 border-zinc-200"
-                  )}>{profile.role}</span>
-                </td>
-                <td className="px-8 py-6 text-right font-sans">
-                  {profile.role === 'admin' || profile.role === 'moderator' || profile.role === 'logistics' ? (
-                      <span className="inline-flex items-center gap-1.5 text-zinc-300 font-black text-[9px] uppercase tracking-widest italic">
-                          INTERNAL STAFF
-                      </span>
-                  ) : profile.is_verified ? (
-                      <span className="inline-flex items-center gap-1.5 text-emerald-600 font-black text-[9px] uppercase tracking-widest">
-                          <BadgeCheck size={14} /> SECURITY CLEARED
-                      </span>
-                  ) : (
-                      <span className="inline-flex items-center gap-1.5 text-rose-400 font-black text-[9px] uppercase tracking-widest italic">
-                          <ShieldAlert size={14} /> PAYMENT SETUP NEEDED
-                      </span>
-                  )}
-                </td>
-                <td className="px-8 py-6 text-right">
-                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                        <Calendar size={13} className="text-zinc-300" />
-                        {profile.created_at ? format(new Date(profile.created_at), "MMM d, yyyy") : "Not available"}
-                    </span>
-                </td>
-                <td className="px-8 py-6 text-right">
-                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                        <Calendar size={13} className="text-zinc-300" />
-                        {profile.last_sign_in_at ? format(new Date(profile.last_sign_in_at), "MMM d, yyyy h:mm a") : "Never"}
-                    </span>
-                </td>
-                <td className="px-8 py-6 text-right font-sans">
-                    <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-all font-sans">
-                        <button onClick={() => show("profiles", profile.id)} className="p-2 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded-xl transition-all" title="View Detail"><Eye size={18} /></button>
-                        <button onClick={() => handleEditClick(profile)} className="p-2 text-zinc-400 hover:text-teal-600 hover:bg-teal-50 rounded-xl transition-all" title="Edit Role"><Edit size={18} /></button>
-                        <button onClick={() => { setSelectedId(profile.id); setIsDeleteOpen(true); }} className="p-2 text-zinc-300 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-all" title="Delete"><Trash2 size={18} /></button>
-                    </div>
-                </td>
+      {/* Directory Table */}
+      <div className="bg-white border border-zinc-200 rounded-3xl shadow-sm overflow-hidden text-sm font-sans relative">
+        {isFetching && !isLoading && (
+          <div className="absolute top-3 right-4 z-10 flex items-center gap-1.5 bg-white/90 backdrop-blur px-2.5 py-1 rounded-full border border-zinc-200 text-[10px] font-bold text-zinc-500 shadow-sm">
+            <Loader2 size={12} className="animate-spin text-primary" /> Updating...
+          </div>
+        )}
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left min-w-[920px]">
+            <thead>
+              <tr className="text-zinc-400 font-bold border-b border-zinc-100 bg-zinc-50/70 text-[10px] uppercase tracking-widest">
+                <th className="px-5 py-4">User & Role</th>
+                <th className="px-5 py-4">Contact & Location</th>
+                <th className="px-5 py-4">Status</th>
+                <th className="px-5 py-4">Activity</th>
+                <th className="px-5 py-4">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleSortChange(sortOption === "created_desc" ? "created_asc" : "created_desc")
+                    }
+                    className="inline-flex items-center gap-1 hover:text-zinc-900 transition-colors uppercase"
+                  >
+                    Registered
+                    <ArrowUpDown
+                      size={12}
+                      className={cn(
+                        sortOption === "created_desc" || sortOption === "created_asc"
+                          ? "text-primary"
+                          : "text-zinc-300"
+                      )}
+                    />
+                  </button>
+                </th>
+                <th className="px-5 py-4">
+                  <button
+                    type="button"
+                    onClick={() => handleSortChange("signin_desc")}
+                    className="inline-flex items-center gap-1 hover:text-zinc-900 transition-colors uppercase"
+                  >
+                    Last Sign In
+                    <ArrowUpDown
+                      size={12}
+                      className={cn(sortOption === "signin_desc" ? "text-primary" : "text-zinc-300")}
+                    />
+                  </button>
+                </th>
+                <th className="px-5 py-4 text-right">Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
 
-      {/* Pagination Controls */}
-      {pageCount > 1 && (
-        <div className="flex items-center justify-between bg-white px-8 py-4 rounded-2xl border border-zinc-200 shadow-sm">
-            <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Directory Page</span>
-                <span className="text-xs font-black italic">{activePage} / {pageCount}</span>
-            </div>
-            <div className="flex items-center gap-2">
-                <button 
-                    disabled={activePage === 1}
-                    onClick={() => goToPage(activePage - 1)}
-                    className="p-2 border border-zinc-100 rounded-lg hover:bg-zinc-50 disabled:opacity-20 transition-all text-zinc-400"
-                >
-                    <ArrowLeft size={16} />
-                </button>
-                <button 
-                    disabled={activePage === pageCount}
-                    onClick={() => goToPage(activePage + 1)}
-                    className="p-2 border border-zinc-100 rounded-lg hover:bg-zinc-50 disabled:opacity-20 transition-all text-zinc-400 rotate-180"
-                >
-                    <ArrowLeft size={16} />
-                </button>
-            </div>
+            <tbody className="divide-y divide-zinc-100">
+              {profiles.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-6 py-16 text-center">
+                    <div className="flex flex-col items-center gap-3 text-zinc-400">
+                      <div className="h-12 w-12 rounded-2xl bg-zinc-50 border border-zinc-100 flex items-center justify-center">
+                        <Users size={22} className="text-zinc-300" />
+                      </div>
+                      <p className="text-sm font-bold text-zinc-700">No users found</p>
+                      <p className="text-xs text-zinc-400 max-w-xs">
+                        {hasActiveFilters
+                          ? "Try adjusting your search query or clearing your active filters."
+                          : "No accounts have been registered yet."}
+                      </p>
+                      {hasActiveFilters && (
+                        <button
+                          onClick={handleResetFilters}
+                          className="mt-1 px-4 py-2 bg-zinc-900 text-white rounded-xl text-xs font-bold hover:bg-zinc-800 transition-all"
+                        >
+                          Clear Filters
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                profiles.map((profile: any) => {
+                  const isStaff =
+                    profile.role === "admin" ||
+                    profile.role === "moderator" ||
+                    profile.role === "logistics"
+                  const isNew =
+                    profile.created_at &&
+                    differenceInHours(new Date(), new Date(profile.created_at)) <= 24
+                  const bidCount = profile.bids?.[0]?.count ?? 0
+                  const saleCount = profile.sales?.[0]?.count ?? 0
+                  const locationText = [profile.city, profile.state].filter(Boolean).join(", ")
+
+                  return (
+                    <tr
+                      key={profile.id}
+                      className="hover:bg-zinc-50/70 transition-colors group text-zinc-900"
+                    >
+                      {/* 1. User & Role */}
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => show("profiles", profile.id)}
+                            className={cn(
+                              "h-10 w-10 rounded-xl flex items-center justify-center text-xs font-black shrink-0 border transition-all",
+                              isStaff
+                                ? "bg-zinc-900 text-white border-zinc-900"
+                                : profile.is_verified
+                                  ? "bg-teal-50 text-primary border-teal-100 group-hover:border-primary/40"
+                                  : "bg-zinc-100 text-zinc-500 border-zinc-200/70"
+                            )}
+                          >
+                            {getInitials(profile.full_name, profile.email)}
+                          </button>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => show("profiles", profile.id)}
+                                className="font-bold text-zinc-900 hover:text-primary transition-colors text-sm truncate max-w-[180px] text-left"
+                              >
+                                {profile.full_name || "Anonymous"}
+                              </button>
+                              {isNew && (
+                                <span className="px-1.5 py-0.5 rounded-md bg-teal-500/15 text-teal-700 text-[9px] font-black uppercase tracking-wider shrink-0">
+                                  New
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2 mt-1">
+                              <span
+                                className={cn(
+                                  "inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-black border uppercase tracking-wider",
+                                  profile.role === "admin"
+                                    ? "bg-zinc-900 text-white border-zinc-950"
+                                    : profile.role === "logistics"
+                                      ? "bg-teal-50 text-teal-700 border-teal-200"
+                                      : profile.role === "moderator"
+                                        ? "bg-blue-50 text-blue-700 border-blue-200"
+                                        : "bg-zinc-50 text-zinc-500 border-zinc-200"
+                                )}
+                              >
+                                {profile.role}
+                              </span>
+                              <span className="text-[10px] text-zinc-400 font-mono">
+                                #{profile.id.slice(0, 8)}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* 2. Contact & Location */}
+                      <td className="px-5 py-4">
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex items-center gap-1.5 text-zinc-700">
+                            <Mail size={13} className="text-zinc-400 shrink-0" />
+                            <span className="text-xs font-medium truncate max-w-[210px]">
+                              {profile.email || "No email"}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-zinc-400">
+                            {profile.phone && (
+                              <span className="inline-flex items-center gap-1">
+                                <Phone size={11} className="text-zinc-300" />
+                                {profile.phone}
+                              </span>
+                            )}
+                            {locationText && (
+                              <span className="inline-flex items-center gap-1">
+                                <MapPin size={11} className="text-zinc-300" />
+                                {locationText}
+                              </span>
+                            )}
+                            {!profile.phone && !locationText && (
+                              <span className="text-zinc-300 text-[10px]">No phone / address</span>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* 3. Verification & Payment Status */}
+                      <td className="px-5 py-4">
+                        {isStaff ? (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-100 text-zinc-500 font-bold text-[10px] uppercase tracking-wider">
+                            <Shield size={12} /> Internal Staff
+                          </span>
+                        ) : (
+                          <div className="flex flex-col items-start gap-1">
+                            {profile.is_verified ? (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/70 font-bold text-[10px] uppercase tracking-wider">
+                                <BadgeCheck size={13} /> Verified
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200/70 font-bold text-[10px] uppercase tracking-wider">
+                                <ShieldAlert size={13} /> Setup Needed
+                              </span>
+                            )}
+                            {profile.default_payment_method_id && (
+                              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-zinc-500 pl-0.5">
+                                <CreditCard size={11} className="text-primary" /> Card on file
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </td>
+
+                      {/* 4. Bidding & Purchase Activity */}
+                      <td className="px-5 py-4">
+                        {isStaff ? (
+                          <span className="text-[11px] text-zinc-300">—</span>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={cn(
+                                "inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold border",
+                                bidCount > 0
+                                  ? "bg-teal-50/70 text-teal-700 border-teal-100"
+                                  : "bg-zinc-50 text-zinc-400 border-zinc-100"
+                              )}
+                              title={`${bidCount} bid(s) placed`}
+                            >
+                              <Gavel size={12} />
+                              {bidCount}
+                            </span>
+                            <span
+                              className={cn(
+                                "inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold border",
+                                saleCount > 0
+                                  ? "bg-blue-50 text-secondary border-blue-100"
+                                  : "bg-zinc-50 text-zinc-400 border-zinc-100"
+                              )}
+                              title={`${saleCount} invoice(s)`}
+                            >
+                              <FileText size={12} />
+                              {saleCount}
+                            </span>
+                          </div>
+                        )}
+                      </td>
+
+                      {/* 5. Registered */}
+                      <td className="px-5 py-4 whitespace-nowrap">
+                        {profile.created_at ? (
+                          <div>
+                            <p className="text-xs font-bold text-zinc-800">
+                              {formatDistanceToNow(new Date(profile.created_at), { addSuffix: true })}
+                            </p>
+                            <p className="text-[10px] font-medium text-zinc-400 mt-0.5">
+                              {format(new Date(profile.created_at), "MMM d, yyyy • h:mm a")}
+                            </p>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-zinc-300">Unknown</span>
+                        )}
+                      </td>
+
+                      {/* 6. Last Sign In */}
+                      <td className="px-5 py-4 whitespace-nowrap">
+                        {profile.last_sign_in_at ? (
+                          <div>
+                            <p className="text-xs font-semibold text-zinc-700 flex items-center gap-1">
+                              <Clock size={12} className="text-zinc-300" />
+                              {formatDistanceToNow(new Date(profile.last_sign_in_at), {
+                                addSuffix: true,
+                              })}
+                            </p>
+                            <p className="text-[10px] font-medium text-zinc-400 mt-0.5">
+                              {format(new Date(profile.last_sign_in_at), "MMM d, yyyy • h:mm a")}
+                            </p>
+                          </div>
+                        ) : (
+                          <span className="text-xs font-medium text-zinc-300">Never</span>
+                        )}
+                      </td>
+
+                      {/* 7. Actions (always visible) */}
+                      <td className="px-5 py-4 text-right whitespace-nowrap">
+                        <div className="flex justify-end gap-1">
+                          <button
+                            onClick={() => show("profiles", profile.id)}
+                            className="p-2 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded-xl transition-all"
+                            title="View User Dossier"
+                          >
+                            <Eye size={16} />
+                          </button>
+                          <button
+                            onClick={() => handleEditClick(profile)}
+                            className="p-2 text-zinc-400 hover:text-teal-600 hover:bg-teal-50 rounded-xl transition-all"
+                            title="Edit Access & Role"
+                          >
+                            <Edit size={16} />
+                          </button>
+                          <button
+                            onClick={() => {
+                              setSelectedId(profile.id)
+                              setSelectedProfile(profile)
+                              setIsDeleteOpen(true)
+                            }}
+                            className="p-2 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-all"
+                            title="Revoke Account"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })
+              )}
+            </tbody>
+          </table>
         </div>
-      )}
+
+        {/* Footer Pagination Controls */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-6 py-4 bg-zinc-50/60 border-t border-zinc-100">
+          <div className="flex items-center gap-3 text-xs text-zinc-500">
+            <span>
+              Showing <strong className="text-zinc-900">{showingFrom}–{showingTo}</strong> of{" "}
+              <strong className="text-zinc-900">{totalRecords}</strong> users
+            </span>
+            {setPageSize && (
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value))
+                  goToPage?.(1)
+                }}
+                aria-label="Rows per page"
+                className="h-8 bg-white border border-zinc-200 rounded-lg px-2 text-xs font-bold text-zinc-700 outline-none"
+              >
+                <option value={10}>10 / page</option>
+                <option value={25}>25 / page</option>
+                <option value={50}>50 / page</option>
+              </select>
+            )}
+          </div>
+
+          {pageCount > 1 && (
+            <div className="flex items-center gap-2">
+              <button
+                disabled={activePage <= 1}
+                onClick={() => goToPage(activePage - 1)}
+                className="px-3 py-1.5 bg-white border border-zinc-200 rounded-xl hover:bg-zinc-50 disabled:opacity-40 transition-all text-xs font-bold text-zinc-700 flex items-center gap-1"
+              >
+                <ArrowLeft size={14} /> Prev
+              </button>
+              <span className="text-xs font-bold text-zinc-600 px-2">
+                Page {activePage} / {pageCount}
+              </span>
+              <button
+                disabled={activePage >= pageCount}
+                onClick={() => goToPage(activePage + 1)}
+                className="px-3 py-1.5 bg-white border border-zinc-200 rounded-xl hover:bg-zinc-50 disabled:opacity-40 transition-all text-xs font-bold text-zinc-700 flex items-center gap-1"
+              >
+                Next <ArrowRight size={14} />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
 
       {/* CREATE MODAL */}
       <Modal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} title="Provision New User" maxWidth="max-w-md">
-        <form onSubmit={handleCreateSubmit} className="p-8 space-y-6 font-sans">
-            {createError && (
-                <div className="p-4 bg-rose-50 border border-rose-100 rounded-xl text-rose-600 text-xs font-bold flex items-center gap-2 italic">
-                    <ShieldAlert size={16} /> {createError}
-                </div>
-            )}
+        <form onSubmit={handleCreateSubmit} className="p-8 space-y-6 font-sans not-italic">
+          {createError && (
+            <div className="p-4 bg-rose-50 border border-rose-100 rounded-xl text-rose-600 text-xs font-bold flex items-center gap-2">
+              <ShieldAlert size={16} /> {createError}
+            </div>
+          )}
 
-            <div className="space-y-4 font-sans text-zinc-900">
-                <div>
-                    <label className={labelClasses}>Full Identity Name</label>
-                    <div className="relative">
-                        <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
-                        <input name="full_name" required className={cn(inputClasses, "pl-10")} placeholder="e.g. John Doe" />
-                    </div>
-                </div>
-
-                <div>
-                    <label className={labelClasses}>Professional Email</label>
-                    <div className="relative">
-                        <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
-                        <input name="email" type="email" required className={cn(inputClasses, "pl-10")} placeholder="name@company.com" />
-                    </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4 font-sans">
-                    <div>
-                        <label className={labelClasses}>Set Password</label>
-                        <div className="relative">
-                            <Key className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
-                            <input name="password" type="password" required className={cn(inputClasses, "pl-10")} placeholder="••••••••" />
-                        </div>
-                    </div>
-                    <div>
-                        <label className={labelClasses}>Access Role</label>
-                        <select name="role" required className={inputClasses}>
-                            <option value="client">Client</option>
-                            <option value="logistics">Logistics</option>
-                            <option value="moderator">Moderator</option>
-                            <option value="admin">Administrator</option>
-                        </select>
-                    </div>
-                </div>
+          <div className="space-y-4 font-sans text-zinc-900">
+            <div>
+              <label className={labelClasses}>Full Identity Name</label>
+              <div className="relative">
+                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                <input name="full_name" required className={cn(inputClasses, "pl-10")} placeholder="e.g. John Doe" />
+              </div>
             </div>
 
-            <div className="flex justify-end pt-4 font-sans">
-                <button 
-                    disabled={loading} 
-                    className="bg-zinc-900 text-white px-8 py-3 rounded-xl text-sm font-bold flex items-center gap-2 hover:bg-zinc-800 transition-all active:scale-95 shadow-lg shadow-zinc-200"
-                >
-                    {loading ? <Loader2 size={18} className="animate-spin" /> : <><Save size={18} /> Provision Account</>}
-                </button>
+            <div>
+              <label className={labelClasses}>Professional Email</label>
+              <div className="relative">
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                <input
+                  name="email"
+                  type="email"
+                  required
+                  className={cn(inputClasses, "pl-10")}
+                  placeholder="name@company.com"
+                />
+              </div>
             </div>
+
+            <div className="grid grid-cols-2 gap-4 font-sans">
+              <div>
+                <label className={labelClasses}>Set Password</label>
+                <div className="relative">
+                  <Key className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                  <input
+                    name="password"
+                    type="password"
+                    required
+                    className={cn(inputClasses, "pl-10")}
+                    placeholder="••••••••"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className={labelClasses}>Access Role</label>
+                <select name="role" required className={inputClasses}>
+                  <option value="client">Client</option>
+                  <option value="logistics">Logistics</option>
+                  <option value="moderator">Moderator</option>
+                  <option value="admin">Administrator</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-end pt-4 font-sans">
+            <button
+              disabled={loading}
+              className="bg-zinc-900 text-white px-8 py-3 rounded-xl text-sm font-bold flex items-center gap-2 hover:bg-zinc-800 transition-all active:scale-95 shadow-lg shadow-zinc-200"
+            >
+              {loading ? <Loader2 size={18} className="animate-spin" /> : <><Save size={18} /> Provision Account</>}
+            </button>
+          </div>
         </form>
       </Modal>
 
       {/* EDIT MODAL */}
       <Modal isOpen={isEditOpen} onClose={() => setIsEditOpen(false)} title="Modify User Access" maxWidth="max-w-md">
         {selectedProfile && (
-            <form onSubmit={handleEditSubmit} className="p-8 space-y-6 font-sans">
-                <div className="space-y-4 font-sans text-zinc-900">
-                    <div>
-                        <label className={labelClasses}>Account Identity</label>
-                        <div className="relative">
-                            <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
-                            <input name="full_name" defaultValue={selectedProfile.full_name} required className={cn(inputClasses, "pl-10")} />
-                        </div>
-                    </div>
-
-                    <div className="bg-zinc-50 p-4 rounded-2xl border border-zinc-100 flex items-center gap-3">
-                        <Mail className="text-zinc-300" size={16} />
-                        <div>
-                            <p className="text-[8px] font-black text-zinc-400 uppercase tracking-widest mb-0.5">Primary Email</p>
-                            <p className="text-xs font-bold text-zinc-600 italic">{selectedProfile.email}</p>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4 font-sans">
-                        <div>
-                            <label className={labelClasses}>Privilege Role</label>
-                            <select name="role" defaultValue={selectedProfile.role} required className={inputClasses}>
-                                <option value="client">Client</option>
-                                <option value="logistics">Logistics</option>
-                                <option value="moderator">Moderator</option>
-                                <option value="admin">Administrator</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label className={labelClasses}>Verification Status</label>
-                            <select name="is_verified" defaultValue={selectedProfile.is_verified ? 'true' : 'false'} required className={inputClasses}>
-                                <option value="true">Cleared (Verified)</option>
-                                <option value="false">Payment Setup Needed</option>
-                            </select>
-                        </div>
-                    </div>
+          <form onSubmit={handleEditSubmit} className="p-8 space-y-6 font-sans not-italic">
+            <div className="space-y-4 font-sans text-zinc-900">
+              <div>
+                <label className={labelClasses}>Account Identity</label>
+                <div className="relative">
+                  <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                  <input
+                    name="full_name"
+                    defaultValue={selectedProfile.full_name}
+                    required
+                    className={cn(inputClasses, "pl-10")}
+                  />
                 </div>
+              </div>
 
-                <div className="flex justify-end pt-4 font-sans">
-                    <button 
-                        disabled={loading} 
-                        className="bg-secondary text-white px-8 py-3 rounded-xl text-sm font-bold flex items-center gap-2 hover:bg-zinc-800 transition-all active:scale-95 shadow-lg"
-                    >
-                        {loading ? <Loader2 size={18} className="animate-spin" /> : <><Shield size={18} /> Update Privileges</>}
-                    </button>
+              <div className="bg-zinc-50 p-4 rounded-2xl border border-zinc-100 flex items-center gap-3">
+                <Mail className="text-zinc-300" size={16} />
+                <div>
+                  <p className="text-[9px] font-black text-zinc-400 uppercase tracking-widest mb-0.5">
+                    Primary Email
+                  </p>
+                  <p className="text-xs font-bold text-zinc-600">{selectedProfile.email}</p>
                 </div>
-            </form>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 font-sans">
+                <div>
+                  <label className={labelClasses}>Privilege Role</label>
+                  <select name="role" defaultValue={selectedProfile.role} required className={inputClasses}>
+                    <option value="client">Client</option>
+                    <option value="logistics">Logistics</option>
+                    <option value="moderator">Moderator</option>
+                    <option value="admin">Administrator</option>
+                  </select>
+                </div>
+                <div>
+                  <label className={labelClasses}>Verification Status</label>
+                  <select
+                    name="is_verified"
+                    defaultValue={selectedProfile.is_verified ? "true" : "false"}
+                    required
+                    className={inputClasses}
+                  >
+                    <option value="true">Verified</option>
+                    <option value="false">Payment Setup Needed</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-4 font-sans">
+              <button
+                disabled={loading}
+                className="bg-secondary text-white px-8 py-3 rounded-xl text-sm font-bold flex items-center gap-2 hover:bg-zinc-800 transition-all active:scale-95 shadow-lg"
+              >
+                {loading ? <Loader2 size={18} className="animate-spin" /> : <><Shield size={18} /> Update Privileges</>}
+              </button>
+            </div>
+          </form>
         )}
       </Modal>
 
-      <ConfirmModal 
-        isOpen={isDeleteOpen} 
-        onClose={() => setIsDeleteOpen(false)} 
-        onConfirm={() => deleteRecord({ resource: "profiles", id: selectedId! })}
+      <ConfirmModal
+        isOpen={isDeleteOpen}
+        onClose={() => setIsDeleteOpen(false)}
+        onConfirm={() => {
+          if (!selectedId) return
+          deleteRecord(
+            { resource: "profiles", id: selectedId },
+            {
+              onSuccess: () => {
+                toast.success("User account revoked.")
+                tableQuery?.refetch?.()
+                ;(metricsResult as any)?.query?.refetch?.()
+              },
+              onError: (err: any) => {
+                toast.error(
+                  err?.message?.includes("foreign key") || err?.statusCode === 409
+                    ? "Cannot delete user with existing bids or invoices."
+                    : err?.message || "Failed to delete user."
+                )
+              },
+            }
+          )
+        }}
         title="Revoke Access"
-        message="Are you sure? This user will no longer be able to access the platform."
+        message={`Are you sure you want to remove ${selectedProfile?.full_name || "this user"}? Users with existing invoices or bids cannot be deleted directly.`}
         confirmText="Revoke Account"
         variant="danger"
       />
