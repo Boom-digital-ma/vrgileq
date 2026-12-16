@@ -1,19 +1,78 @@
 'use client'
 
 import { useTable, useNavigation, useForm, useList, useInvalidate } from "@refinedev/core"
-import { Edit, Trash2, Plus, Loader2, Calendar, DollarSign, Eye, Save, Gavel, Copy, AlertCircle, AlertTriangle, ShieldAlert, FileText } from "lucide-react"
+import {
+  Edit,
+  Trash2,
+  Plus,
+  Loader2,
+  Calendar,
+  DollarSign,
+  Eye,
+  Save,
+  Gavel,
+  Copy,
+  AlertCircle,
+  AlertTriangle,
+  ShieldAlert,
+  FileText,
+  LayoutGrid,
+  List,
+  MapPin,
+  Package,
+  ArrowLeft,
+  ArrowRight,
+} from "lucide-react"
 import { cn, formatEventDate, formatDateForInput, parseNYTimeToUTC } from "@/lib/utils"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Modal } from "./Modal"
 import { ImageUpload } from "./ImageUpload"
 import { toast } from "sonner"
 import { createClient } from "@/lib/supabase/client"
 import { duplicateEvent, getEventDeletionImpact, deleteEventAction } from "@/app/actions/events"
 
+type EventViewMode = 'grid' | 'list'
+
+function getDisplayStatus(event: any) {
+  const now = new Date()
+  const isEnded =
+    event.status === 'closed' ||
+    (event.status !== 'live' && event.status !== 'draft' && new Date(event.ends_at) <= now)
+  const isUpcoming =
+    event.status === 'scheduled' ||
+    (event.status === 'live' && event.start_at && new Date(event.start_at) > now)
+
+  if (event.status === 'draft') return 'draft'
+  if (isEnded) return 'closed'
+  if (isUpcoming) return 'upcoming'
+  return 'live'
+}
+
+function getStatusBadgeClasses(displayStatus: string) {
+  if (displayStatus === 'live') return "bg-emerald-50 text-emerald-700 border-emerald-200"
+  if (displayStatus === 'closed') return "bg-zinc-900 text-white border-zinc-900"
+  if (displayStatus === 'draft') return "bg-amber-50 text-amber-700 border-amber-200"
+  return "bg-blue-50 text-blue-700 border-blue-200"
+}
+
 export const EventList = () => {
   const [activeTab, setActiveTab] = useState<'all' | 'live' | 'upcoming' | 'closed'>('all')
+  const [viewMode, setViewMode] = useState<EventViewMode>('grid')
   const [isDuplicating, setIsDuplicating] = useState<string | null>(null)
-  const now = new Date().toISOString()
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem('admin_events_view_mode')
+      if (saved === 'grid' || saved === 'list') setViewMode(saved)
+    } catch {}
+  }, [])
+
+  const handleViewModeChange = (mode: EventViewMode) => {
+    setViewMode(mode)
+    try {
+      window.localStorage.setItem('admin_events_view_mode', mode)
+    } catch {}
+  }
 
   const { show, edit } = useNavigation()
 
@@ -31,13 +90,18 @@ export const EventList = () => {
 
   const result = useTable({
     resource: "auction_events",
-    pagination: { pageSize: 10 },
+    pagination: { pageSize: 24 },
     sorters: {
         initial: [{ field: "start_at", order: "desc" }]
+    },
+    meta: {
+        select: "*, auctions(count)"
     }
   })
 
-  const { setFilters, filters } = result as any;
+  const { setFilters, current, setCurrent, currentPage, setCurrentPage, pageCount } = result as any;
+  const activePage = currentPage || current || 1;
+  const goToPage = setCurrentPage || setCurrent;
 
   const handleTabChange = (tab: 'all' | 'live' | 'upcoming' | 'closed') => {
     setActiveTab(tab)
@@ -66,6 +130,7 @@ export const EventList = () => {
 
   const tableQuery = (result as any).tableQuery;
   const events = tableQuery?.data?.data || []
+  const totalEvents = tableQuery?.data?.total ?? events.length
   const isLoading = tableQuery?.isLoading
 
   const invalidate = useInvalidate()
@@ -222,16 +287,19 @@ export const EventList = () => {
   const inputClasses = "w-full h-11 bg-zinc-50 border border-zinc-200 rounded-xl px-4 text-sm outline-none focus:bg-white focus:ring-4 focus:ring-zinc-900/5 focus:border-zinc-900 transition-all font-medium text-zinc-900 font-sans"
   const labelClasses = "text-[11px] font-black uppercase tracking-widest text-zinc-400 ml-1 mb-1 block font-sans"
 
-  if (isLoading) return <div className="p-20 text-center"><Loader2 className="h-10 w-10 text-primary animate-spin mx-auto" /></div>
+  if (isLoading) return <div className="p-16 text-center"><Loader2 className="h-9 w-9 text-primary animate-spin mx-auto" /></div>
 
   return (
-    <div className="space-y-8 text-zinc-900 font-sans">
-      <div className="flex justify-between items-end font-sans">
-        <div>
-            <h1 className="text-3xl font-black uppercase tracking-tighter">Auction Events</h1>
-            <p className="text-sm text-zinc-500 font-medium uppercase tracking-widest text-[10px]">Global sales administration</p>
+    <div className="space-y-4 text-zinc-900 font-sans">
+      {/* Compact Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-baseline gap-3">
+            <h1 className="text-2xl font-black uppercase tracking-tight">Auction Events</h1>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+              {totalEvents} {totalEvents === 1 ? 'event' : 'events'}
+            </span>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
             <button 
                 onClick={async () => {
                     const confirmClose = confirm("Execute closing sequence for all expired lots across all events?");
@@ -245,106 +313,313 @@ export const EventList = () => {
                         toast.error("Execution failed: " + err.message);
                     }
                 }}
-                className="bg-rose-50 text-rose-600 border border-rose-100 px-6 py-3 rounded-xl text-xs font-bold shadow-sm active:scale-95 transition-all flex items-center gap-2 hover:bg-rose-100"
+                className="bg-rose-50 text-rose-600 border border-rose-200/70 px-3.5 py-2 rounded-xl text-xs font-bold active:scale-95 transition-all flex items-center gap-1.5 hover:bg-rose-100"
             >
-                <Gavel size={16} /> Force Close Expired
+                <Gavel size={14} /> Force Close Expired
             </button>
-            <button onClick={() => { setUploadedImages([]); setIsCreateOpen(true); }} className="bg-zinc-900 text-white px-6 py-3 rounded-xl text-xs font-bold shadow-lg transition-all active:scale-95">
-                <Plus size={16} className="inline mr-2" /> Launch Event
+            <button onClick={() => { setUploadedImages([]); setIsCreateOpen(true); }} className="bg-zinc-900 hover:bg-zinc-800 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-sm transition-all active:scale-95 flex items-center gap-1.5">
+                <Plus size={15} /> Launch Event
             </button>
         </div>
       </div>
 
-      <nav className="flex items-center gap-2 border-b border-zinc-100 pb-4 overflow-x-auto">
-        {[
-            { id: 'all', label: 'All Protocols' },
-            { id: 'live', label: 'Live Events' },
-            { id: 'upcoming', label: 'Upcoming' },
-            { id: 'closed', label: 'Closed / Archived' }
-        ].map((tab) => (
-            <button
-                key={tab.id}
-                onClick={() => handleTabChange(tab.id as any)}
-                className={cn(
-                    "px-6 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap",
-                    activeTab === tab.id 
-                        ? "bg-zinc-900 text-white shadow-lg" 
-                        : "text-zinc-400 hover:text-zinc-900 hover:bg-zinc-50"
-                )}
-            >
-                {tab.label}
-            </button>
-        ))}
-      </nav>
+      {/* Combined Tabs + View Switcher Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/80 pb-3">
+        <nav className="flex items-center gap-1.5 overflow-x-auto">
+          {[
+              { id: 'all', label: 'All' },
+              { id: 'live', label: 'Live' },
+              { id: 'upcoming', label: 'Upcoming' },
+              { id: 'closed', label: 'Closed' }
+          ].map((tab) => (
+              <button
+                  key={tab.id}
+                  onClick={() => handleTabChange(tab.id as any)}
+                  className={cn(
+                      "px-3.5 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap",
+                      activeTab === tab.id 
+                          ? "bg-zinc-900 text-white shadow-sm" 
+                          : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100"
+                  )}
+              >
+                  {tab.label}
+              </button>
+          ))}
+        </nav>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-        {events.map((event: any) => (
-          <div key={event.id} className="bg-white border border-zinc-200 rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-all group flex flex-col text-zinc-900">
-            <div className="aspect-[16/9] w-full bg-zinc-100 overflow-hidden border-b border-zinc-100">
-                {event.image_url ? (
-                    <img src={event.image_url} alt="" className="w-full h-full object-cover" />
-                ) : (
-                    <div className="w-full h-full flex items-center justify-center text-zinc-300 uppercase font-black text-[10px] p-4 text-center italic">No Cover Image</div>
-                )}
-            </div>
-
-            <div className="p-8 flex-1">
-                <div className="flex justify-between items-start mb-4">
-                    {(() => {
-                        const now = new Date();
-                        const isEnded = event.status === 'closed' || (event.status !== 'live' && event.status !== 'draft' && new Date(event.ends_at) <= now);
-                        const isUpcoming = event.status === 'scheduled' || (event.status === 'live' && new Date(event.start_at) > now);
-                        
-                        let displayStatus = isEnded ? 'closed' : (isUpcoming ? 'upcoming' : 'live');
-                        if (event.status === 'draft') displayStatus = 'draft';
-                        
-                        return (
-                            <span className={cn(
-                                "px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border",
-                                displayStatus === 'live' ? "bg-emerald-50 text-emerald-700 border-emerald-200" : 
-                                displayStatus === 'closed' ? "bg-zinc-900 text-white border-zinc-900 shadow-sm" :
-                                displayStatus === 'draft' ? "bg-amber-50 text-amber-600 border-amber-200" :
-                                "bg-zinc-50 text-zinc-400 border-zinc-100"
-                            )}>{displayStatus}</span>
-                        );
-                    })()}
-                    <div className="flex gap-1">
-                        <button 
-                            onClick={(e) => { e.stopPropagation(); handleDuplicate(event.id); }} 
-                            disabled={isDuplicating === event.id}
-                            className="p-2 hover:bg-primary/10 rounded-xl transition-colors text-zinc-400 hover:text-primary"
-                            title="Duplicate Event & Lots"
-                        >
-                            {isDuplicating === event.id ? <Loader2 size={18} className="animate-spin" /> : <Copy size={18} />}
-                        </button>
-                        <button onClick={() => handleEditClick(event)} className="p-2 hover:bg-zinc-50 rounded-xl transition-colors text-zinc-400 hover:text-zinc-900"><Edit size={18} /></button>
-                        <button onClick={() => show("auction_events", event.id)} className="p-2 hover:bg-zinc-50 rounded-xl transition-colors text-zinc-400 hover:text-zinc-900"><Eye size={18} /></button>
-                        <button onClick={() => handleDeleteClick(event)} className="p-2 hover:bg-rose-50 rounded-xl transition-colors text-zinc-300 hover:text-rose-600" title="Delete Event"><Trash2 size={18} /></button>
-                    </div>
-                </div>
-                
-                <h2 className="text-xl font-bold mb-2 group-hover:text-primary transition-colors">{event.title}</h2>
-                <p className="text-sm text-zinc-500 line-clamp-2 mb-6 font-medium italic leading-relaxed">{event.description}</p>
-
-                <div className="space-y-3 border-t border-zinc-50 pt-6">
-                    <div className="flex items-center gap-3 text-xs font-medium text-zinc-400 font-sans">
-                        <Calendar size={14} />
-                        <span>Closes: {formatEventDate(event.ends_at)}</span>
-                    </div>
-                    <div className="flex items-center gap-3 text-xs font-medium text-zinc-400 font-sans">
-                        <DollarSign size={14} />
-                        <span>Hold: <span className="text-zinc-900 font-bold font-sans italic">${Number(event.deposit_amount).toLocaleString()}</span></span>
-                    </div>
-                </div>
-            </div>
-            
-            <div className="bg-zinc-50 px-8 py-4 border-t border-zinc-100 flex justify-between items-center font-sans">
-                <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400 font-sans italic">Management</span>
-                <button onClick={() => show("auction_events", event.id)} className="text-[10px] font-black uppercase tracking-widest text-zinc-900 hover:underline font-sans italic">View Lots →</button>
-            </div>
-          </div>
-        ))}
+        <div className="flex items-center gap-1 bg-zinc-100 p-1 rounded-xl border border-zinc-200/70">
+          <button
+            type="button"
+            onClick={() => handleViewModeChange('grid')}
+            className={cn(
+              "px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition-all",
+              viewMode === 'grid'
+                ? "bg-white text-zinc-900 shadow-sm"
+                : "text-zinc-500 hover:text-zinc-800"
+            )}
+            title="Card Grid View"
+          >
+            <LayoutGrid size={14} /> Cards
+          </button>
+          <button
+            type="button"
+            onClick={() => handleViewModeChange('list')}
+            className={cn(
+              "px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition-all",
+              viewMode === 'list'
+                ? "bg-white text-zinc-900 shadow-sm"
+                : "text-zinc-500 hover:text-zinc-800"
+            )}
+            title="Compact List View"
+          >
+            <List size={14} /> List
+          </button>
+        </div>
       </div>
+
+      {/* Empty State */}
+      {events.length === 0 ? (
+        <div className="bg-white border border-zinc-200 rounded-2xl py-12 text-center text-xs font-semibold text-zinc-400">
+          No events found for this filter.
+        </div>
+      ) : viewMode === 'grid' ? (
+        /* COMPACT CARD GRID VIEW */
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+          {events.map((event: any) => {
+            const displayStatus = getDisplayStatus(event)
+            const lotCount = event.auctions?.[0]?.count ?? 0
+
+            return (
+              <div key={event.id} className="bg-white border border-zinc-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md hover:border-zinc-300 transition-all group flex flex-col text-zinc-900">
+                <div
+                  onClick={() => show("auction_events", event.id)}
+                  className="relative h-28 w-full bg-zinc-100 overflow-hidden border-b border-zinc-100 cursor-pointer"
+                >
+                  {event.image_url ? (
+                    <img src={event.image_url} alt="" className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-zinc-300 uppercase font-black text-[10px]">No Cover</div>
+                  )}
+                  <span className={cn(
+                    "absolute top-2 left-2 px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider border backdrop-blur-sm",
+                    getStatusBadgeClasses(displayStatus)
+                  )}>
+                    {displayStatus}
+                  </span>
+                  <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md text-[10px] font-bold bg-zinc-900/75 text-white backdrop-blur-sm flex items-center gap-1">
+                    <Package size={11} /> {lotCount}
+                  </span>
+                </div>
+
+                <div className="p-3.5 flex-1 flex flex-col gap-2">
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => show("auction_events", event.id)}
+                      className="text-sm font-bold text-zinc-900 group-hover:text-primary transition-colors line-clamp-1 text-left w-full"
+                    >
+                      {event.title}
+                    </button>
+                    {event.description && (
+                      <p className="text-[11px] text-zinc-500 line-clamp-1 mt-0.5">{event.description}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-1 border-t border-zinc-100 pt-2 mt-auto text-[11px] text-zinc-500">
+                    <div className="flex items-center gap-1.5 truncate">
+                      <Calendar size={12} className="text-zinc-400 shrink-0" />
+                      <span className="truncate">{formatEventDate(event.ends_at)}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1">
+                        <DollarSign size={12} className="text-zinc-400 shrink-0" />
+                        <strong className="text-zinc-800">${Number(event.deposit_amount || 0).toLocaleString()}</strong>
+                      </span>
+                      {event.location && (
+                        <span className="inline-flex items-center gap-1 truncate text-zinc-400 max-w-[130px]">
+                          <MapPin size={11} className="shrink-0" />
+                          <span className="truncate">{event.location}</span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-zinc-50/80 px-3 py-1.5 border-t border-zinc-100 flex justify-between items-center">
+                  <div className="flex items-center gap-0.5">
+                    <button
+                      onClick={(e) => { e.stopPropagation(); handleDuplicate(event.id); }}
+                      disabled={isDuplicating === event.id}
+                      className="p-1.5 hover:bg-primary/10 rounded-lg transition-colors text-zinc-400 hover:text-primary"
+                      title="Duplicate Event & Lots"
+                    >
+                      {isDuplicating === event.id ? <Loader2 size={14} className="animate-spin" /> : <Copy size={14} />}
+                    </button>
+                    <button onClick={() => handleEditClick(event)} className="p-1.5 hover:bg-zinc-200/70 rounded-lg transition-colors text-zinc-400 hover:text-zinc-900" title="Edit Event"><Edit size={14} /></button>
+                    <button onClick={() => handleDeleteClick(event)} className="p-1.5 hover:bg-rose-50 rounded-lg transition-colors text-zinc-400 hover:text-rose-600" title="Delete Event"><Trash2 size={14} /></button>
+                  </div>
+                  <button onClick={() => show("auction_events", event.id)} className="text-[10px] font-black uppercase tracking-wider text-zinc-700 hover:text-primary transition-colors">
+                    Lots →
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      ) : (
+        /* COMPACT LIST / TABLE VIEW */
+        <div className="bg-white border border-zinc-200 rounded-2xl shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left min-w-[760px]">
+              <thead>
+                <tr className="text-zinc-400 font-bold border-b border-zinc-100 bg-zinc-50/70 text-[10px] uppercase tracking-widest">
+                  <th className="px-3.5 py-2.5">Event</th>
+                  <th className="px-3.5 py-2.5">Status</th>
+                  <th className="px-3.5 py-2.5">Lots</th>
+                  <th className="px-3.5 py-2.5">Closes</th>
+                  <th className="px-3.5 py-2.5 text-right">Hold</th>
+                  <th className="px-3.5 py-2.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-100 text-xs">
+                {events.map((event: any) => {
+                  const displayStatus = getDisplayStatus(event)
+                  const lotCount = event.auctions?.[0]?.count ?? 0
+
+                  return (
+                    <tr key={event.id} className="hover:bg-zinc-50/70 transition-colors group">
+                      <td className="px-3.5 py-2.5">
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => show("auction_events", event.id)}
+                            className="h-9 w-14 rounded-lg bg-zinc-100 overflow-hidden border border-zinc-200/70 shrink-0"
+                          >
+                            {event.image_url ? (
+                              <img src={event.image_url} alt="" className="w-full h-full object-cover" />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center text-[9px] font-bold text-zinc-300">IMG</div>
+                            )}
+                          </button>
+                          <div className="min-w-0">
+                            <button
+                              type="button"
+                              onClick={() => show("auction_events", event.id)}
+                              className="font-bold text-zinc-900 hover:text-primary transition-colors text-xs text-left truncate block max-w-[260px]"
+                            >
+                              {event.title}
+                            </button>
+                            <div className="flex items-center gap-2 text-[11px] text-zinc-400 mt-0.5">
+                              {event.location && (
+                                <span className="inline-flex items-center gap-1 truncate max-w-[160px]">
+                                  <MapPin size={11} className="shrink-0" />
+                                  {event.location}
+                                </span>
+                              )}
+                              {event.description && !event.location && (
+                                <span className="truncate max-w-[240px]">{event.description}</span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="px-3.5 py-2.5 whitespace-nowrap">
+                        <span className={cn(
+                          "px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider border",
+                          getStatusBadgeClasses(displayStatus)
+                        )}>
+                          {displayStatus}
+                        </span>
+                      </td>
+
+                      <td className="px-3.5 py-2.5 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => show("auction_events", event.id)}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-100 hover:bg-zinc-200/70 text-zinc-700 font-bold text-[11px] transition-colors"
+                        >
+                          <Package size={12} className="text-zinc-400" /> {lotCount}
+                        </button>
+                      </td>
+
+                      <td className="px-3.5 py-2.5 whitespace-nowrap text-zinc-600 font-medium">
+                        <div className="flex items-center gap-1.5">
+                          <Calendar size={12} className="text-zinc-400 shrink-0" />
+                          <span>{formatEventDate(event.ends_at)}</span>
+                        </div>
+                      </td>
+
+                      <td className="px-3.5 py-2.5 whitespace-nowrap text-right font-bold text-zinc-900 tabular-nums">
+                        ${Number(event.deposit_amount || 0).toLocaleString()}
+                      </td>
+
+                      <td className="px-3.5 py-2.5 whitespace-nowrap text-right">
+                        <div className="flex justify-end items-center gap-1">
+                          <button
+                            onClick={() => show("auction_events", event.id)}
+                            className="p-1.5 hover:bg-zinc-100 rounded-lg transition-colors text-zinc-400 hover:text-zinc-900"
+                            title="View Lots"
+                          >
+                            <Eye size={15} />
+                          </button>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); handleDuplicate(event.id); }}
+                            disabled={isDuplicating === event.id}
+                            className="p-1.5 hover:bg-primary/10 rounded-lg transition-colors text-zinc-400 hover:text-primary"
+                            title="Duplicate Event & Lots"
+                          >
+                            {isDuplicating === event.id ? <Loader2 size={15} className="animate-spin" /> : <Copy size={15} />}
+                          </button>
+                          <button
+                            onClick={() => handleEditClick(event)}
+                            className="p-1.5 hover:bg-zinc-100 rounded-lg transition-colors text-zinc-400 hover:text-zinc-900"
+                            title="Edit Event"
+                          >
+                            <Edit size={15} />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteClick(event)}
+                            className="p-1.5 hover:bg-rose-50 rounded-lg transition-colors text-zinc-400 hover:text-rose-600"
+                            title="Delete Event"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Compact Pagination */}
+      {pageCount > 1 && (
+        <div className="flex items-center justify-between bg-white px-4 py-2.5 rounded-xl border border-zinc-200 text-xs">
+          <span className="text-zinc-500 font-semibold">
+            Page <strong className="text-zinc-900">{activePage}</strong> / {pageCount}
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              disabled={activePage <= 1}
+              onClick={() => goToPage(activePage - 1)}
+              className="px-2.5 py-1 border border-zinc-200 rounded-lg hover:bg-zinc-50 disabled:opacity-40 font-bold text-zinc-700 flex items-center gap-1"
+            >
+              <ArrowLeft size={13} /> Prev
+            </button>
+            <button
+              disabled={activePage >= pageCount}
+              onClick={() => goToPage(activePage + 1)}
+              className="px-2.5 py-1 border border-zinc-200 rounded-lg hover:bg-zinc-50 disabled:opacity-40 font-bold text-zinc-700 flex items-center gap-1"
+            >
+              Next <ArrowRight size={13} />
+            </button>
+          </div>
+        </div>
+      )}
 
       <Modal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} title="Launch New Auction Event">
         <form onSubmit={handleCreateSubmit} className="p-8 space-y-6 font-sans">
