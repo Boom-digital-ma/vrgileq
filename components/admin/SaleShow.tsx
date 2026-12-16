@@ -1,7 +1,19 @@
 'use client'
 
-import { useShow, useNavigation } from "@refinedev/core"
-import { ArrowLeft, User, Package, Calendar, Clock, CreditCard, CheckCircle2, XCircle, Printer, Truck, Loader2, Shield, Mail } from "lucide-react"
+import { useShow, useNavigation, useList } from "@refinedev/core"
+import {
+  ArrowLeft,
+  User,
+  Package,
+  CreditCard,
+  CheckCircle2,
+  XCircle,
+  Printer,
+  Truck,
+  Loader2,
+  Shield,
+  Mail,
+} from "lucide-react"
 import { useParams } from "next/navigation"
 import { cn, formatEventDate } from "@/lib/utils"
 import { updateSaleStatus, refundSale, refundSaleItem, sendInvoiceEmailAction } from "@/app/actions/sales"
@@ -9,11 +21,10 @@ import { toast } from "sonner"
 import { useState } from "react"
 import Link from "next/link"
 import PickupScheduler from "@/components/auction/PickupScheduler"
-import { useList } from "@refinedev/core"
 
 export const SaleShow = () => {
   const { id } = useParams()
-  const { list } = useNavigation()
+  const { list, show } = useNavigation()
   const [loading, setLoading] = useState(false)
   const [refunding, setRefunding] = useState(false)
   const [loadingItems, setLoadingItems] = useState<Record<string, boolean>>({})
@@ -23,22 +34,20 @@ export const SaleShow = () => {
     resource: "sales",
     id: id as string,
     meta: {
-      select: "*, sale_items(*, auction:auctions(*)), winner:profiles(*), event:auction_events(*), pickup_slot:pickup_slots(*)"
-    }
+      select:
+        "*, auction:auctions(*), sale_items(*, auction:auctions(*)), winner:profiles(*), event:auction_events(*), pickup_slot:pickup_slots(*)",
+    },
   })
 
-  const query = (result as any).query;
+  const query = (result as any).query
   const sale = query?.data?.data
   const isLoading = query?.isLoading
 
-  // Fetch available slots if sale is loaded
   const slotsResult = useList({
     resource: "pickup_slots_with_counts",
-    filters: [
-        { field: "event_id", operator: "eq", value: sale?.event_id }
-    ],
+    filters: [{ field: "event_id", operator: "eq", value: sale?.event_id }],
     pagination: { mode: "off" },
-    queryOptions: { enabled: !!sale?.event_id }
+    queryOptions: { enabled: !!sale?.event_id },
   })
   const slots = (slotsResult as any).query?.data?.data || []
 
@@ -56,28 +65,33 @@ export const SaleShow = () => {
     setRefunding(true)
     const res = await refundSale(id as string)
     if (res.success) {
-        toast.success("Full refund issued successfully")
-        query?.refetch()
+      toast.success("Full refund issued successfully")
+      query?.refetch()
     } else {
-        toast.error("Refund failed: " + res.error)
+      toast.error("Refund failed: " + res.error)
     }
     setRefunding(false)
   }
 
   const handlePartialRefund = async (itemId: string, title: string) => {
-    if (!confirm(`Confirm partial refund for Lot: "${title}"? This will return the lot price + proportional fees to the customer.`)) return
-    
-    setLoadingItems(prev => ({ ...prev, [itemId]: true }))
+    if (
+      !confirm(
+        `Confirm partial refund for Lot: "${title}"? This will return the lot price + proportional fees to the customer.`
+      )
+    )
+      return
+
+    setLoadingItems((prev) => ({ ...prev, [itemId]: true }))
     try {
-        const res = await refundSaleItem(itemId)
-        if (res.success) {
-            toast.success(`Refund of $${res.amount} issued for ${title}`)
-            query?.refetch()
-        } else {
-            toast.error(res.error)
-        }
+      const res = await refundSaleItem(itemId)
+      if (res.success) {
+        toast.success(`Refund of $${res.amount} issued for ${title}`)
+        query?.refetch()
+      } else {
+        toast.error(res.error)
+      }
     } finally {
-        setLoadingItems(prev => ({ ...prev, [itemId]: false }))
+      setLoadingItems((prev) => ({ ...prev, [itemId]: false }))
     }
   }
 
@@ -87,253 +101,356 @@ export const SaleShow = () => {
       const res = await sendInvoiceEmailAction(id as string)
       if (res.success) toast.success(`Invoice email sent to ${res.email}`)
       else toast.error(res.error)
-    } catch (err: any) {
+    } catch {
       toast.error("Failed to send email")
     } finally {
       setSendingEmail(false)
     }
   }
 
-  if (isLoading) return <div className="p-20 text-center text-zinc-400 font-bold uppercase tracking-widest text-[10px]">Loading Transaction Record...</div>
-  if (!sale) return <div className="p-20 text-center">Sale not found</div>
+  if (isLoading) {
+    return (
+      <div className="p-16 text-center flex flex-col items-center gap-3">
+        <Loader2 className="h-8 w-8 text-primary animate-spin" />
+        <p className="text-zinc-400 font-bold uppercase tracking-widest text-[10px]">
+          Loading Transaction Record...
+        </p>
+      </div>
+    )
+  }
+  if (!sale) return <div className="p-16 text-center text-sm font-bold text-zinc-600">Sale not found</div>
+
+  const items =
+    Array.isArray(sale.sale_items) && sale.sale_items.length > 0
+      ? sale.sale_items
+      : sale.auction
+        ? [{ id: sale.id, hammer_price: sale.hammer_price, status: 'active', auction: sale.auction, isLegacy: true }]
+        : []
+
+  const netCollected = Number(sale.total_amount || 0) - Number(sale.refunded_amount || 0)
 
   return (
-    <div className="space-y-8 pb-20">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-zinc-100 pb-8">
-        <div className="flex items-center gap-4">
-            <button onClick={() => list("sales")} className="p-2 hover:bg-zinc-100 rounded-full transition-colors text-zinc-400">
-                <ArrowLeft size={20} />
-            </button>
-            <div>
-                <h1 className="text-3xl font-black uppercase tracking-tighter italic flex items-center gap-3">
-                    {sale.invoice_number}
-                    <span className={cn(
-                        "text-[10px] not-italic px-3 py-1 rounded-full border uppercase tracking-widest",
-                        sale.status === 'paid' ? "bg-emerald-50 text-emerald-600 border-emerald-200" :
-                        sale.status === 'cancelled' ? "bg-rose-50 text-rose-600 border-rose-200" :
-                        "bg-amber-50 text-amber-600 border-amber-200"
-                    )}>
-                        {sale.status}
-                    </span>
-                </h1>
-                <p className="text-xs font-medium text-zinc-500 uppercase tracking-widest italic">
-                    Finalized on {formatEventDate(sale.created_at)}
-                </p>
-            </div>
-        </div>
-        
-        <div className="flex items-center gap-3">
-            <Link
-              href={`/invoices/${sale.id}`}
-              target="_blank"
-              className="bg-white text-zinc-900 border border-zinc-200 px-6 py-3 rounded-xl text-xs font-bold shadow-sm active:scale-95 transition-all flex items-center gap-2"
-            >
-                <Printer size={16} className="text-zinc-400" /> View Invoice
-            </Link>
-
-            <button
-              disabled={sendingEmail}
-              onClick={handleSendInvoice}
-              className="bg-primary text-white px-6 py-3 rounded-xl text-xs font-bold shadow-lg active:scale-95 transition-all flex items-center gap-2 hover:bg-primary/90 disabled:opacity-50"
-            >
-                {sendingEmail ? <Loader2 size={16} className="animate-spin" /> : <Mail size={16} />}
-                {sendingEmail ? 'Sending...' : 'Send Invoice'}
-            </button>
-
-            {sale.status === 'paid' && (
-                <Link 
-                  href={`/gate-pass/${sale.id}`} 
-                  target="_blank"
-                  className="bg-emerald-600 text-white px-6 py-3 rounded-xl text-xs font-bold shadow-lg active:scale-95 transition-all flex items-center gap-2 hover:bg-emerald-700"
+    <div className="space-y-4 pb-10 font-sans text-zinc-900">
+      {/* Compact Header */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-zinc-200/80 pb-3.5">
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            onClick={() => list("sales")}
+            className="p-2 bg-white border border-zinc-200 hover:bg-zinc-50 rounded-xl transition-colors text-zinc-500 hover:text-zinc-900 shrink-0"
+            title="Back to Sales"
+          >
+            <ArrowLeft size={17} />
+          </button>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl md:text-2xl font-black tracking-tight text-zinc-900">
+                {sale.invoice_number}
+              </h1>
+              <span
+                className={cn(
+                  "text-[9px] font-black px-2 py-0.5 rounded-md border uppercase tracking-wider",
+                  sale.status === 'paid'
+                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                    : sale.status === 'cancelled' || sale.status === 'refunded'
+                      ? "bg-rose-50 text-rose-700 border-rose-200"
+                      : "bg-amber-50 text-amber-700 border-amber-200"
+                )}
+              >
+                {sale.status}
+              </span>
+              {sale.event?.id && (
+                <button
+                  type="button"
+                  onClick={() => show("auction_events", sale.event.id)}
+                  className="text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded hover:bg-primary/20 transition-colors truncate max-w-[200px]"
                 >
-                    <Truck size={16} /> View Gate Pass
-                </Link>
-            )}
-            
-            {sale.status !== 'paid' && (
-                <button 
-                  disabled={loading}
-                  onClick={() => handleStatusUpdate('paid')}
-                  className="bg-zinc-900 text-white px-6 py-3 rounded-xl text-xs font-bold shadow-lg active:scale-95 transition-all flex items-center gap-2"
-                >
-                    {loading ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />} Mark as Paid
+                  {sale.event.title}
                 </button>
-            )}
+              )}
+            </div>
+            <p className="text-[11px] font-medium text-zinc-400 mt-0.5">
+              Finalized on {formatEventDate(sale.created_at)}
+            </p>
+          </div>
+        </div>
+
+        {/* Compact Action Buttons */}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Link
+            href={`/invoices/${sale.id}`}
+            target="_blank"
+            className="bg-white text-zinc-800 border border-zinc-200 hover:bg-zinc-50 px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm transition-all inline-flex items-center gap-1.5"
+          >
+            <Printer size={14} className="text-zinc-400" /> Invoice
+          </Link>
+
+          <button
+            disabled={sendingEmail}
+            onClick={handleSendInvoice}
+            className="bg-primary text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm active:scale-95 transition-all inline-flex items-center gap-1.5 hover:bg-primary/90 disabled:opacity-50"
+          >
+            {sendingEmail ? <Loader2 size={14} className="animate-spin" /> : <Mail size={14} />}
+            {sendingEmail ? 'Sending...' : 'Email Invoice'}
+          </button>
+
+          {sale.status === 'paid' && (
+            <Link
+              href={`/gate-pass/${sale.id}`}
+              target="_blank"
+              className="bg-emerald-600 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm active:scale-95 transition-all inline-flex items-center gap-1.5 hover:bg-emerald-700"
+            >
+              <Truck size={14} /> Gate Pass
+            </Link>
+          )}
+
+          {sale.status !== 'paid' && (
+            <button
+              disabled={loading}
+              onClick={() => handleStatusUpdate('paid')}
+              className="bg-zinc-900 hover:bg-zinc-800 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm active:scale-95 transition-all inline-flex items-center gap-1.5"
+            >
+              {loading ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
+              Mark Paid
+            </button>
+          )}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Left Col: Customer & Lot */}
-        <div className="lg:col-span-2 space-y-8">
-            {/* Customer Info */}
-            <section className="bg-white border border-zinc-200 rounded-[32px] overflow-hidden shadow-sm">
-                <div className="p-6 border-b border-zinc-100 bg-zinc-50/30 flex items-center gap-3">
-                    <User className="text-zinc-400" size={18} />
-                    <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-900">Winner Details</h3>
-                </div>
-                <div className="p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
-                    <div>
-                        <p className="text-lg font-bold text-zinc-900">{sale.winner.full_name}</p>
-                        <p className="text-sm text-zinc-500">{sale.winner.email}</p>
-                        <p className="text-sm text-zinc-500 mt-1">{sale.winner.phone || 'No phone provided'}</p>
-                    </div>
-                    <div className="text-sm text-zinc-500 font-medium">
-                        <p className="uppercase text-[9px] tracking-widest text-zinc-300 mb-2 font-black">Dispatch Address</p>
-                        <p>{sale.winner.address_line}</p>
-                        <p>{sale.winner.city}, {sale.winner.state} {sale.winner.zip_code}</p>
-                        <p>{sale.winner.country}</p>
-                    </div>
-                </div>
-            </section>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        {/* Left Col: Customer, Lots & Pickup */}
+        <div className="lg:col-span-8 space-y-4">
+          {/* Compact Customer Info */}
+          <section className="bg-white border border-zinc-200 rounded-2xl overflow-hidden shadow-sm">
+            <div className="px-4 py-2.5 border-b border-zinc-100 bg-zinc-50/70 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <User className="text-zinc-400" size={14} />
+                <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-700">
+                  Winner Details
+                </h3>
+              </div>
+              {sale.winner?.id && (
+                <button
+                  type="button"
+                  onClick={() => show("profiles", sale.winner.id)}
+                  className="text-[10px] font-bold text-primary hover:underline"
+                >
+                  Open Profile →
+                </button>
+              )}
+            </div>
+            <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div className="space-y-0.5">
+                <p className="text-sm font-bold text-zinc-900">{sale.winner?.full_name || 'Anonymous'}</p>
+                <p className="text-zinc-500">{sale.winner?.email || 'No email'}</p>
+                <p className="text-zinc-500">{sale.winner?.phone || 'No phone provided'}</p>
+              </div>
+              <div className="text-zinc-600 space-y-0.5">
+                <p className="uppercase text-[9px] tracking-widest text-zinc-400 font-black">
+                  Dispatch Address
+                </p>
+                {sale.winner?.address_line || sale.winner?.city ? (
+                  <>
+                    {sale.winner?.address_line && <p>{sale.winner.address_line}</p>}
+                    <p>
+                      {[sale.winner?.city, sale.winner?.state].filter(Boolean).join(', ')}{' '}
+                      {sale.winner?.zip_code}
+                    </p>
+                    <p className="text-zinc-400">{sale.winner?.country || 'USA'}</p>
+                  </>
+                ) : (
+                  <p className="text-zinc-400">Not provided</p>
+                )}
+              </div>
+            </div>
+          </section>
 
-            {/* Lot Info */}
-            <section className="bg-white border border-zinc-200 rounded-[32px] overflow-hidden shadow-sm">
-                <div className="p-6 border-b border-zinc-100 bg-zinc-50/30 flex items-center gap-3">
-                    <Package className="text-zinc-400" size={18} />
-                    <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-900">Included Assets</h3>
-                </div>
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left">
-                        <thead>
-                            <tr className="border-b border-zinc-100 text-[10px] font-black uppercase tracking-widest text-zinc-400">
-                                <th className="px-8 py-4">Lot Detail</th>
-                                <th className="px-8 py-4 text-center">Lot #</th>
-                                <th className="px-8 py-4 text-right">Price</th>
-                                <th className="px-8 py-4 text-right">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-zinc-100">
-                            {sale.sale_items?.map((item: any) => (
-                                <tr key={item.id} className="group hover:bg-zinc-50/50 transition-colors">
-                                    <td className="px-8 py-6">
-                                        <div className="flex items-center gap-4">
-                                            <div className="h-12 w-12 rounded-xl bg-zinc-100 overflow-hidden border border-zinc-200 shrink-0">
-                                                {item.auction?.image_url && <img src={item.auction.image_url} className="h-full w-full object-cover" />}
-                                            </div>
-                                            <div className="flex flex-col">
-                                                <p className="font-bold text-secondary uppercase leading-tight">{item.auction?.title}</p>
-                                                {item.status === 'refunded' && (
-                                                    <span className="text-[8px] font-black uppercase text-rose-500 bg-rose-50 border border-rose-100 px-1.5 py-0.5 rounded w-fit mt-1">Item Refunded</span>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td className="px-8 py-6 text-center font-black text-secondary italic">#{item.auction?.lot_number || '---'}</td>
-                                    <td className="px-8 py-6 text-right font-bold text-secondary tabular-nums italic">${Number(item.hammer_price).toLocaleString()}</td>
-                                    <td className="px-8 py-6 text-right">
-                                        {sale.status === 'paid' && item.status !== 'refunded' && (
-                                            <>
-                                                {sale.stripe_payment_intent_id ? (
-                                                    <button 
-                                                        disabled={loadingItems[item.id]}
-                                                        onClick={() => handlePartialRefund(item.id, item.auction?.title)}
-                                                        className="text-[9px] font-black uppercase tracking-widest text-rose-400 hover:text-rose-600 transition-colors disabled:opacity-50"
-                                                    >
-                                                        {loadingItems[item.id] ? "..." : "Refund Item"}
-                                                    </button>
-                                                ) : (
-                                                    <span className="text-[8px] font-bold text-zinc-300 uppercase italic">Manual Payment</span>
-                                                )}
-                                            </>
-                                        )}
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            </section>
+          {/* Compact Included Assets */}
+          <section className="bg-white border border-zinc-200 rounded-2xl overflow-hidden shadow-sm">
+            <div className="px-4 py-2.5 border-b border-zinc-100 bg-zinc-50/70 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Package className="text-zinc-400" size={14} />
+                <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-700">
+                  Included Assets ({items.length})
+                </h3>
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-zinc-100 text-[10px] font-black uppercase tracking-widest text-zinc-400 bg-zinc-50/40">
+                    <th className="px-4 py-2.5">Lot</th>
+                    <th className="px-4 py-2.5 text-center w-20">Lot #</th>
+                    <th className="px-4 py-2.5 text-right">Hammer</th>
+                    <th className="px-4 py-2.5 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100">
+                  {items.map((item: any) => (
+                    <tr key={item.id} className="hover:bg-zinc-50/70 transition-colors">
+                      <td className="px-4 py-2.5">
+                        <div className="flex items-center gap-3">
+                          <div className="h-9 w-9 rounded-lg bg-zinc-100 overflow-hidden border border-zinc-200/80 shrink-0 flex items-center justify-center">
+                            {item.auction?.image_url ? (
+                              <img src={item.auction.image_url} alt="" className="h-full w-full object-cover" />
+                            ) : (
+                              <Package size={14} className="text-zinc-300" />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            {item.auction?.id ? (
+                              <button
+                                type="button"
+                                onClick={() => show("auctions", item.auction.id)}
+                                className="font-bold text-zinc-900 hover:text-primary transition-colors text-left line-clamp-1"
+                              >
+                                {item.auction.title}
+                              </button>
+                            ) : (
+                              <p className="font-bold text-zinc-700">Lot removed</p>
+                            )}
+                            {item.status === 'refunded' && (
+                              <span className="text-[9px] font-black uppercase text-rose-600 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded inline-block mt-0.5">
+                                Refunded
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5 text-center font-mono font-bold text-zinc-600">
+                        #{item.auction?.lot_number ?? '—'}
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-black text-zinc-900 tabular-nums">
+                        ${Number(item.hammer_price || 0).toLocaleString()}
+                      </td>
+                      <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                        {!item.isLegacy && sale.status === 'paid' && item.status !== 'refunded' && (
+                          sale.stripe_payment_intent_id ? (
+                            <button
+                              disabled={loadingItems[item.id]}
+                              onClick={() => handlePartialRefund(item.id, item.auction?.title)}
+                              className="text-[10px] font-black uppercase tracking-wider text-rose-500 hover:text-rose-700 transition-colors disabled:opacity-50"
+                            >
+                              {loadingItems[item.id] ? "..." : "Refund"}
+                            </button>
+                          ) : (
+                            <span className="text-[9px] font-semibold text-zinc-400">Manual</span>
+                          )
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  {items.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="py-8 text-center text-zinc-400 font-semibold">
+                        No assets linked to this invoice.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
 
-            {/* Pickup Info / Assignment */}
-            <section>
-                <PickupScheduler 
-                    saleId={sale.id}
-                    eventId={sale.event_id}
-                    currentSlotId={sale.pickup_slot_id}
-                    slots={slots}
-                    isPaid={sale.status === 'paid'}
-                    isCollected={!!sale.collected_at}
-                    onSuccess={() => query?.refetch()}
-                />
-            </section>
+          {/* Pickup Assignment */}
+          <section>
+            <PickupScheduler
+              saleId={sale.id}
+              eventId={sale.event_id}
+              currentSlotId={sale.pickup_slot_id}
+              slots={slots}
+              isPaid={sale.status === 'paid'}
+              isCollected={!!sale.collected_at}
+              onSuccess={() => query?.refetch()}
+            />
+          </section>
         </div>
 
-        {/* Right Col: Financials */}
-        <div className="space-y-8">
-            <section className="bg-zinc-900 rounded-[32px] p-8 text-white shadow-2xl shadow-zinc-200 relative overflow-hidden italic border border-white/5">
-                <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary mb-8">Financial Summary</h3>
-                <div className="space-y-5">
-                    <div className="flex justify-between items-center">
-                        <span className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Hammer Price</span>
-                        <span className="font-bold tabular-nums text-white text-base">${Number(sale.hammer_price).toLocaleString()}</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                        <span className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Buyer's Premium ({sale.buyers_premium_rate}%)</span>
-                        <span className="font-bold tabular-nums text-white text-base">${Number(sale.buyers_premium_amount).toLocaleString()}</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                        <span className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Tax ({sale.tax_rate}%)</span>
-                        <span className="font-bold tabular-nums text-white text-base">${Number(sale.tax_amount).toLocaleString()}</span>
-                    </div>
+        {/* Right Col: Financials & Internal Controls */}
+        <div className="lg:col-span-4 space-y-4">
+          <section className="bg-zinc-900 rounded-2xl p-5 text-white shadow-md relative overflow-hidden border border-white/5">
+            <h3 className="text-[10px] font-black uppercase tracking-widest text-primary mb-4">
+              Financial Summary
+            </h3>
+            <div className="space-y-2.5 text-xs">
+              <div className="flex justify-between items-center">
+                <span className="text-zinc-400 font-semibold">Hammer Price</span>
+                <span className="font-bold tabular-nums text-white">
+                  ${Number(sale.hammer_price || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-zinc-400 font-semibold">
+                  Buyer&apos;s Premium ({sale.buyers_premium_rate}%)
+                </span>
+                <span className="font-bold tabular-nums text-white">
+                  ${Number(sale.buyers_premium_amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-zinc-400 font-semibold">Tax ({sale.tax_rate}%)</span>
+                <span className="font-bold tabular-nums text-white">
+                  ${Number(sale.tax_amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                </span>
+              </div>
 
-                    {Number(sale.refunded_amount) > 0 && (
-                        <div className="flex justify-between items-center pt-2 border-t border-white/5">
-                            <span className="text-xs font-bold text-rose-400 uppercase tracking-widest">Total Refunded</span>
-                            <span className="font-bold tabular-nums text-rose-400 text-base">-${Number(sale.refunded_amount).toLocaleString()}</span>
-                        </div>
-                    )}
-
-                    <div className="pt-6 border-t border-white/10 mt-6">
-                        <div className="flex justify-between items-end">
-                            <span className="text-[10px] font-black uppercase tracking-widest text-primary">Net Collected</span>
-                            <span className="text-4xl font-black tabular-nums tracking-tighter text-white">
-                                ${ (Number(sale.total_amount) - Number(sale.refunded_amount || 0)).toLocaleString() }
-                            </span>
-                        </div>
-                    </div>
+              {Number(sale.refunded_amount) > 0 && (
+                <div className="flex justify-between items-center pt-2 border-t border-white/10">
+                  <span className="font-bold text-rose-400">Refunded</span>
+                  <span className="font-bold tabular-nums text-rose-400">
+                    -${Number(sale.refunded_amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  </span>
                 </div>
-                <div className="absolute -bottom-10 -right-10 h-40 w-40 bg-primary/10 blur-3xl rounded-full"></div>
-            </section>
+              )}
 
-            {/* Internal Actions */}
-            <section className="bg-white border border-zinc-200 rounded-[32px] p-8 shadow-sm">
-                <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-6">Internal Controls</h3>
-                <div className="space-y-3">
-                    {sale.status !== 'cancelled' && (
-                        <button 
-                          onClick={() => handleStatusUpdate('cancelled')}
-                          className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-rose-100 text-rose-500 text-xs font-bold hover:bg-rose-50 transition-all"
-                        >
-                            Cancel Transaction
-                            <XCircle size={16} />
-                        </button>
-                    )}
-                    {sale.status === 'paid' && (
-                        <>
-                            {sale.stripe_payment_intent_id ? (
-                                <button 
-                                  disabled={refunding}
-                                  onClick={handleRefund}
-                                  className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-amber-100 text-amber-600 text-xs font-bold hover:bg-amber-50 transition-all disabled:opacity-50"
-                                >
-                                    {refunding ? "Processing Refund..." : "Issue Full Refund"}
-                                    {refunding ? <Loader2 size={16} className="animate-spin" /> : <CreditCard size={16} />}
-                                </button>
-                            ) : (
-                                <div className="p-4 bg-zinc-50 border border-zinc-100 rounded-2xl flex flex-col gap-1">
-                                    <p className="text-[10px] font-black text-zinc-400 uppercase tracking-widest flex items-center gap-2">
-                                        <Shield size={12} /> Manual Payment
-                                    </p>
-                                    <p className="text-[9px] text-zinc-400 italic font-medium leading-tight">
-                                        No Stripe ID found. Automatic refunds are unavailable for this record.
-                                    </p>
-                                </div>
-                            )}
-                        </>
-                    )}
-                </div>
-            </section>
+              <div className="pt-3.5 border-t border-white/10 mt-3 flex justify-between items-baseline">
+                <span className="text-[10px] font-black uppercase tracking-wider text-primary">
+                  Net Collected
+                </span>
+                <span className="text-2xl font-black tabular-nums tracking-tight text-white">
+                  ${netCollected.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <section className="bg-white border border-zinc-200 rounded-2xl p-4 shadow-sm space-y-2.5">
+            <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-400">
+              Internal Controls
+            </h3>
+            <div className="space-y-2">
+              {sale.status !== 'cancelled' && (
+                <button
+                  disabled={loading}
+                  onClick={() => handleStatusUpdate('cancelled')}
+                  className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-rose-200/80 text-rose-600 text-xs font-bold hover:bg-rose-50 transition-all"
+                >
+                  Cancel Transaction
+                  <XCircle size={15} />
+                </button>
+              )}
+              {sale.status === 'paid' && (
+                sale.stripe_payment_intent_id ? (
+                  <button
+                    disabled={refunding}
+                    onClick={handleRefund}
+                    className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-amber-200 text-amber-700 text-xs font-bold hover:bg-amber-50 transition-all disabled:opacity-50"
+                  >
+                    {refunding ? "Processing Refund..." : "Issue Full Refund"}
+                    {refunding ? <Loader2 size={15} className="animate-spin" /> : <CreditCard size={15} />}
+                  </button>
+                ) : (
+                  <div className="p-3 bg-zinc-50 border border-zinc-200/70 rounded-xl space-y-1">
+                    <p className="text-[10px] font-black text-zinc-500 uppercase tracking-wider flex items-center gap-1.5">
+                      <Shield size={12} /> Manual Payment
+                    </p>
+                    <p className="text-[11px] text-zinc-400 leading-snug">
+                      No Stripe ID found. Automatic refunds are unavailable for this record.
+                    </p>
+                  </div>
+                )
+              )}
+            </div>
+          </section>
         </div>
       </div>
     </div>
