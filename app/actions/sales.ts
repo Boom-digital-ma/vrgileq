@@ -81,9 +81,27 @@ export async function generateEventInvoicesAction(eventId: string) {
     }
 }
 
+async function verifyAdminUser() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Unauthorized' }
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', user.id)
+    .single()
+
+  if (profile?.role !== 'admin') return { error: 'Admin only' }
+  return { user }
+}
+
 export async function refundSale(saleId: string) {
   try {
-    const supabase = await createClient()
+    const authCheck = await verifyAdminUser()
+    if (authCheck.error) throw new Error(authCheck.error)
+
+    const supabase = createAdminClient()
 
     // 1. Atomically claim the sale for refund (prevents double-refund)
     const { data: sale, error: claimError } = await supabase
@@ -94,7 +112,9 @@ export async function refundSale(saleId: string) {
         .select('stripe_payment_intent_id, total_amount, refunded_amount')
         .single()
 
-    if (claimError || !sale) throw new Error("Sale not found or not in paid status")
+    if (claimError || !sale) {
+      throw new Error(claimError?.message || "Sale not found or not in paid status")
+    }
     if (!sale.stripe_payment_intent_id) {
       await supabase.from('sales').update({ status: 'paid' }).eq('id', saleId)
       throw new Error("No Stripe transaction linked to this sale")
@@ -125,13 +145,14 @@ export async function refundSale(saleId: string) {
     }
 
     // 4. Finalize in Database (mark sale + any remaining items as refunded)
-    await supabase
+    const { error: itemsErr } = await supabase
         .from('sale_items')
         .update({ status: 'refunded' })
         .eq('sale_id', saleId)
         .neq('status', 'refunded')
+    if (itemsErr) throw itemsErr
 
-    await supabase
+    const { error: saleErr } = await supabase
         .from('sales')
         .update({
           status: 'refunded',
@@ -140,6 +161,7 @@ export async function refundSale(saleId: string) {
           updated_at: new Date().toISOString(),
         })
         .eq('id', saleId)
+    if (saleErr) throw saleErr
 
     revalidatePath(`/admin/sales/${saleId}`)
     revalidatePath('/admin/sales')
@@ -155,7 +177,10 @@ export async function refundSale(saleId: string) {
 
 export async function refundSaleItem(saleItemId: string) {
   try {
-    const supabase = await createClient()
+    const authCheck = await verifyAdminUser()
+    if (authCheck.error) throw new Error(authCheck.error)
+
+    const supabase = createAdminClient()
 
     // 1. Atomically claim the item for refund (prevents double-refund race condition)
     const { data: claimed, error: claimError } = await supabase
@@ -167,7 +192,9 @@ export async function refundSaleItem(saleItemId: string) {
         .select('*, sales(*)')
         .single()
 
-    if (claimError || !claimed) throw new Error("Item already refunded or not found")
+    if (claimError || !claimed) {
+      throw new Error(claimError?.message || "Item already refunded or not found")
+    }
 
     const sale = claimed.sales
     if (sale.status !== 'paid') {
@@ -210,7 +237,11 @@ export async function refundSaleItem(saleItemId: string) {
     }
 
     // 5. Finalize in Database
-    await supabase.from('sale_items').update({ status: 'refunded' }).eq('id', saleItemId)
+    const { error: itemFinalErr } = await supabase
+      .from('sale_items')
+      .update({ status: 'refunded' })
+      .eq('id', saleItemId)
+    if (itemFinalErr) throw itemFinalErr
 
     const newRefundTotal = Math.round((Number(sale.refunded_amount || 0) + (totalRefundCents / 100)) * 100) / 100
     const { count: remainingActiveItems } = await supabase
@@ -222,7 +253,7 @@ export async function refundSaleItem(saleItemId: string) {
     const totalSaleAmount = Number(sale.total_amount || 0)
     const isFullyRefunded = (remainingActiveItems ?? 0) === 0 || newRefundTotal >= totalSaleAmount - 0.005
 
-    await supabase
+    const { error: saleFinalErr } = await supabase
       .from('sales')
       .update({
         refunded_amount: isFullyRefunded ? totalSaleAmount : newRefundTotal,
@@ -230,6 +261,7 @@ export async function refundSaleItem(saleItemId: string) {
         updated_at: new Date().toISOString(),
       })
       .eq('id', sale.id)
+    if (saleFinalErr) throw saleFinalErr
 
     revalidatePath(`/admin/sales/${sale.id}`)
     revalidatePath('/admin/sales')

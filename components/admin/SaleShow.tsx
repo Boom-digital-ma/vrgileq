@@ -328,7 +328,7 @@ export const SaleShow = () => {
                         #{item.auction?.lot_number ?? '—'}
                       </td>
                       <td className="px-4 py-2.5 text-right font-black text-zinc-900 tabular-nums">
-                        ${Number(item.hammer_price || 0).toLocaleString()}
+                        ${Number(item.hammer_price || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </td>
                       <td className="px-4 py-2.5 text-right whitespace-nowrap">
                         {!item.isLegacy && sale.status === 'paid' && item.status !== 'refunded' && (
