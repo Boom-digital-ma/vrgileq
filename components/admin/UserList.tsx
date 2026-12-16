@@ -309,13 +309,13 @@ export const UserList = () => {
   }
 
   return (
-    <div className="space-y-6 text-zinc-900 font-sans pb-20">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-black uppercase tracking-tighter">User Registry</h1>
-          <p className="text-zinc-500 font-semibold uppercase tracking-widest text-[10px] mt-1">
-            {totalRecords.toLocaleString()} {hasActiveFilters ? "Matching Accounts" : "Total Accounts"} • Sorted by{" "}
+    <div className="space-y-4 text-zinc-900 font-sans pb-12">
+      {/* Compact Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <h1 className="text-2xl font-black uppercase tracking-tight">User Registry</h1>
+          <span className="text-[11px] text-zinc-400 font-bold uppercase tracking-wider">
+            {totalRecords.toLocaleString()} {hasActiveFilters ? "matching" : "total"} •{" "}
             {sortOption === "created_desc"
               ? "Newest First"
               : sortOption === "created_asc"
@@ -323,37 +323,39 @@ export const UserList = () => {
                 : sortOption === "signin_desc"
                   ? "Recent Sign-In"
                   : "Name (A–Z)"}
-          </p>
+          </span>
         </div>
         <button
           onClick={() => setIsCreateOpen(true)}
-          className="bg-zinc-900 hover:bg-zinc-800 text-white px-6 py-3 rounded-xl text-xs font-bold shadow-lg active:scale-95 transition-all flex items-center gap-2 self-start md:self-auto"
+          className="bg-zinc-900 hover:bg-zinc-800 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-sm active:scale-95 transition-all flex items-center gap-1.5 self-start sm:self-auto"
         >
-          <Plus size={16} /> Provision New Account
+          <Plus size={15} /> Provision Account
         </button>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      {/* Compact KPI Strip */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
         {/* Registrations with period toggle */}
-        <div className="lg:col-span-6 bg-white border border-teal-100 rounded-3xl p-5 shadow-sm flex flex-col sm:flex-row sm:items-center gap-4">
-          <div className="flex items-center gap-4">
-            <div className="h-12 w-12 rounded-2xl bg-teal-50 text-primary flex items-center justify-center shrink-0">
-              <UserPlus size={22} />
+        <div className="lg:col-span-6 bg-white border border-teal-100 rounded-2xl px-4 py-3 shadow-sm flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 rounded-xl bg-teal-50 text-primary flex items-center justify-center shrink-0">
+              <UserPlus size={18} />
             </div>
             <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">
-                {registrationPeriod === "day"
-                  ? "Today's"
-                  : registrationPeriod === "thisMonth"
-                    ? "This Month"
-                    : registrationPeriod === "lastMonth"
-                      ? "Last Month"
-                      : "All-Time"}{" "}
-                Signups
-              </p>
-              <p className="text-2xl font-black tracking-tight text-zinc-900">{metrics.periodRegistrations}</p>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-teal-700">
+              <div className="flex items-baseline gap-2">
+                <p className="text-xl font-black tracking-tight text-zinc-900 leading-none">{metrics.periodRegistrations}</p>
+                <p className="text-[10px] font-black uppercase tracking-wider text-zinc-400">
+                  {registrationPeriod === "day"
+                    ? "Today"
+                    : registrationPeriod === "thisMonth"
+                      ? "This Month"
+                      : registrationPeriod === "lastMonth"
+                        ? "Last Month"
+                        : "All-Time"}{" "}
+                  Signups
+                </p>
+              </div>
+              <p className="text-[10px] font-semibold text-teal-700 mt-0.5">
                 {metrics.periodStart
                   ? registrationPeriod === "lastMonth"
                     ? format(metrics.periodStart, "MMMM yyyy")
@@ -362,10 +364,10 @@ export const UserList = () => {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-1 bg-zinc-50 p-1 rounded-xl border border-zinc-100 sm:ml-auto overflow-x-auto">
+          <div className="flex items-center gap-0.5 bg-zinc-50 p-0.5 rounded-lg border border-zinc-100 sm:ml-auto overflow-x-auto">
             {(
               [
-                ["day", "Daily"],
+                ["day", "Day"],
                 ["thisMonth", "Month"],
                 ["lastMonth", "Last Mo"],
                 ["all", "All"],
@@ -375,7 +377,7 @@ export const UserList = () => {
                 key={period}
                 onClick={() => setRegistrationPeriod(period)}
                 className={cn(
-                  "px-2.5 py-2 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all whitespace-nowrap",
+                  "px-2 py-1 rounded-md text-[9px] font-black uppercase tracking-wider transition-all whitespace-nowrap",
                   registrationPeriod === period
                     ? "bg-zinc-900 text-white shadow-sm"
                     : "text-zinc-400 hover:text-zinc-900"
@@ -388,67 +390,69 @@ export const UserList = () => {
         </div>
 
         {/* Verified / Bidding Ready */}
-        <div className="lg:col-span-3 bg-white border border-zinc-200 rounded-3xl p-5 shadow-sm flex items-center gap-4">
-          <div className="h-12 w-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-            <BadgeCheck size={22} />
+        <div className="lg:col-span-3 bg-white border border-zinc-200 rounded-2xl px-4 py-3 shadow-sm flex items-center gap-3">
+          <div className="h-9 w-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <BadgeCheck size={18} />
           </div>
           <div className="min-w-0">
-            <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Verified Bidders</p>
-            <div className="flex items-baseline gap-2">
-              <p className="text-2xl font-black tracking-tight text-zinc-900">{metrics.verifiedClients}</p>
-              <span className="text-xs font-bold text-emerald-600">{metrics.verifiedPct}%</span>
+            <div className="flex items-baseline gap-1.5">
+              <p className="text-xl font-black tracking-tight text-zinc-900 leading-none">{metrics.verifiedClients}</p>
+              <span className="text-[11px] font-bold text-emerald-600">{metrics.verifiedPct}%</span>
+              <span className="text-[9px] font-black uppercase tracking-wider text-zinc-400">Verified</span>
             </div>
-            <p className="text-[10px] font-semibold text-zinc-400 truncate">
-              {metrics.cardReadyClients} card on file • {metrics.totalClients} clients
+            <p className="text-[10px] font-semibold text-zinc-400 truncate mt-0.5">
+              {metrics.cardReadyClients} cards • {metrics.totalClients} clients
             </p>
           </div>
         </div>
 
         {/* Active Last 7 Days */}
-        <div className="lg:col-span-3 bg-white border border-zinc-200 rounded-3xl p-5 shadow-sm flex items-center gap-4">
-          <div className="h-12 w-12 rounded-2xl bg-blue-50 text-secondary flex items-center justify-center shrink-0">
-            <Activity size={22} />
+        <div className="lg:col-span-3 bg-white border border-zinc-200 rounded-2xl px-4 py-3 shadow-sm flex items-center gap-3">
+          <div className="h-9 w-9 rounded-xl bg-blue-50 text-secondary flex items-center justify-center shrink-0">
+            <Activity size={18} />
           </div>
           <div className="min-w-0">
-            <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Active (7 Days)</p>
-            <p className="text-2xl font-black tracking-tight text-zinc-900">{metrics.activeLast7d}</p>
-            <p className="text-[10px] font-semibold text-zinc-400 truncate">Recent client sign-ins</p>
+            <div className="flex items-baseline gap-1.5">
+              <p className="text-xl font-black tracking-tight text-zinc-900 leading-none">{metrics.activeLast7d}</p>
+              <span className="text-[9px] font-black uppercase tracking-wider text-zinc-400">Active 7d</span>
+            </div>
+            <p className="text-[10px] font-semibold text-zinc-400 truncate mt-0.5">Recent client sign-ins</p>
           </div>
         </div>
       </div>
 
-      {/* Filters & Sorting Bar */}
-      <div className="bg-white p-4 rounded-3xl border border-zinc-200 shadow-sm flex flex-col xl:flex-row items-stretch xl:items-center gap-3">
-        <div className="flex-1 flex items-center gap-3 bg-zinc-50 border border-zinc-200/70 rounded-2xl px-4 h-11">
-          <Search className="text-zinc-400 shrink-0" size={16} />
+      {/* Compact Filters & Sorting Bar */}
+      <div className="bg-white px-3 py-2.5 rounded-2xl border border-zinc-200 shadow-sm flex flex-col xl:flex-row items-stretch xl:items-center gap-2">
+        <div className="flex-1 flex items-center gap-2 bg-zinc-50 border border-zinc-200/70 rounded-xl px-3 h-9">
+          <Search className="text-zinc-400 shrink-0" size={14} />
           <input
             type="text"
-            placeholder="Search by name, email, phone, city or exact UUID..."
+            placeholder="Search name, email, phone, city or UUID..."
             value={searchQuery}
             onChange={(e) => handleSearch(e.target.value)}
-            className="flex-1 outline-none text-sm bg-transparent font-sans placeholder:text-zinc-400"
+            className="flex-1 outline-none text-xs bg-transparent font-sans placeholder:text-zinc-400"
           />
           {searchQuery && (
             <button
               onClick={() => handleSearch("")}
-              className="text-zinc-400 hover:text-zinc-700 p-1"
+              className="text-zinc-400 hover:text-zinc-700 p-0.5"
               title="Clear search"
             >
-              <X size={14} />
+              <X size={13} />
             </button>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <select
             value={roleFilter}
             onChange={(e) => handleRoleChange(e.target.value)}
             aria-label="Filter by role"
-            className="h-11 bg-white border border-zinc-200 rounded-2xl px-3.5 text-xs font-bold text-zinc-700 outline-none focus:ring-4 focus:ring-zinc-900/5 transition-all"
+            className="h-9 bg-white border border-zinc-200 rounded-xl px-2.5 text-[11px] font-bold text-zinc-700 outline-none focus:ring-2 focus:ring-zinc-900/5 transition-all"
           >
             <option value="">All Roles</option>
             <option value="client">Client</option>
-            <option value="admin">Administrator</option>
+            <option value="admin">Admin</option>
             <option value="logistics">Logistics</option>
             <option value="moderator">Moderator</option>
           </select>
@@ -457,24 +461,24 @@ export const UserList = () => {
             value={statusFilter}
             onChange={(e) => handleStatusChange(e.target.value)}
             aria-label="Filter by verification status"
-            className="h-11 bg-white border border-zinc-200 rounded-2xl px-3.5 text-xs font-bold text-zinc-700 outline-none focus:ring-4 focus:ring-zinc-900/5 transition-all"
+            className="h-9 bg-white border border-zinc-200 rounded-xl px-2.5 text-[11px] font-bold text-zinc-700 outline-none focus:ring-2 focus:ring-zinc-900/5 transition-all"
           >
             <option value="">All Statuses</option>
-            <option value="verified">Verified Bidders</option>
-            <option value="unverified">Payment Setup Needed</option>
+            <option value="verified">Verified</option>
+            <option value="unverified">Setup Needed</option>
             <option value="has_card">Card On File</option>
           </select>
 
           <div className="relative flex items-center">
-            <ArrowUpDown size={14} className="absolute left-3.5 text-zinc-400 pointer-events-none" />
+            <ArrowUpDown size={12} className="absolute left-2.5 text-zinc-400 pointer-events-none" />
             <select
               value={sortOption}
               onChange={(e) => handleSortChange(e.target.value as SortOption)}
               aria-label="Sort users"
-              className="h-11 bg-zinc-50 border border-zinc-200 rounded-2xl pl-9 pr-3.5 text-xs font-bold text-zinc-800 outline-none focus:ring-4 focus:ring-zinc-900/5 transition-all"
+              className="h-9 bg-zinc-50 border border-zinc-200 rounded-xl pl-7 pr-2.5 text-[11px] font-bold text-zinc-800 outline-none focus:ring-2 focus:ring-zinc-900/5 transition-all"
             >
-              <option value="created_desc">Newest Registered</option>
-              <option value="created_asc">Oldest Registered</option>
+              <option value="created_desc">Newest First</option>
+              <option value="created_asc">Oldest First</option>
               <option value="signin_desc">Recent Sign-In</option>
               <option value="name_asc">Name (A–Z)</option>
             </select>
@@ -483,32 +487,32 @@ export const UserList = () => {
           {hasActiveFilters && (
             <button
               onClick={handleResetFilters}
-              className="h-11 px-3.5 flex items-center gap-1.5 bg-rose-50 text-rose-600 border border-rose-100 rounded-2xl hover:bg-rose-100 transition-all text-xs font-bold shrink-0"
+              className="h-9 px-2.5 flex items-center gap-1 bg-rose-50 text-rose-600 border border-rose-100 rounded-xl hover:bg-rose-100 transition-all text-[11px] font-bold shrink-0"
               title="Reset all filters"
             >
-              <X size={14} /> Reset
+              <X size={13} /> Reset
             </button>
           )}
         </div>
       </div>
 
-      {/* Directory Table */}
-      <div className="bg-white border border-zinc-200 rounded-3xl shadow-sm overflow-hidden text-sm font-sans relative">
+      {/* Compact Directory Table */}
+      <div className="bg-white border border-zinc-200 rounded-2xl shadow-sm overflow-hidden text-xs font-sans relative">
         {isFetching && !isLoading && (
-          <div className="absolute top-3 right-4 z-10 flex items-center gap-1.5 bg-white/90 backdrop-blur px-2.5 py-1 rounded-full border border-zinc-200 text-[10px] font-bold text-zinc-500 shadow-sm">
-            <Loader2 size={12} className="animate-spin text-primary" /> Updating...
+          <div className="absolute top-2 right-3 z-10 flex items-center gap-1 bg-white/90 backdrop-blur px-2 py-0.5 rounded-full border border-zinc-200 text-[10px] font-bold text-zinc-500 shadow-sm">
+            <Loader2 size={11} className="animate-spin text-primary" /> Updating...
           </div>
         )}
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left min-w-[920px]">
+          <table className="w-full text-left min-w-[820px]">
             <thead>
               <tr className="text-zinc-400 font-bold border-b border-zinc-100 bg-zinc-50/70 text-[10px] uppercase tracking-widest">
-                <th className="px-5 py-4">User & Role</th>
-                <th className="px-5 py-4">Contact & Location</th>
-                <th className="px-5 py-4">Status</th>
-                <th className="px-5 py-4">Activity</th>
-                <th className="px-5 py-4">
+                <th className="px-3.5 py-2.5">User & Role</th>
+                <th className="px-3.5 py-2.5">Contact</th>
+                <th className="px-3.5 py-2.5">Status</th>
+                <th className="px-3.5 py-2.5">Activity</th>
+                <th className="px-3.5 py-2.5">
                   <button
                     type="button"
                     onClick={() =>
@@ -518,7 +522,7 @@ export const UserList = () => {
                   >
                     Registered
                     <ArrowUpDown
-                      size={12}
+                      size={11}
                       className={cn(
                         sortOption === "created_desc" || sortOption === "created_asc"
                           ? "text-primary"
@@ -527,7 +531,7 @@ export const UserList = () => {
                     />
                   </button>
                 </th>
-                <th className="px-5 py-4">
+                <th className="px-3.5 py-2.5">
                   <button
                     type="button"
                     onClick={() => handleSortChange("signin_desc")}
@@ -535,33 +539,26 @@ export const UserList = () => {
                   >
                     Last Sign In
                     <ArrowUpDown
-                      size={12}
+                      size={11}
                       className={cn(sortOption === "signin_desc" ? "text-primary" : "text-zinc-300")}
                     />
                   </button>
                 </th>
-                <th className="px-5 py-4 text-right">Actions</th>
+                <th className="px-3.5 py-2.5 text-right">Actions</th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-zinc-100">
               {profiles.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-16 text-center">
-                    <div className="flex flex-col items-center gap-3 text-zinc-400">
-                      <div className="h-12 w-12 rounded-2xl bg-zinc-50 border border-zinc-100 flex items-center justify-center">
-                        <Users size={22} className="text-zinc-300" />
-                      </div>
-                      <p className="text-sm font-bold text-zinc-700">No users found</p>
-                      <p className="text-xs text-zinc-400 max-w-xs">
-                        {hasActiveFilters
-                          ? "Try adjusting your search query or clearing your active filters."
-                          : "No accounts have been registered yet."}
-                      </p>
+                  <td colSpan={7} className="px-4 py-12 text-center">
+                    <div className="flex flex-col items-center gap-2 text-zinc-400">
+                      <Users size={20} className="text-zinc-300" />
+                      <p className="text-xs font-bold text-zinc-700">No users found</p>
                       {hasActiveFilters && (
                         <button
                           onClick={handleResetFilters}
-                          className="mt-1 px-4 py-2 bg-zinc-900 text-white rounded-xl text-xs font-bold hover:bg-zinc-800 transition-all"
+                          className="mt-1 px-3 py-1.5 bg-zinc-900 text-white rounded-lg text-[11px] font-bold hover:bg-zinc-800 transition-all"
                         >
                           Clear Filters
                         </button>
@@ -588,13 +585,13 @@ export const UserList = () => {
                       className="hover:bg-zinc-50/70 transition-colors group text-zinc-900"
                     >
                       {/* 1. User & Role */}
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-3">
+                      <td className="px-3.5 py-2">
+                        <div className="flex items-center gap-2.5">
                           <button
                             type="button"
                             onClick={() => show("profiles", profile.id)}
                             className={cn(
-                              "h-10 w-10 rounded-xl flex items-center justify-center text-xs font-black shrink-0 border transition-all",
+                              "h-8 w-8 rounded-lg flex items-center justify-center text-[11px] font-black shrink-0 border transition-all",
                               isStaff
                                 ? "bg-zinc-900 text-white border-zinc-900"
                                 : profile.is_verified
@@ -605,24 +602,24 @@ export const UserList = () => {
                             {getInitials(profile.full_name, profile.email)}
                           </button>
                           <div className="min-w-0">
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-1.5">
                               <button
                                 type="button"
                                 onClick={() => show("profiles", profile.id)}
-                                className="font-bold text-zinc-900 hover:text-primary transition-colors text-sm truncate max-w-[180px] text-left"
+                                className="font-bold text-zinc-900 hover:text-primary transition-colors text-xs truncate max-w-[165px] text-left"
                               >
                                 {profile.full_name || "Anonymous"}
                               </button>
                               {isNew && (
-                                <span className="px-1.5 py-0.5 rounded-md bg-teal-500/15 text-teal-700 text-[9px] font-black uppercase tracking-wider shrink-0">
+                                <span className="px-1 py-0.5 rounded bg-teal-500/15 text-teal-700 text-[8px] font-black uppercase tracking-wider shrink-0">
                                   New
                                 </span>
                               )}
                             </div>
-                            <div className="flex items-center gap-2 mt-1">
+                            <div className="flex items-center gap-1.5 mt-0.5">
                               <span
                                 className={cn(
-                                  "inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-black border uppercase tracking-wider",
+                                  "inline-flex items-center px-1.5 py-0.5 rounded text-[8px] font-black border uppercase tracking-wider",
                                   profile.role === "admin"
                                     ? "bg-zinc-900 text-white border-zinc-950"
                                     : profile.role === "logistics"
@@ -634,7 +631,7 @@ export const UserList = () => {
                               >
                                 {profile.role}
                               </span>
-                              <span className="text-[10px] text-zinc-400 font-mono">
+                              <span className="text-[9px] text-zinc-400 font-mono">
                                 #{profile.id.slice(0, 8)}
                               </span>
                             </div>
@@ -643,54 +640,51 @@ export const UserList = () => {
                       </td>
 
                       {/* 2. Contact & Location */}
-                      <td className="px-5 py-4">
-                        <div className="space-y-1 min-w-0">
-                          <div className="flex items-center gap-1.5 text-zinc-700">
-                            <Mail size={13} className="text-zinc-400 shrink-0" />
-                            <span className="text-xs font-medium truncate max-w-[210px]">
+                      <td className="px-3.5 py-2">
+                        <div className="space-y-0.5 min-w-0">
+                          <div className="flex items-center gap-1 text-zinc-700">
+                            <Mail size={11} className="text-zinc-400 shrink-0" />
+                            <span className="text-[11px] font-medium truncate max-w-[195px]">
                               {profile.email || "No email"}
                             </span>
                           </div>
-                          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-zinc-400">
+                          <div className="flex flex-wrap items-center gap-x-2.5 text-[10px] text-zinc-400">
                             {profile.phone && (
-                              <span className="inline-flex items-center gap-1">
-                                <Phone size={11} className="text-zinc-300" />
+                              <span className="inline-flex items-center gap-0.5">
+                                <Phone size={10} className="text-zinc-300" />
                                 {profile.phone}
                               </span>
                             )}
                             {locationText && (
-                              <span className="inline-flex items-center gap-1">
-                                <MapPin size={11} className="text-zinc-300" />
+                              <span className="inline-flex items-center gap-0.5">
+                                <MapPin size={10} className="text-zinc-300" />
                                 {locationText}
                               </span>
-                            )}
-                            {!profile.phone && !locationText && (
-                              <span className="text-zinc-300 text-[10px]">No phone / address</span>
                             )}
                           </div>
                         </div>
                       </td>
 
                       {/* 3. Verification & Payment Status */}
-                      <td className="px-5 py-4">
+                      <td className="px-3.5 py-2 whitespace-nowrap">
                         {isStaff ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-100 text-zinc-500 font-bold text-[10px] uppercase tracking-wider">
-                            <Shield size={12} /> Internal Staff
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-500 font-bold text-[9px] uppercase tracking-wider">
+                            <Shield size={11} /> Staff
                           </span>
                         ) : (
-                          <div className="flex flex-col items-start gap-1">
+                          <div className="flex flex-col items-start gap-0.5">
                             {profile.is_verified ? (
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/70 font-bold text-[10px] uppercase tracking-wider">
-                                <BadgeCheck size={13} /> Verified
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/70 font-bold text-[9px] uppercase tracking-wider">
+                                <BadgeCheck size={11} /> Verified
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200/70 font-bold text-[10px] uppercase tracking-wider">
-                                <ShieldAlert size={13} /> Setup Needed
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200/70 font-bold text-[9px] uppercase tracking-wider">
+                                <ShieldAlert size={11} /> Setup Needed
                               </span>
                             )}
                             {profile.default_payment_method_id && (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-zinc-500 pl-0.5">
-                                <CreditCard size={11} className="text-primary" /> Card on file
+                              <span className="inline-flex items-center gap-1 text-[9px] font-semibold text-zinc-500 pl-0.5">
+                                <CreditCard size={10} className="text-primary" /> Card on file
                               </span>
                             )}
                           </div>
@@ -698,33 +692,33 @@ export const UserList = () => {
                       </td>
 
                       {/* 4. Bidding & Purchase Activity */}
-                      <td className="px-5 py-4">
+                      <td className="px-3.5 py-2 whitespace-nowrap">
                         {isStaff ? (
                           <span className="text-[11px] text-zinc-300">—</span>
                         ) : (
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-1.5">
                             <span
                               className={cn(
-                                "inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold border",
+                                "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold border",
                                 bidCount > 0
                                   ? "bg-teal-50/70 text-teal-700 border-teal-100"
                                   : "bg-zinc-50 text-zinc-400 border-zinc-100"
                               )}
                               title={`${bidCount} bid(s) placed`}
                             >
-                              <Gavel size={12} />
+                              <Gavel size={11} />
                               {bidCount}
                             </span>
                             <span
                               className={cn(
-                                "inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold border",
+                                "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold border",
                                 saleCount > 0
                                   ? "bg-blue-50 text-secondary border-blue-100"
                                   : "bg-zinc-50 text-zinc-400 border-zinc-100"
                               )}
                               title={`${saleCount} invoice(s)`}
                             >
-                              <FileText size={12} />
+                              <FileText size={11} />
                               {saleCount}
                             </span>
                           </div>
@@ -732,56 +726,56 @@ export const UserList = () => {
                       </td>
 
                       {/* 5. Registered */}
-                      <td className="px-5 py-4 whitespace-nowrap">
+                      <td className="px-3.5 py-2 whitespace-nowrap">
                         {profile.created_at ? (
                           <div>
-                            <p className="text-xs font-bold text-zinc-800">
+                            <p className="text-[11px] font-bold text-zinc-800 leading-tight">
                               {formatDistanceToNow(new Date(profile.created_at), { addSuffix: true })}
                             </p>
-                            <p className="text-[10px] font-medium text-zinc-400 mt-0.5">
+                            <p className="text-[9px] font-medium text-zinc-400">
                               {format(new Date(profile.created_at), "MMM d, yyyy • h:mm a")}
                             </p>
                           </div>
                         ) : (
-                          <span className="text-xs text-zinc-300">Unknown</span>
+                          <span className="text-[11px] text-zinc-300">Unknown</span>
                         )}
                       </td>
 
                       {/* 6. Last Sign In */}
-                      <td className="px-5 py-4 whitespace-nowrap">
+                      <td className="px-3.5 py-2 whitespace-nowrap">
                         {profile.last_sign_in_at ? (
                           <div>
-                            <p className="text-xs font-semibold text-zinc-700 flex items-center gap-1">
-                              <Clock size={12} className="text-zinc-300" />
+                            <p className="text-[11px] font-semibold text-zinc-700 leading-tight flex items-center gap-1">
+                              <Clock size={10} className="text-zinc-300" />
                               {formatDistanceToNow(new Date(profile.last_sign_in_at), {
                                 addSuffix: true,
                               })}
                             </p>
-                            <p className="text-[10px] font-medium text-zinc-400 mt-0.5">
+                            <p className="text-[9px] font-medium text-zinc-400">
                               {format(new Date(profile.last_sign_in_at), "MMM d, yyyy • h:mm a")}
                             </p>
                           </div>
                         ) : (
-                          <span className="text-xs font-medium text-zinc-300">Never</span>
+                          <span className="text-[11px] font-medium text-zinc-300">Never</span>
                         )}
                       </td>
 
-                      {/* 7. Actions (always visible) */}
-                      <td className="px-5 py-4 text-right whitespace-nowrap">
-                        <div className="flex justify-end gap-1">
+                      {/* 7. Actions */}
+                      <td className="px-3.5 py-2 text-right whitespace-nowrap">
+                        <div className="flex justify-end gap-0.5">
                           <button
                             onClick={() => show("profiles", profile.id)}
-                            className="p-2 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded-xl transition-all"
+                            className="p-1.5 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded-lg transition-all"
                             title="View User Dossier"
                           >
-                            <Eye size={16} />
+                            <Eye size={14} />
                           </button>
                           <button
                             onClick={() => handleEditClick(profile)}
-                            className="p-2 text-zinc-400 hover:text-teal-600 hover:bg-teal-50 rounded-xl transition-all"
+                            className="p-1.5 text-zinc-400 hover:text-teal-600 hover:bg-teal-50 rounded-lg transition-all"
                             title="Edit Access & Role"
                           >
-                            <Edit size={16} />
+                            <Edit size={14} />
                           </button>
                           <button
                             onClick={() => {
@@ -789,10 +783,10 @@ export const UserList = () => {
                               setSelectedProfile(profile)
                               setIsDeleteOpen(true)
                             }}
-                            className="p-2 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-all"
+                            className="p-1.5 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all"
                             title="Revoke Account"
                           >
-                            <Trash2 size={16} />
+                            <Trash2 size={14} />
                           </button>
                         </div>
                       </td>
@@ -804,9 +798,9 @@ export const UserList = () => {
           </table>
         </div>
 
-        {/* Footer Pagination Controls */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-6 py-4 bg-zinc-50/60 border-t border-zinc-100">
-          <div className="flex items-center gap-3 text-xs text-zinc-500">
+        {/* Compact Footer Pagination Controls */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-2 px-4 py-2.5 bg-zinc-50/60 border-t border-zinc-100">
+          <div className="flex items-center gap-2.5 text-[11px] text-zinc-500">
             <span>
               Showing <strong className="text-zinc-900">{showingFrom}–{showingTo}</strong> of{" "}
               <strong className="text-zinc-900">{totalRecords}</strong> users
@@ -819,7 +813,7 @@ export const UserList = () => {
                   goToPage?.(1)
                 }}
                 aria-label="Rows per page"
-                className="h-8 bg-white border border-zinc-200 rounded-lg px-2 text-xs font-bold text-zinc-700 outline-none"
+                className="h-7 bg-white border border-zinc-200 rounded-lg px-2 text-[11px] font-bold text-zinc-700 outline-none"
               >
                 <option value={10}>10 / page</option>
                 <option value={25}>25 / page</option>
@@ -829,23 +823,23 @@ export const UserList = () => {
           </div>
 
           {pageCount > 1 && (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <button
                 disabled={activePage <= 1}
                 onClick={() => goToPage(activePage - 1)}
-                className="px-3 py-1.5 bg-white border border-zinc-200 rounded-xl hover:bg-zinc-50 disabled:opacity-40 transition-all text-xs font-bold text-zinc-700 flex items-center gap-1"
+                className="px-2.5 py-1 bg-white border border-zinc-200 rounded-lg hover:bg-zinc-50 disabled:opacity-40 transition-all text-[11px] font-bold text-zinc-700 flex items-center gap-1"
               >
-                <ArrowLeft size={14} /> Prev
+                <ArrowLeft size={13} /> Prev
               </button>
-              <span className="text-xs font-bold text-zinc-600 px-2">
-                Page {activePage} / {pageCount}
+              <span className="text-[11px] font-bold text-zinc-600 px-1.5">
+                {activePage} / {pageCount}
               </span>
               <button
                 disabled={activePage >= pageCount}
                 onClick={() => goToPage(activePage + 1)}
-                className="px-3 py-1.5 bg-white border border-zinc-200 rounded-xl hover:bg-zinc-50 disabled:opacity-40 transition-all text-xs font-bold text-zinc-700 flex items-center gap-1"
+                className="px-2.5 py-1 bg-white border border-zinc-200 rounded-lg hover:bg-zinc-50 disabled:opacity-40 transition-all text-[11px] font-bold text-zinc-700 flex items-center gap-1"
               >
-                Next <ArrowRight size={14} />
+                Next <ArrowRight size={13} />
               </button>
             </div>
           )}
