@@ -375,7 +375,7 @@ export const SaleShow = () => {
               <div className="flex justify-between items-center">
                 <span className="text-zinc-400 font-semibold">Hammer Price</span>
                 <span className="font-bold tabular-nums text-white">
-                  ${Number(sale.hammer_price || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  ${Number(sale.hammer_price || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               </div>
               <div className="flex justify-between items-center">
@@ -383,31 +383,39 @@ export const SaleShow = () => {
                   Buyer&apos;s Premium ({sale.buyers_premium_rate}%)
                 </span>
                 <span className="font-bold tabular-nums text-white">
-                  ${Number(sale.buyers_premium_amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  ${Number(sale.buyers_premium_amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-zinc-400 font-semibold">Tax ({sale.tax_rate}%)</span>
                 <span className="font-bold tabular-nums text-white">
-                  ${Number(sale.tax_amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  ${Number(sale.tax_amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               </div>
 
               {Number(sale.refunded_amount) > 0 && (
-                <div className="flex justify-between items-center pt-2 border-t border-white/10">
-                  <span className="font-bold text-rose-400">Refunded</span>
-                  <span className="font-bold tabular-nums text-rose-400">
-                    -${Number(sale.refunded_amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                  </span>
-                </div>
+                <>
+                  <div className="flex justify-between items-center pt-2 border-t border-white/10">
+                    <span className="text-zinc-300 font-bold">Invoice Total</span>
+                    <span className="font-bold tabular-nums text-white">
+                      ${Number(sale.total_amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="font-bold text-rose-400">Refunded to Customer</span>
+                    <span className="font-bold tabular-nums text-rose-400">
+                      -${Number(sale.refunded_amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                </>
               )}
 
               <div className="pt-3.5 border-t border-white/10 mt-3 flex justify-between items-baseline">
                 <span className="text-[10px] font-black uppercase tracking-wider text-primary">
-                  Net Collected
+                  {Number(sale.refunded_amount) > 0 ? "Net Collected" : "Invoice Total"}
                 </span>
                 <span className="text-2xl font-black tabular-nums tracking-tight text-white">
-                  ${netCollected.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  ${netCollected.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               </div>
             </div>

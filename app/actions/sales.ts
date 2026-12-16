@@ -150,13 +150,13 @@ export async function refundSaleItem(saleItemId: string) {
       throw new Error("No Stripe transaction linked to this sale")
     }
 
-    // 2. Calculate refund amount (Hammer + its proportional Buyer's Premium)
-    const hammer = Number(claimed.hammer_price)
+    // 2. Calculate refund amount with line-by-line cent rounding (matching generate_event_invoices)
+    const hammer = Math.round(Number(claimed.hammer_price) * 100) / 100
     const bpRate = Number(sale.buyers_premium_rate) / 100
     const taxRate = Number(sale.tax_rate) / 100
 
-    const bpAmount = hammer * bpRate
-    const taxAmount = (hammer + bpAmount) * taxRate
+    const bpAmount = Math.round(hammer * bpRate * 100) / 100
+    const taxAmount = Math.round((hammer + bpAmount) * taxRate * 100) / 100
     const totalRefundCents = Math.round((hammer + bpAmount + taxAmount) * 100)
 
     // 3. Initialize Stripe
