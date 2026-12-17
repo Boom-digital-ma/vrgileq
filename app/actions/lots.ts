@@ -147,15 +147,9 @@ export async function importLots(eventId: string, lots: any[]) {
     const { data: event } = await adminSupabase.from('auction_events').select('ends_at').eq('id', eventId).single()
     const baseEndsAt = event?.ends_at ? new Date(event.ends_at) : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
-    // Sort lots by lot_number to ensure correct sequence
-    const sortedLots = [...lots].sort((a, b) => {
-      const numA = a.lot_number ? Number(a.lot_number) : 0;
-      const numB = b.lot_number ? Number(b.lot_number) : 0;
-      return numA - numB;
-    });
-
-    const formattedLots = sortedLots.map((lot, index) => {
-      // STAGGERED CLOSING: Group by 2 items every 2 minutes
+    // Preserve the exact sequence passed by the loader (Smart Mix, custom drag/drop, or original order)
+    const formattedLots = lots.map((lot, index) => {
+      // STAGGERED CLOSING: Group by 2 items every 2 minutes following the chosen sequence
       // Index 0, 1 -> +0 min; Index 2, 3 -> +2 min; Index 4, 5 -> +4 min
       const staggerMinutes = Math.floor(index / 2) * 2;
       const staggeredEndsAt = new Date(baseEndsAt.getTime() + (staggerMinutes * 60 * 1000)).toISOString();
@@ -163,6 +157,7 @@ export async function importLots(eventId: string, lots: any[]) {
       return {
         event_id: eventId,
         lot_number: lot.lot_number ? Number(lot.lot_number) : null,
+        display_order: lot.display_order != null ? Number(lot.display_order) : index + 1,
         title: lot.title || 'Untitled Lot',
         description: lot.description || '',
         start_price: Number(lot.start_price) || 0,
@@ -190,7 +185,7 @@ export async function importLots(eventId: string, lots: any[]) {
         
         createdLots.forEach(newLot => {
             // Find corresponding images from the original import data using lot_number
-            const originalLot = lots.find(l => l.lot_number === newLot.lot_number)
+            const originalLot = lots.find(l => Number(l.lot_number) === Number(newLot.lot_number))
             if (originalLot && originalLot.all_images) {
                 originalLot.all_images.forEach((url: string, index: number) => {
                     imagesToInsert.push({
@@ -209,10 +204,79 @@ export async function importLots(eventId: string, lots: any[]) {
     }
 
     revalidatePath(`/admin/events/${eventId}`)
+    revalidatePath(`/events/${eventId}`)
     return { success: true, count: createdLots?.length || 0 }
   } catch (error: any) {
     console.error("IMPORT ERROR:", error.message)
     return { success: false, error: error.message }
+  }
+}
+
+export async function reorderEventLots(
+  eventId: string,
+  orderedLotIds: string[],
+  recalculateStaggeredClosing: boolean = true
+) {
+  try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return { success: false, error: 'Unauthorized' }
+
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .single()
+
+    if (profile?.role !== 'admin') {
+      return { success: false, error: 'Forbidden: admin access required' }
+    }
+
+    const adminSupabase = createAdminClient()
+
+    let baseEndsAt: Date | null = null
+    if (recalculateStaggeredClosing) {
+      const { data: event } = await adminSupabase
+        .from('auction_events')
+        .select('ends_at')
+        .eq('id', eventId)
+        .single()
+      if (event?.ends_at) {
+        baseEndsAt = new Date(event.ends_at)
+      }
+    }
+
+    // Update in small concurrent chunks to avoid connection saturation
+    const CHUNK_SIZE = 25
+    for (let i = 0; i < orderedLotIds.length; i += CHUNK_SIZE) {
+      const chunk = orderedLotIds.slice(i, i + CHUNK_SIZE)
+      const results = await Promise.all(
+        chunk.map((lotId, offset) => {
+          const index = i + offset
+          const payload: Record<string, any> = {
+            display_order: index + 1,
+          }
+          if (baseEndsAt) {
+            const staggerMinutes = Math.floor(index / 2) * 2
+            payload.ends_at = new Date(baseEndsAt.getTime() + staggerMinutes * 60 * 1000).toISOString()
+          }
+          return adminSupabase
+            .from('auctions')
+            .update(payload)
+            .eq('id', lotId)
+            .eq('event_id', eventId)
+        })
+      )
+      const failed = results.find((r) => r.error)
+      if (failed?.error) throw failed.error
+    }
+
+    revalidatePath(`/admin/events/${eventId}`)
+    revalidatePath(`/events/${eventId}`)
+    return { success: true, count: orderedLotIds.length }
+  } catch (error: any) {
+    console.error("REORDER LOTS ERROR:", error.message)
+    return { success: false, error: error.message || 'Failed to reorder lots' }
   }
 }
 
@@ -282,6 +346,7 @@ export async function fetchLots({
         const to = from + pageSize - 1
 
         const { data: lots, count, error } = await query
+            .order('display_order', { ascending: true, nullsFirst: false })
             .order('lot_number', { ascending: true })
             .range(from, to)
 

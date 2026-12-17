@@ -237,6 +237,7 @@ export default function AuctionGrid({
                     .from('auctions')
                     .select('*, categories(name), bids(count), auction_images(url), auction_events(location, start_at)')
                     .in('id', Array.from(targetIds))
+                    .order('display_order', { ascending: true, nullsFirst: false })
                     .order('lot_number', { ascending: true });
 
                 if (eventId) {

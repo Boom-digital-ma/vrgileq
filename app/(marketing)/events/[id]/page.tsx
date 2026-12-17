@@ -88,6 +88,7 @@ export default async function EventPage({
   const to = from + PAGE_SIZE - 1
 
   const { data: lots, count } = await query
+    .order('display_order', { ascending: true, nullsFirst: false })
     .order('lot_number', { ascending: true })
     .range(from, to)
 

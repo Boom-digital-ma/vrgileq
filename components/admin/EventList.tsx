@@ -126,7 +126,7 @@ export const EventList = () => {
   // Fetch global settings for dynamic default deposit
   const settingsResult = useList({ resource: "site_settings" })
   const settings = (settingsResult as any).query?.data?.data?.[0] || {}
-  const globalDefaultDeposit = settings.default_deposit || 500
+  const globalDefaultDeposit = settings.default_deposit != null ? Number(settings.default_deposit) : 500
 
   const tableQuery = (result as any).tableQuery;
   const events = tableQuery?.data?.data || []

@@ -73,6 +73,7 @@ export default async function HomePage({
     }
 
     const { data: matchingAuctions } = await auctionQuery
+      .order('display_order', { ascending: true, nullsFirst: false })
       .order('lot_number', { ascending: true })
       .limit(60)
 

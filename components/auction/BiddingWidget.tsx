@@ -313,7 +313,12 @@ export default function BiddingWidget({ auctionId, eventId, initialPrice, endsAt
     }
   };
 
-  const premiumPercent = settings?.buyers_premium || 15;
+  const premiumPercent = settings?.buyers_premium != null ? Number(settings.buyers_premium) : 15;
+  const taxPercent = settings?.tax_rate != null ? Number(settings.tax_rate) : 0;
+  const estBid = Number.isFinite(bidAmount) && bidAmount > 0 ? bidAmount : 0;
+  const estBp = Math.round(estBid * (premiumPercent / 100) * 100) / 100;
+  const estTax = Math.round((estBid + estBp) * (taxPercent / 100) * 100) / 100;
+  const estTotal = Math.round((estBid + estBp + estTax) * 100) / 100;
 
   return (
     <div className="sticky top-24 flex flex-col bg-white border border-zinc-200/80 rounded-[32px] p-8 shadow-[0_20px_50px_rgba(11,43,83,0.05)]">
@@ -452,9 +457,27 @@ export default function BiddingWidget({ auctionId, eventId, initialPrice, endsAt
             </div>
             <p className="font-display text-3xl font-black leading-none text-primary">{premiumPercent}%</p>
           </div>
-          <div className="mt-3 border-t border-white/15 pt-3">
-            <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-white/60">Your total</p>
-            <p className="mt-1 text-base font-black">Winning Bid + {premiumPercent}%</p>
+          {taxPercent > 0 && (
+            <div className="mt-2.5 flex items-center justify-between text-[11px] font-bold text-white/75">
+              <span className="uppercase tracking-wider text-[10px] text-white/60">Sales Tax</span>
+              <span className="font-black text-white">{taxPercent}%</span>
+            </div>
+          )}
+          <div className="mt-3 border-t border-white/15 pt-3 flex items-baseline justify-between gap-3">
+            <div>
+              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-white/60">Your total</p>
+              <p className="mt-0.5 text-sm font-black">
+                Winning Bid + {premiumPercent}% BP{taxPercent > 0 ? ` + ${taxPercent}% Tax` : ''}
+              </p>
+            </div>
+            {estBid > 0 && (
+              <div className="text-right shrink-0">
+                <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-white/50">Est. at ${estBid.toLocaleString('en-US')}</p>
+                <p className="text-sm font-black text-primary tabular-nums">
+                  ${estTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+              </div>
+            )}
           </div>
         </div>
 

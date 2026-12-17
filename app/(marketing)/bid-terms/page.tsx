@@ -17,8 +17,8 @@ const terms = [
   },
   {
     number: "3",
-    title: "Payment and Buyer's Premium",
-    content: "Winning bids are charged to the payment method on file after the auction closes. The buyer's premium shown on each lot is added to the winning bid, and items cannot be released until payment is complete.",
+    title: "Payment, Buyer's Premium & Sales Tax",
+    content: "Winning bids are charged to the payment method on file after the auction closes. The buyer's premium and applicable sales tax shown on each lot are added to the winning bid, and items cannot be released until payment is complete.",
     icon: CreditCard,
   },
   {

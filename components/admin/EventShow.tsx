@@ -27,6 +27,13 @@ import {
   LayoutGrid,
   List,
   X,
+  Sparkles,
+  ListOrdered,
+  Shuffle,
+  ArrowUpDown,
+  ChevronUp,
+  ChevronDown,
+  GripVertical,
 } from "lucide-react"
 import { cn, formatEventDate, formatDateForInput } from "@/lib/utils"
 import Link from "next/link"
@@ -34,7 +41,13 @@ import { useParams } from "next/navigation"
 import { useEffect, useState } from "react"
 import { Modal } from "./Modal"
 import { ImageUpload } from "./ImageUpload"
-import { adminUpsertLot } from "@/app/actions/lots"
+import { adminUpsertLot, reorderEventLots } from "@/app/actions/lots"
+import {
+  annotatePriceTiers,
+  countAdjacentSimilarities,
+  PriceTier,
+  smartMixLots,
+} from "@/lib/lot-sequencing"
 import { generateEventPickupSlots, deleteEventPickupSlots } from "@/app/actions/events"
 import { releaseEventDeposits, processEventPayments } from "@/app/actions/payment"
 import { generateEventInvoicesAction } from "@/app/actions/sales"
@@ -88,7 +101,7 @@ export const EventShow = () => {
       permanent: [{ field: "event_id", operator: "eq", value: eventId }],
     },
     sorters: {
-      initial: [{ field: "lot_number", order: "asc" }],
+      initial: [{ field: "display_order", order: "asc" }],
     },
     pagination: { pageSize: 25 },
     syncWithLocation: false,
@@ -100,8 +113,9 @@ export const EventShow = () => {
   const allLotsMetricsResult = useList({
     resource: "auctions",
     filters: [{ field: "event_id", operator: "eq", value: eventId }],
+    sorters: [{ field: "display_order", order: "asc" }],
     pagination: { mode: "off" },
-    meta: { select: "id, status, current_price, winner_id, bids(count)" },
+    meta: { select: "id, lot_number, display_order, title, status, start_price, current_price, winner_id, metadata, bids(count)" },
     queryOptions: { enabled: !!eventId },
   })
   const allEventLots = (allLotsMetricsResult as any).query?.data?.data || []
@@ -167,7 +181,55 @@ export const EventShow = () => {
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [isPickupOpen, setIsPickupOpen] = useState(false)
+  const [isReorderOpen, setIsReorderOpen] = useState(false)
+  const [reorderList, setReorderList] = useState<(any & { retail_price: number; tier: PriceTier })[]>([])
+  const [reorderDragIdx, setReorderDragIdx] = useState<number | null>(null)
+  const [recalcClosing, setRecalcClosing] = useState(true)
+  const [savingOrder, setSavingOrder] = useState(false)
   const [isActionsOpen, setIsActionsOpen] = useState(false)
+
+  const openReorderModal = () => {
+    const sortedCurrent = [...allEventLots].sort((a: any, b: any) => {
+      const da = a.display_order ?? a.lot_number ?? 999999
+      const db = b.display_order ?? b.lot_number ?? 999999
+      return da - db
+    })
+    setReorderList(annotatePriceTiers(sortedCurrent))
+    setRecalcClosing(event?.status !== 'closed')
+    setIsReorderOpen(true)
+  }
+
+  const moveReorderItem = (fromIdx: number, toIdx: number) => {
+    if (toIdx < 0 || toIdx >= reorderList.length || fromIdx === toIdx) return
+    setReorderList((prev) => {
+      const next = [...prev]
+      const [moved] = next.splice(fromIdx, 1)
+      next.splice(toIdx, 0, moved)
+      return next
+    })
+  }
+
+  const handleSaveOrder = async () => {
+    if (reorderList.length === 0) return
+    setSavingOrder(true)
+    try {
+      const res = await reorderEventLots(
+        eventId,
+        reorderList.map((l) => l.id),
+        recalcClosing
+      )
+      if (res.success) {
+        toast.success(`Sequence updated for ${res.count} lots!`)
+        setIsReorderOpen(false)
+        tableQuery?.refetch?.()
+        ;(allLotsMetricsResult as any)?.query?.refetch?.()
+      } else {
+        toast.error(res.error || "Failed to save sequence")
+      }
+    } finally {
+      setSavingOrder(false)
+    }
+  }
   const [selectedLotId, setSelectedId] = useState<string | null>(null)
   const [uploadedImages, setUploadedImages] = useState<string[]>([])
   const [formLoading, setFormLoading] = useState(false)
@@ -403,6 +465,15 @@ export const EventShow = () => {
 
         {/* Header Actions */}
         <div className="flex items-center gap-2 shrink-0">
+          {allEventLots.length > 1 && (
+            <button
+              onClick={openReorderModal}
+              className="bg-white hover:bg-zinc-50 text-zinc-800 border border-zinc-200 px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm active:scale-95 transition-all flex items-center gap-1.5"
+              title="Smart Mix or manually reorder catalog sequence"
+            >
+              <ListOrdered size={15} className="text-primary" /> Sequence
+            </button>
+          )}
           <button
             onClick={() => {
               setUploadedImages([])
@@ -1347,6 +1418,197 @@ export const EventShow = () => {
               </button>
             </div>
           </form>
+        </div>
+      </Modal>
+
+      {/* LOT SEQUENCE / SMART MIX MODAL */}
+      <Modal
+        isOpen={isReorderOpen}
+        onClose={() => !savingOrder && setIsReorderOpen(false)}
+        title="Catalog Sequence & Smart Mix"
+        maxWidth="max-w-3xl"
+      >
+        <div className="p-6 space-y-4 font-sans not-italic text-zinc-900">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-zinc-50 border border-zinc-200/80 rounded-2xl p-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setReorderList((prev) => smartMixLots(prev))}
+                className="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-primary text-white text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1.5 transition-all"
+              >
+                <Sparkles size={12} className="text-primary" /> Smart Mix (Retail + Variety)
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setReorderList((prev) =>
+                    annotatePriceTiers(
+                      [...prev].sort((a, b) => (a.lot_number ?? 999999) - (b.lot_number ?? 999999))
+                    )
+                  )
+                }
+                className="px-2.5 py-1.5 rounded-lg bg-white border border-zinc-200 hover:bg-zinc-100 text-zinc-700 text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1"
+              >
+                <ArrowUpDown size={11} /> Lot #
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setReorderList((prev) =>
+                    annotatePriceTiers([...prev].sort((a, b) => b.retail_price - a.retail_price))
+                  )
+                }
+                className="px-2.5 py-1.5 rounded-lg bg-white border border-zinc-200 hover:bg-zinc-100 text-zinc-700 text-[10px] font-bold uppercase tracking-wider"
+              >
+                High → Low
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setReorderList((prev) => {
+                    const copy = [...prev]
+                    for (let i = copy.length - 1; i > 0; i--) {
+                      const j = Math.floor(Math.random() * (i + 1))
+                      ;[copy[i], copy[j]] = [copy[j], copy[i]]
+                    }
+                    return annotatePriceTiers(copy)
+                  })
+                }
+                className="px-2.5 py-1.5 rounded-lg bg-white border border-zinc-200 hover:bg-zinc-100 text-zinc-700 text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1"
+              >
+                <Shuffle size={11} /> Shuffle
+              </button>
+            </div>
+
+            <span
+              className={cn(
+                "px-2 py-1 rounded-lg text-[10px] font-bold border",
+                countAdjacentSimilarities(reorderList) === 0
+                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                  : "bg-amber-50 text-amber-700 border-amber-200"
+              )}
+            >
+              {countAdjacentSimilarities(reorderList)} similar neighbors
+            </span>
+          </div>
+
+          <div className="border border-zinc-200 rounded-2xl overflow-hidden max-h-[380px] overflow-y-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="sticky top-0 bg-zinc-50 border-b border-zinc-100 text-[10px] uppercase tracking-widest text-zinc-400">
+                <tr>
+                  <th className="px-3 py-2 w-14 text-center">Seq</th>
+                  <th className="px-3 py-2 w-16 text-center">Lot #</th>
+                  <th className="px-3 py-2 w-20">Tier</th>
+                  <th className="px-3 py-2">Title</th>
+                  <th className="px-3 py-2 text-right">Retail</th>
+                  <th className="px-3 py-2 text-right w-20">Move</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-100">
+                {reorderList.map((lot, idx) => (
+                  <tr
+                    key={lot.id}
+                    draggable
+                    onDragStart={() => setReorderDragIdx(idx)}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={() => {
+                      if (reorderDragIdx !== null) moveReorderItem(reorderDragIdx, idx)
+                      setReorderDragIdx(null)
+                    }}
+                    onDragEnd={() => setReorderDragIdx(null)}
+                    className={cn(
+                      "hover:bg-zinc-50/80 transition-colors cursor-grab active:cursor-grabbing",
+                      reorderDragIdx === idx && "opacity-40 bg-teal-50"
+                    )}
+                  >
+                    <td className="px-3 py-1.5 text-center font-mono font-bold text-zinc-400">
+                      <span className="inline-flex items-center gap-1">
+                        <GripVertical size={12} className="text-zinc-300" />
+                        {idx + 1}
+                      </span>
+                    </td>
+                    <td className="px-3 py-1.5 text-center font-mono font-bold text-zinc-700">
+                      #{lot.lot_number ?? '—'}
+                    </td>
+                    <td className="px-3 py-1.5">
+                      <span
+                        className={cn(
+                          "px-1.5 py-0.5 rounded text-[9px] font-black uppercase border",
+                          lot.tier === 'high'
+                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                            : lot.tier === 'middle'
+                              ? "bg-blue-50 text-blue-700 border-blue-200"
+                              : "bg-zinc-100 text-zinc-600 border-zinc-200"
+                        )}
+                      >
+                        {lot.tier}
+                      </span>
+                    </td>
+                    <td className="px-3 py-1.5 font-semibold text-zinc-900 max-w-[260px] truncate">
+                      {lot.title}
+                    </td>
+                    <td className="px-3 py-1.5 text-right font-bold tabular-nums text-zinc-600">
+                      {lot.retail_price > 0
+                        ? `$${lot.retail_price.toLocaleString('en-US', { maximumFractionDigits: 2 })}`
+                        : '—'}
+                    </td>
+                    <td className="px-3 py-1.5 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-0.5">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() => moveReorderItem(idx, idx - 1)}
+                          className="p-1 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded disabled:opacity-25"
+                        >
+                          <ChevronUp size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === reorderList.length - 1}
+                          onClick={() => moveReorderItem(idx, idx + 1)}
+                          className="p-1 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded disabled:opacity-25"
+                        >
+                          <ChevronDown size={13} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-600 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={recalcClosing}
+                onChange={(e) => setRecalcClosing(e.target.checked)}
+                className="h-4 w-4 rounded border-zinc-300 text-primary focus:ring-primary/20"
+              />
+              Also recalculate staggered closing times (2 lots / 2 min)
+            </label>
+
+            <div className="flex items-center gap-2 self-end sm:self-auto">
+              <button
+                type="button"
+                disabled={savingOrder}
+                onClick={() => setIsReorderOpen(false)}
+                className="px-4 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-600 text-xs font-bold"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={savingOrder}
+                onClick={handleSaveOrder}
+                className="px-5 py-2 rounded-xl bg-zinc-900 hover:bg-primary text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-all"
+              >
+                {savingOrder ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                Save Sequence
+              </button>
+            </div>
+          </div>
         </div>
       </Modal>
     </div>
