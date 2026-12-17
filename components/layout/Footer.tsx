@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { SVGProps } from "react";
-import { Phone, Mail, Instagram, Facebook, Twitter, ArrowRight, ShieldCheck } from "lucide-react";
+import { Phone, Mail, Instagram, Facebook, Twitter, ArrowRight, ShieldCheck, Heart } from "lucide-react";
 
 function PinterestIcon({ size = 18, ...props }: SVGProps<SVGSVGElement> & { size?: number }) {
     return (
@@ -145,9 +145,23 @@ export default function Footer({ hideBanner = false, minimal = false }: FooterPr
 
             {/* Bottom Bar */}
             <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-zinc-100 pt-5 md:flex-row">
-                <p className="text-[11px] font-medium text-zinc-400 italic uppercase">
-                    © 2026 Virginia Liquidation. Serving Maryland, DC & Northern Virginia.
-                </p>
+                <div className="flex flex-col items-center gap-1.5 text-center md:flex-row md:gap-2.5 md:text-left">
+                    <p className="text-[11px] font-medium text-zinc-400 italic uppercase">
+                        © 2026 Virginia Liquidation. Serving Maryland, DC & Northern Virginia.
+                    </p>
+                    <span className="hidden text-zinc-200 md:inline">•</span>
+                    <p className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-400 italic">
+                        Made with <Heart size={12} className="fill-rose-500 text-rose-500 inline-block" aria-hidden="true" /> by{" "}
+                        <a
+                            href="https://boomstudio.ma/?utm_source=virginialiquidation&utm_medium=referral&utm_campaign=footer_credit"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-bold text-zinc-600 hover:text-primary transition-colors"
+                        >
+                            Boom Studio
+                        </a>
+                    </p>
+                </div>
                 <div className="flex items-center gap-2 bg-emerald-50 px-4 py-1.5 rounded-full border border-emerald-100">
                     <div className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
                     <span className="text-[9px] font-bold uppercase text-emerald-700 tracking-wider italic">Live</span>
