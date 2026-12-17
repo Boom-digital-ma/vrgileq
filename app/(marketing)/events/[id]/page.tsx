@@ -19,7 +19,12 @@ import { Metadata } from 'next'
 export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
   const { id } = await params
   const supabase = await createClient()
-  const { data: event } = await supabase.from('auction_events').select('title, description').eq('id', id).single()
+  const { data: event } = await supabase
+    .from('auction_events')
+    .select('title, description, status')
+    .eq('id', id)
+    .neq('status', 'draft')
+    .maybeSingle()
   
   return {
     title: event?.title || "Auction Event",
@@ -62,6 +67,7 @@ export default async function EventPage({
     .single()
 
   if (!event) notFound()
+  if (!isAdmin && event.status === 'draft') notFound()
 
   // 2. Fetch categories present in THIS event
   const { data: eventCategories } = await fetchClient

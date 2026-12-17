@@ -24,6 +24,10 @@ export async function registerForEvent(eventId: string, paymentMethodId?: string
   const event = eventRes.data
   const profile = profileRes.data
 
+  if (event.status === 'draft' || event.status === 'closed') {
+    return { error: 'This event is not open for registration.' }
+  }
+
   // 2. Vérifier si déjà inscrit
   const { data: existing } = await supabase
     .from('event_registrations')

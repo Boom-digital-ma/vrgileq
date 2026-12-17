@@ -31,7 +31,7 @@ export async function placeBid({
 
     const { data: auction } = await supabase
       .from('auctions')
-      .select('title, image_url, winner_id, event_id, ends_at, current_price, min_increment, auction_events(start_at)')
+      .select('title, status, image_url, winner_id, event_id, ends_at, current_price, min_increment, auction_events(start_at, status)')
       .eq('id', auctionId)
       .single()
 
@@ -39,6 +39,9 @@ export async function placeBid({
 
     const now = new Date()
     const eventData = Array.isArray(auction.auction_events) ? auction.auction_events[0] : auction.auction_events
+    if (auction.status !== 'live' || eventData?.status === 'draft' || eventData?.status === 'closed') {
+      throw new Error('This auction is not currently open for bidding.')
+    }
     const startAt = eventData?.start_at ? new Date(eventData.start_at) : null
     const endsAt = new Date(auction.ends_at)
 

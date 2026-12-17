@@ -36,11 +36,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }))
 
-  // 3. Fetch all live auctions (lots)
+  // 3. Fetch all live auctions (lots) belonging to non-draft events
   const { data: lots } = await supabase
     .from('auctions')
-    .select('id, created_at')
+    .select('id, created_at, auction_events!inner(status)')
     .eq('status', 'live')
+    .neq('auction_events.status', 'draft')
 
   const lotRoutes = (lots || []).map((lot) => ({
     url: `${baseUrl}/auctions/${lot.id}`,

@@ -63,7 +63,9 @@ export default async function HomePage({
       `)
 
     if (!isAdmin) {
-      auctionQuery = auctionQuery.eq('status', 'live')
+      auctionQuery = auctionQuery
+        .eq('status', 'live')
+        .neq('auction_events.status', 'draft')
     }
 
     if (trimmedQ) {
@@ -221,6 +223,7 @@ export default async function HomePage({
   // Auto-fallback logic
   // "upcoming" filter is now merged into "live" — redirect legacy upcoming links
   if (filter === 'upcoming') filter = 'live'
+  if (filter === 'draft' && !isAdmin) filter = undefined
   if (!filter || (filter === 'live' && !liveCount && !upcomingCount)) {
     if (liveCount || upcomingCount) filter = 'live'
     else if (draftCount && isAdmin) filter = 'draft'

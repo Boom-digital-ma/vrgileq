@@ -9,11 +9,20 @@ import { Metadata } from 'next'
 export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
   const { id } = await params
   const supabase = await createClient()
-  const { data: lot } = await supabase.from('auctions').select('title, description').eq('id', id).single()
+  const { data: lot } = await supabase
+    .from('auctions')
+    .select('title, description, status, auction_events(status)')
+    .eq('id', id)
+    .maybeSingle()
+
+  const parentEvent = Array.isArray(lot?.auction_events) ? lot.auction_events[0] : lot?.auction_events
+  const isDraft = !lot || lot.status === 'draft' || parentEvent?.status === 'draft'
   
   return {
-    title: lot?.title || "Lot Detail",
-    description: lot?.description?.slice(0, 160) || "Bid on this industrial asset at Virginia Liquidation.",
+    title: isDraft ? "Lot Detail" : (lot.title || "Lot Detail"),
+    description: isDraft
+      ? "Bid on this industrial asset at Virginia Liquidation."
+      : (lot.description?.slice(0, 160) || "Bid on this industrial asset at Virginia Liquidation."),
   }
 }
 
@@ -35,7 +44,7 @@ export default async function AuctionDetailPage({ params }: { params: { id: stri
     .from('auctions')
     .select(`
       *,
-      auction_events(id, title, location, ends_at, start_at),
+      auction_events(id, title, location, ends_at, start_at, status),
       categories(name),
       auction_images(*)
     `)
@@ -44,8 +53,11 @@ export default async function AuctionDetailPage({ params }: { params: { id: stri
 
   if (!lot) notFound()
 
-  // For regular users, we still might want to check status if RLS doesn't handle it
-  if (!isAdmin && lot.status === 'draft') {
+  const parentEvent = Array.isArray(lot.auction_events) ? lot.auction_events[0] : lot.auction_events
+  const isDraftLot = lot.status === 'draft' || parentEvent?.status === 'draft'
+
+  // Block public access to draft lots or lots inside a draft event
+  if (!isAdmin && isDraftLot) {
     notFound()
   }
 
@@ -85,6 +97,12 @@ export default async function AuctionDetailPage({ params }: { params: { id: stri
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       
+      {isAdmin && isDraftLot && (
+        <div className="bg-secondary text-white py-2 text-center text-[10px] font-black uppercase tracking-[0.3em] border-b border-teal-500/30">
+          <span className="text-teal-400">Preview Mode:</span> This lot belongs to a draft event and is not visible to the public.
+        </div>
+      )}
+
       {/* Back Navigation Bar */}
       <div className="border-b border-zinc-100 bg-white sticky top-16 z-30">
         <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6">

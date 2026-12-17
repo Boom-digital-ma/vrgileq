@@ -306,15 +306,23 @@ export async function fetchLots({
 
         const fetchClient = isAdmin ? createAdminClient() : supabase
 
+        const eventJoin = isAdmin
+            ? 'auction_events(id, location, ends_at, start_at, status)'
+            : 'auction_events!inner(id, location, ends_at, start_at, status)'
+
         let query = fetchClient
             .from('auctions')
             .select(`
                 *,
                 categories(name),
                 auction_images(url),
-                auction_events(id, location, ends_at, start_at),
+                ${eventJoin},
                 bids(count)
             `, { count: 'exact' })
+
+        if (!isAdmin) {
+            query = query.neq('auction_events.status', 'draft')
+        }
 
         if (eventId) query = query.eq('event_id', eventId)
         if (categoryId) query = query.eq('category_id', categoryId)
