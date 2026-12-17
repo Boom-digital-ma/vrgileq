@@ -358,7 +358,10 @@ export const EventShow = () => {
   // Accurate Pulse Stats across ALL lots of the event
   const totalEventLots = allEventLots.length || total
   const hammerTotal = allEventLots
-    .filter((l: any) => l.status === 'sold' || l.status === 'live')
+    .filter((l: any) => {
+      const hasBids = Boolean(l.winner_id) || (l.bids?.[0]?.count ?? 0) > 0
+      return (l.status === 'sold' || l.status === 'live' || l.status === 'ended') && hasBids
+    })
     .reduce((acc: number, curr: any) => acc + (Number(curr.current_price) || 0), 0)
   const totalBids = allEventLots.reduce(
     (acc: number, l: any) => acc + (l.bids?.[0]?.count ?? 0),
@@ -556,7 +559,9 @@ export const EventShow = () => {
             <span className="text-[9px] font-black uppercase tracking-widest text-primary block">
               Hammer Volume
             </span>
-            <span className="text-xl font-black tabular-nums">${hammerTotal.toLocaleString()}</span>
+            <span className="text-xl font-black tabular-nums">
+              ${hammerTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </span>
           </div>
           <div className="md:px-5">
             <span className="text-[9px] font-black uppercase tracking-widest text-zinc-400 block">
