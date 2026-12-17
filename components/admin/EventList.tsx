@@ -237,10 +237,11 @@ export const EventList = () => {
         return
       }
 
+      const imgNote = (res.deletedImages ?? 0) > 0 ? ` (${res.deletedImages} image(s) removed from storage)` : ""
       toast.success(
         force && (res.deletedSales ?? 0) > 0
-          ? `Event and ${res.deletedSales} associated invoice(s) permanently deleted.`
-          : "Event deleted successfully."
+          ? `Event and ${res.deletedSales} associated invoice(s) permanently deleted${imgNote}.`
+          : `Event deleted successfully${imgNote}.`
       )
 
       setIsDeleteOpen(false)

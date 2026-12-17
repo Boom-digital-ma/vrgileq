@@ -274,12 +274,169 @@ export async function getEventDeletionImpact(eventId: string) {
     }
 }
 
+const AUCTION_IMAGES_BUCKET = 'auction-images'
+const STORAGE_PUBLIC_MARKER = `/storage/v1/object/public/${AUCTION_IMAGES_BUCKET}/`
+
+function extractStoragePath(url?: string | null): string | null {
+    if (!url || typeof url !== 'string') return null
+    const idx = url.indexOf(STORAGE_PUBLIC_MARKER)
+    if (idx === -1) return null
+    const rawPath = url.slice(idx + STORAGE_PUBLIC_MARKER.length).split('?')[0]
+    try {
+        return decodeURIComponent(rawPath)
+    } catch {
+        return rawPath
+    }
+}
+
+async function collectEventImageUrls(adminSupabase: ReturnType<typeof createAdminClient>, eventId: string): Promise<string[]> {
+    const urls = new Set<string>()
+
+    const [eventRes, auctionsRes] = await Promise.all([
+        adminSupabase.from('auction_events').select('image_url').eq('id', eventId).maybeSingle(),
+        adminSupabase.from('auctions').select('id, image_url').eq('event_id', eventId),
+    ])
+
+    if (eventRes.data?.image_url) urls.add(eventRes.data.image_url)
+
+    const auctionIds: string[] = []
+    for (const a of auctionsRes.data || []) {
+        auctionIds.push(a.id)
+        if (a.image_url) urls.add(a.image_url)
+    }
+
+    if (auctionIds.length > 0) {
+        const CHUNK = 100
+        for (let i = 0; i < auctionIds.length; i += CHUNK) {
+            const { data: imgs } = await adminSupabase
+                .from('auction_images')
+                .select('url')
+                .in('auction_id', auctionIds.slice(i, i + CHUNK))
+            for (const img of imgs || []) {
+                if (img.url) urls.add(img.url)
+            }
+        }
+    }
+
+    return Array.from(urls)
+}
+
+async function listEventFolderPaths(adminSupabase: ReturnType<typeof createAdminClient>, eventId: string): Promise<string[]> {
+    const paths: string[] = []
+    const { data: topEntries } = await adminSupabase.storage
+        .from(AUCTION_IMAGES_BUCKET)
+        .list(eventId, { limit: 1000 })
+
+    if (!topEntries || topEntries.length === 0) return paths
+
+    for (const entry of topEntries) {
+        if (!entry.name) continue
+        // In Supabase Storage list(), folders have id === null
+        if (entry.id === null) {
+            const subPath = `${eventId}/${entry.name}`
+            const { data: subFiles } = await adminSupabase.storage
+                .from(AUCTION_IMAGES_BUCKET)
+                .list(subPath, { limit: 1000 })
+            for (const f of subFiles || []) {
+                if (f.name && f.id !== null) {
+                    paths.push(`${subPath}/${f.name}`)
+                }
+            }
+        } else {
+            paths.push(`${eventId}/${entry.name}`)
+        }
+    }
+
+    return paths
+}
+
+async function cleanupUnreferencedEventStorage(
+    adminSupabase: ReturnType<typeof createAdminClient>,
+    eventId: string,
+    candidateUrls: string[]
+): Promise<number> {
+    try {
+        // 1. Build full set of candidate storage paths (from DB URLs + eventId/ folder)
+        const pathSet = new Set<string>()
+        for (const url of candidateUrls) {
+            const path = extractStoragePath(url)
+            if (path) pathSet.add(path)
+        }
+
+        const folderPaths = await listEventFolderPaths(adminSupabase, eventId)
+        for (const p of folderPaths) {
+            pathSet.add(p)
+        }
+
+        if (pathSet.size === 0) return 0
+
+        // 2. Safety check: exclude any path whose URL is still referenced by another event/lot (e.g., duplicated event)
+        const referencedPaths = new Set<string>()
+        const allPaths = Array.from(pathSet)
+        const urlByPath = new Map<string, string>()
+        for (const p of allPaths) {
+            const { data } = adminSupabase.storage.from(AUCTION_IMAGES_BUCKET).getPublicUrl(p)
+            urlByPath.set(p, data.publicUrl)
+        }
+
+        const urlsToCheck = Array.from(new Set([...candidateUrls, ...urlByPath.values()]))
+        const CHECK_CHUNK = 50
+        for (let i = 0; i < urlsToCheck.length; i += CHECK_CHUNK) {
+            const chunk = urlsToCheck.slice(i, i + CHECK_CHUNK)
+            const [refEvents, refAuctions, refImages] = await Promise.all([
+                adminSupabase.from('auction_events').select('image_url').in('image_url', chunk),
+                adminSupabase.from('auctions').select('image_url').in('image_url', chunk),
+                adminSupabase.from('auction_images').select('url').in('url', chunk),
+            ])
+
+            for (const r of refEvents.data || []) {
+                const p = extractStoragePath(r.image_url)
+                if (p) referencedPaths.add(p)
+            }
+            for (const r of refAuctions.data || []) {
+                const p = extractStoragePath(r.image_url)
+                if (p) referencedPaths.add(p)
+            }
+            for (const r of refImages.data || []) {
+                const p = extractStoragePath(r.url)
+                if (p) referencedPaths.add(p)
+            }
+        }
+
+        const pathsToDelete = allPaths.filter((p) => !referencedPaths.has(p))
+        if (pathsToDelete.length === 0) return 0
+
+        // 3. Delete in batches of 100
+        let deletedCount = 0
+        const REMOVE_CHUNK = 100
+        for (let i = 0; i < pathsToDelete.length; i += REMOVE_CHUNK) {
+            const chunk = pathsToDelete.slice(i, i + REMOVE_CHUNK)
+            const { data, error } = await adminSupabase.storage
+                .from(AUCTION_IMAGES_BUCKET)
+                .remove(chunk)
+            if (error) {
+                console.error('STORAGE CLEANUP ERROR:', error.message)
+            } else {
+                deletedCount += data?.length ?? chunk.length
+            }
+        }
+
+        return deletedCount
+    } catch (err: any) {
+        console.error('EVENT STORAGE CLEANUP EXCEPTION:', err?.message || err)
+        return 0
+    }
+}
+
 export async function deleteEventAction(eventId: string, force: boolean = false) {
     try {
         const authCheck = await requireAdmin()
         if (authCheck.error) return { error: authCheck.error }
 
         const adminSupabase = createAdminClient()
+
+        // Capture all image URLs linked to this event BEFORE DB deletion cascades them
+        const candidateImageUrls = await collectEventImageUrls(adminSupabase, eventId)
 
         // 1. Prefer atomic PostgreSQL RPC when deployed
         const { data: rpcData, error: rpcError } = await adminSupabase.rpc('delete_auction_event', {
@@ -319,13 +476,19 @@ export async function deleteEventAction(eventId: string, force: boolean = false)
                 return { error: result.error || 'Failed to delete event.' }
             }
 
+            const deletedImages = await cleanupUnreferencedEventStorage(
+                adminSupabase,
+                eventId,
+                candidateImageUrls
+            )
+
             revalidatePath('/admin/events')
             revalidatePath('/admin/sales')
             revalidatePath('/admin/auctions')
             revalidatePath('/admin/logistics')
             revalidatePath('/admin')
 
-            return { success: true, deletedSales: result.deletedSales || 0 }
+            return { success: true, deletedSales: result.deletedSales || 0, deletedImages }
         }
 
         if (rpcError && !isMissingRpc) {
@@ -390,13 +553,19 @@ export async function deleteEventAction(eventId: string, force: boolean = false)
 
         if (deleteEventErr) throw deleteEventErr
 
+        const deletedImages = await cleanupUnreferencedEventStorage(
+            adminSupabase,
+            eventId,
+            candidateImageUrls
+        )
+
         revalidatePath('/admin/events')
         revalidatePath('/admin/sales')
         revalidatePath('/admin/auctions')
         revalidatePath('/admin/logistics')
         revalidatePath('/admin')
 
-        return { success: true, deletedSales: force ? saleIds.length : 0 }
+        return { success: true, deletedSales: force ? saleIds.length : 0, deletedImages }
     } catch (err: any) {
         console.error('EVENT DELETION ERROR:', err)
         return { error: err.message || 'Failed to delete event.' }
