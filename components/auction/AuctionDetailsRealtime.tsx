@@ -74,7 +74,15 @@ export default function AuctionDetailsRealtime({ initialLot, initialBids, initia
     setMounted(true);
     let isTimerMounted = true;
 
+    const eventStatus = lot.auction_events?.status;
+    const isComingSoonEvent = eventStatus === 'coming_soon';
+    const isScheduledEvent = eventStatus === 'scheduled';
+
     const checkExpiry = () => {
+        if (isComingSoonEvent || lot.status === 'draft') {
+            setIsAuctionEnded(false);
+            return;
+        }
         if (new Date(lot.ends_at) <= new Date()) {
             setIsAuctionEnded(true);
         } else {
@@ -83,6 +91,10 @@ export default function AuctionDetailsRealtime({ initialLot, initialBids, initia
     };
 
     const checkStart = () => {
+        if (isComingSoonEvent || isScheduledEvent || lot.status === 'draft') {
+            setIsStarted(false);
+            return;
+        }
         if (lot.auction_events?.start_at && new Date(lot.auction_events.start_at) <= new Date()) {
             setIsStarted(true);
         } else if (!lot.auction_events?.start_at) {
@@ -163,9 +175,11 @@ export default function AuctionDetailsRealtime({ initialLot, initialBids, initia
     ...secondaryImages
   ].filter((url, index, self) => url && self.indexOf(url) === index);
 
-  const [isStarted, setIsStarted] = useState(!lot.auction_events?.start_at);
-  const isLive = lot.status === 'live' && isStarted && !isAuctionEnded;
-  const isUpcoming = !isStarted && !isAuctionEnded;
+  const eventStatus = lot.auction_events?.status;
+  const isComingSoon = eventStatus === 'coming_soon';
+  const [isStarted, setIsStarted] = useState(!isComingSoon && eventStatus !== 'scheduled' && !lot.auction_events?.start_at);
+  const isLive = !isComingSoon && lot.status === 'live' && isStarted && !isAuctionEnded;
+  const isUpcoming = !isComingSoon && !isStarted && !isAuctionEnded;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
@@ -176,7 +190,11 @@ export default function AuctionDetailsRealtime({ initialLot, initialBids, initia
           <div className="mb-5">
               <div className="flex items-center justify-between gap-4 mb-4">
                   <div className="flex items-center gap-3">
-                      {isLive ? (
+                      {isComingSoon ? (
+                        <div className="bg-amber-50 text-amber-700 border border-amber-200 px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest">
+                            Coming Soon
+                        </div>
+                      ) : isLive ? (
                         <div className="flex items-center gap-2 bg-rose-500 text-white px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest shadow-lg shadow-rose-500/20">
                             <span className="relative flex h-2 w-2">
                                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
@@ -275,6 +293,7 @@ export default function AuctionDetailsRealtime({ initialLot, initialBids, initia
             minIncrement={Number(lot.min_increment)}
             winnerId={lot.winner_id}
             initialIsEnded={isAuctionEnded}
+            eventStatus={eventStatus}
           />
           
           <div className="mt-6 flex items-center justify-center gap-3 px-6 py-4 bg-zinc-50 border border-zinc-100 rounded-2xl">

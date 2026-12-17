@@ -438,10 +438,12 @@ export const EventShow = () => {
                         ? "bg-zinc-900 text-white border-zinc-900"
                         : event.status === 'draft'
                           ? "bg-amber-50 text-amber-700 border-amber-200"
-                          : "bg-blue-50 text-blue-700 border-blue-200"
+                          : event.status === 'coming_soon'
+                            ? "bg-violet-50 text-violet-700 border-violet-200"
+                            : "bg-blue-50 text-blue-700 border-blue-200"
                   )}
                 >
-                  {event.status}
+                  {event.status.replace('_', ' ')}
                 </span>
               )}
             </div>

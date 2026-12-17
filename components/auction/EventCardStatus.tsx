@@ -18,8 +18,18 @@ export default function EventCardStatus({ startAt, endsAt, status }: EventCardSt
     return () => clearInterval(timer);
   }, []);
 
-  const isEnded = now && (status === 'closed' || (status !== 'live' && new Date(endsAt) <= now));
+  const isComingSoon = status === 'coming_soon';
+  const isEnded = !isComingSoon && status !== 'draft' && now && (status === 'closed' || (status !== 'live' && new Date(endsAt) <= now));
   const isUpcoming = now && (status === 'scheduled' || (status === 'live' && new Date(startAt) > now));
+
+  if (isComingSoon) {
+    return (
+        <div className="flex items-center gap-2">
+            <div className="h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
+            <span className="text-[10px] font-bold text-amber-700 uppercase tracking-widest italic">Preview Catalog</span>
+        </div>
+    );
+  }
 
   if (isEnded) {
     return (

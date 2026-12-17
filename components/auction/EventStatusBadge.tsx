@@ -38,9 +38,10 @@ export default function EventStatusBadge({ initialStatus, startAt, endsAt, event
     };
   }, [eventId, supabase]);
 
-  const isEnded = now && (status === 'closed' || (status !== 'live' && new Date(endsAt) <= now));
-  const isUpcoming = now && (status === 'scheduled' || (status === 'live' && new Date(startAt) > now));
-  const displayStatus = isEnded ? 'closed' : (isUpcoming ? 'upcoming' : 'live');
+  const isComingSoon = status === 'coming_soon';
+  const isEnded = !isComingSoon && status !== 'draft' && now && (status === 'closed' || (status !== 'live' && new Date(endsAt) <= now));
+  const isUpcoming = !isComingSoon && now && (status === 'scheduled' || (status === 'live' && new Date(startAt) > now));
+  const displayStatus = isComingSoon ? 'coming_soon' : (isEnded ? 'closed' : (isUpcoming ? 'upcoming' : 'live'));
   const isLive = displayStatus === 'live';
 
   return (
@@ -48,9 +49,10 @@ export default function EventStatusBadge({ initialStatus, startAt, endsAt, event
         "px-3 py-1 rounded-full font-bold uppercase text-[9px] tracking-widest border italic transition-all",
         isLive ? "bg-rose-50 text-rose-600 border-rose-100 animate-pulse" : 
         isEnded ? "bg-zinc-900 text-white border-zinc-900 shadow-sm" :
+        isComingSoon ? "bg-amber-50 text-amber-700 border-amber-200" :
         "bg-blue-500 text-white border-blue-500 shadow-lg shadow-blue-500/20"
     )}>
-        {displayStatus} Event
+        {isComingSoon ? 'Coming Soon' : `${displayStatus} Event`}
     </span>
   );
 }

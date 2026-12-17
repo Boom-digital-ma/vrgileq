@@ -211,7 +211,7 @@ export default async function HomePage({
       .eq('status', 'live')
       .lte('start_at', now)
       .gt('ends_at', now),
-    fetchClient.from('auction_events').select('*', { count: 'exact', head: true }).or(`status.eq.scheduled,and(status.eq.live,start_at.gt.${now})`),
+    fetchClient.from('auction_events').select('*', { count: 'exact', head: true }).or(`status.eq.scheduled,status.eq.coming_soon,and(status.eq.live,start_at.gt.${now})`),
     isAdmin
       ? fetchClient.from('auction_events').select('*', { count: 'exact', head: true }).eq('status', 'draft')
       : Promise.resolve({ count: 0 }),
@@ -242,8 +242,8 @@ export default async function HomePage({
   }
 
   if (filter === 'live') {
-    // Show both live AND upcoming events together
-    eventQuery = eventQuery.or(`and(status.eq.live,start_at.lte.${now},ends_at.gt.${now}),status.eq.scheduled,and(status.eq.live,start_at.gt.${now})`)
+    // Show live, upcoming, and coming_soon events together
+    eventQuery = eventQuery.or(`and(status.eq.live,start_at.lte.${now},ends_at.gt.${now}),status.eq.scheduled,status.eq.coming_soon,and(status.eq.live,start_at.gt.${now})`)
   } else if (filter === 'past') {
     eventQuery = eventQuery.eq('status', 'closed')
   } else if (filter === 'draft' && isAdmin) {
@@ -321,11 +321,12 @@ export default async function HomePage({
         <div className="grid grid-cols-1 gap-6 mb-10 md:grid-cols-2 md:gap-8 lg:grid-cols-3">
           {events?.map((event) => {
             const now = new Date();
-            const isEnded = event.status === 'closed' || (event.status !== 'live' && event.status !== 'draft' && new Date(event.ends_at) <= now);
+            const isComingSoon = event.status === 'coming_soon';
+            const isEnded = !isComingSoon && (event.status === 'closed' || (event.status !== 'live' && event.status !== 'draft' && new Date(event.ends_at) <= now));
             const isUpcoming = event.status === 'scheduled' || (event.status === 'live' && new Date(event.start_at) > now);
             const isInventoryPending = (event.auctions?.[0]?.count ?? 0) === 0;
             
-            let displayStatus = isEnded ? 'closed' : (isUpcoming ? 'upcoming' : 'live');
+            let displayStatus = isEnded ? 'closed' : (isComingSoon ? 'coming_soon' : (isUpcoming ? 'upcoming' : 'live'));
             if (event.status === 'draft') displayStatus = 'draft';
 
             const cardClassName = cn(
@@ -347,7 +348,7 @@ export default async function HomePage({
                     </div>
                   )}
                   <div className="absolute top-6 left-6 z-10 flex flex-col items-start gap-2">
-                    {isInventoryPending ? (
+                    {isInventoryPending || isComingSoon ? (
                       <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[9px] font-bold uppercase tracking-widest text-amber-700 italic">
                         Coming Soon
                       </span>
@@ -359,14 +360,14 @@ export default async function HomePage({
                           endsAt={event.ends_at}
                       />
                     )}
-                    {isUpcoming && !isInventoryPending && (
-                        <EventReminderButton eventId={event.id} startAt={event.start_at} isUpcoming={isUpcoming} />
+                    {(isUpcoming || isComingSoon) && !isInventoryPending && (
+                        <EventReminderButton eventId={event.id} startAt={event.start_at} isUpcoming={true} />
                     )}
                   </div>
                 </div>
 
                 <div className="flex flex-1 flex-col p-7 md:p-8">
-                    {!isInventoryPending && (
+                    {!isInventoryPending && !isComingSoon && (
                     <div className="mb-4 flex items-center gap-2 text-zinc-400">
                         <Calendar size={14} className="text-primary" />
                         <span className="text-[10px] font-black uppercase tracking-widest italic">

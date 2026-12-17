@@ -34,29 +34,35 @@ import { duplicateEvent, getEventDeletionImpact, deleteEventAction } from "@/app
 type EventViewMode = 'grid' | 'list'
 
 function getDisplayStatus(event: any) {
+  if (event.status === 'draft') return 'draft'
+  if (event.status === 'coming_soon') return 'coming_soon'
   const now = new Date()
   const isEnded =
     event.status === 'closed' ||
-    (event.status !== 'live' && event.status !== 'draft' && new Date(event.ends_at) <= now)
+    (event.status !== 'live' && new Date(event.ends_at) <= now)
   const isUpcoming =
     event.status === 'scheduled' ||
     (event.status === 'live' && event.start_at && new Date(event.start_at) > now)
 
-  if (event.status === 'draft') return 'draft'
   if (isEnded) return 'closed'
   if (isUpcoming) return 'upcoming'
   return 'live'
+}
+
+function formatStatusLabel(displayStatus: string) {
+  return displayStatus === 'coming_soon' ? 'coming soon' : displayStatus
 }
 
 function getStatusBadgeClasses(displayStatus: string) {
   if (displayStatus === 'live') return "bg-emerald-50 text-emerald-700 border-emerald-200"
   if (displayStatus === 'closed') return "bg-zinc-900 text-white border-zinc-900"
   if (displayStatus === 'draft') return "bg-amber-50 text-amber-700 border-amber-200"
+  if (displayStatus === 'coming_soon') return "bg-violet-50 text-violet-700 border-violet-200"
   return "bg-blue-50 text-blue-700 border-blue-200"
 }
 
 export const EventList = () => {
-  const [activeTab, setActiveTab] = useState<'all' | 'live' | 'upcoming' | 'closed'>('all')
+  const [activeTab, setActiveTab] = useState<'all' | 'live' | 'coming_soon' | 'upcoming' | 'closed'>('all')
   const [viewMode, setViewMode] = useState<EventViewMode>('grid')
   const [isDuplicating, setIsDuplicating] = useState<string | null>(null)
 
@@ -103,7 +109,7 @@ export const EventList = () => {
   const activePage = currentPage || current || 1;
   const goToPage = setCurrentPage || setCurrent;
 
-  const handleTabChange = (tab: 'all' | 'live' | 'upcoming' | 'closed') => {
+  const handleTabChange = (tab: 'all' | 'live' | 'coming_soon' | 'upcoming' | 'closed') => {
     setActiveTab(tab)
     
     if (tab === 'all') {
@@ -111,6 +117,10 @@ export const EventList = () => {
     } else if (tab === 'live') {
         setFilters([
             { field: "status", operator: "eq", value: "live" }
+        ], "replace")
+    } else if (tab === 'coming_soon') {
+        setFilters([
+            { field: "status", operator: "eq", value: "coming_soon" }
         ], "replace")
     } else if (tab === 'upcoming') {
         setFilters([
@@ -330,6 +340,7 @@ export const EventList = () => {
           {[
               { id: 'all', label: 'All' },
               { id: 'live', label: 'Live' },
+              { id: 'coming_soon', label: 'Coming Soon' },
               { id: 'upcoming', label: 'Upcoming' },
               { id: 'closed', label: 'Closed' }
           ].map((tab) => (
@@ -405,7 +416,7 @@ export const EventList = () => {
                     "absolute top-2 left-2 px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider border backdrop-blur-sm",
                     getStatusBadgeClasses(displayStatus)
                   )}>
-                    {displayStatus}
+                    {formatStatusLabel(displayStatus)}
                   </span>
                   <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md text-[10px] font-bold bg-zinc-900/75 text-white backdrop-blur-sm flex items-center gap-1">
                     <Package size={11} /> {lotCount}
@@ -530,7 +541,7 @@ export const EventList = () => {
                           "px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider border",
                           getStatusBadgeClasses(displayStatus)
                         )}>
-                          {displayStatus}
+                          {formatStatusLabel(displayStatus)}
                         </span>
                       </td>
 
@@ -629,7 +640,18 @@ export const EventList = () => {
                 <div><label className={labelClasses}>Event Title</label><input name="title" required className={inputClasses} /></div>
                 <div><label className={labelClasses}>Description</label><textarea name="description" rows={2} className={cn(inputClasses, "h-auto py-3 resize-none")} /></div>
                 
-                <div><label className={labelClasses}>Location</label><input name="location" placeholder="e.g. Alexandria, VA" className={inputClasses} /></div>
+                <div className="grid grid-cols-2 gap-4">
+                    <div><label className={labelClasses}>Location</label><input name="location" placeholder="e.g. Alexandria, VA" className={inputClasses} /></div>
+                    <div>
+                        <label className={labelClasses}>Initial Status</label>
+                        <select name="status" defaultValue="draft" className={inputClasses}>
+                            <option value="draft">Draft (Hidden)</option>
+                            <option value="coming_soon">Coming Soon (Manual Open)</option>
+                            <option value="scheduled">Scheduled (Auto Open)</option>
+                            <option value="live">Live</option>
+                        </select>
+                    </div>
+                </div>
 
                 <div className="grid grid-cols-2 gap-4">
                     <div><label className={labelClasses}>Start Date (Virginia Time)</label><input name="start_at" type="datetime-local" className={inputClasses} /></div>
@@ -690,8 +712,9 @@ export const EventList = () => {
                                 <div>
                                     <label className={labelClasses}>Status</label>
                                     <select name="status" defaultValue={editData?.status} key={editData?.status} className={inputClasses}>
-                                        <option value="draft">Draft</option>
-                                        <option value="scheduled">Scheduled</option>
+                                        <option value="draft">Draft (Hidden)</option>
+                                        <option value="coming_soon">Coming Soon (Manual Open)</option>
+                                        <option value="scheduled">Scheduled (Auto Open)</option>
                                         <option value="live">Live</option>
                                         <option value="closed">Closed</option>
                                     </select>

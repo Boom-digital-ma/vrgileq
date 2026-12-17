@@ -39,7 +39,7 @@ export async function placeBid({
 
     const now = new Date()
     const eventData = Array.isArray(auction.auction_events) ? auction.auction_events[0] : auction.auction_events
-    if (auction.status !== 'live' || eventData?.status === 'draft' || eventData?.status === 'closed') {
+    if (auction.status !== 'live' || (eventData && eventData.status !== 'live')) {
       throw new Error('This auction is not currently open for bidding.')
     }
     const startAt = eventData?.start_at ? new Date(eventData.start_at) : null

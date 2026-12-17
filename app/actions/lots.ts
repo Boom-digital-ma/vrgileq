@@ -335,11 +335,11 @@ export async function fetchLots({
         
         // Admin sees everything by default. Normal users should not see drafts.
         if (status && !isAdmin) {
-            // Filter out invalid statuses by catching them or just use what's provided
-            // Actually, if status is provided, just use it (assuming valid).
-            // But if it's an array and contains 'scheduled', it will crash.
-            // Let's filter out 'scheduled' since it's not in the DB enum.
-            let safeStatus = Array.isArray(status) ? status.filter(s => s !== 'scheduled') : (status === 'scheduled' ? null : status);
+            // Filter out event-only statuses ('scheduled', 'coming_soon') not in auctions.status enum
+            const invalidLotStatuses = new Set(['scheduled', 'coming_soon'])
+            let safeStatus = Array.isArray(status)
+                ? status.filter(s => !invalidLotStatuses.has(s))
+                : (invalidLotStatuses.has(status) ? null : status);
             if (safeStatus) {
                 if (Array.isArray(safeStatus) && safeStatus.length > 0) query = query.in('status', safeStatus)
                 else if (!Array.isArray(safeStatus)) query = query.eq('status', safeStatus)
@@ -410,6 +410,7 @@ export async function fetchLots({
                 manufacturer: lot.manufacturer,
                 model: lot.model,
                 status: lot.status,
+                eventStatus: lot.auction_events?.status,
                 winner_id: lot.winner_id
             }
         }) || []

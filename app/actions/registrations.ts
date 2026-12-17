@@ -24,8 +24,17 @@ export async function registerForEvent(eventId: string, paymentMethodId?: string
   const event = eventRes.data
   const profile = profileRes.data
 
-  if (event.status === 'draft' || event.status === 'closed') {
-    return { error: 'This event is not open for registration.' }
+  if (event.status !== 'live' || (event.start_at && new Date(event.start_at) > new Date())) {
+    return { error: 'This event is not open for registration yet.' }
+  }
+
+  const { count: lotCount } = await supabase
+    .from('auctions')
+    .select('id', { count: 'exact', head: true })
+    .eq('event_id', eventId)
+
+  if (!lotCount || lotCount === 0) {
+    return { error: 'Inventory for this event is coming soon. Registration is not open yet.' }
   }
 
   // 2. Vérifier si déjà inscrit

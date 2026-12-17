@@ -117,7 +117,11 @@ export default async function AuctionDetailPage({ params }: { params: { id: stri
       <AuctionDetailsRealtime
         initialLot={lot}
         initialBids={bids || []}
-        initialIsEnded={lot.status === 'sold' || lot.status === 'ended' || new Date(lot.ends_at) <= new Date()}
+        initialIsEnded={
+          parentEvent?.status !== 'coming_soon' &&
+          !isDraftLot &&
+          (lot.status === 'sold' || lot.status === 'ended' || new Date(lot.ends_at) <= new Date())
+        }
       />
     </div>
   )

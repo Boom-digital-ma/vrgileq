@@ -24,9 +24,12 @@ interface BiddingWidgetProps {
   minIncrement: number;
   winnerId?: string;
   initialIsEnded: boolean;
+  eventStatus?: string;
 }
 
-export default function BiddingWidget({ auctionId, eventId, initialPrice, endsAt, startAt, bids, minIncrement, winnerId, initialIsEnded }: BiddingWidgetProps) {
+export default function BiddingWidget({ auctionId, eventId, initialPrice, endsAt, startAt, bids, minIncrement, winnerId, initialIsEnded, eventStatus }: BiddingWidgetProps) {
+  const isComingSoon = eventStatus === 'coming_soon';
+  const isScheduledEvent = eventStatus === 'scheduled';
   const [timeLeft, setTimeLeft] = useState("");
   const [isUrgent, setIsUrgent] = useState(false);
   const [realtimePrice, setRealtimePrice] = useState(initialPrice);
@@ -40,8 +43,8 @@ export default function BiddingWidget({ auctionId, eventId, initialPrice, endsAt
   const [isWatched, setIsWatched] = useState(false);
   const [loadingWatch, setLoadingWatch] = useState(false);
   const [settings, setSettings] = useState<any>(null);
-  const [isStarted, setIsStarted] = useState(!startAt);
-  const [isEnded, setIsEnded] = useState(initialIsEnded);
+  const [isStarted, setIsStarted] = useState(!isComingSoon && !isScheduledEvent && !startAt);
+  const [isEnded, setIsEnded] = useState(!isComingSoon && initialIsEnded);
   const [mounted, setMounted] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [depositAmount, setDepositAmount] = useState(0);
@@ -121,11 +124,21 @@ export default function BiddingWidget({ auctionId, eventId, initialPrice, endsAt
     getInitialData();
 
     const timer = setInterval(() => {
+      if (isComingSoon) {
+        if (isMounted) {
+          setIsStarted(false);
+          setIsEnded(false);
+          setIsUrgent(false);
+          setTimeLeft("Date TBA");
+        }
+        return;
+      }
+
       const now = new Date().getTime();
       const startTime = startAt ? new Date(startAt).getTime() : 0;
       const endTime = realtimeEndsAt.getTime();
       
-      const started = !startAt || startTime <= now;
+      const started = !isScheduledEvent && (!startAt || startTime <= now);
       const ended = endTime <= now;
 
       if (isMounted) {
@@ -395,15 +408,15 @@ export default function BiddingWidget({ auctionId, eventId, initialPrice, endsAt
       {!isEnded && (
         <div className="mb-10 flex items-center justify-between">
           <div>
-            <div className={cn("text-[9px] font-bold uppercase tracking-[0.3em]", isUrgent ? "text-rose-500" : "text-zinc-400")}>
-              {isUrgent ? "Auction Closing Soon" : (!isStarted ? "Starts In" : "Time Remaining")}
+            <div className={cn("text-[9px] font-bold uppercase tracking-[0.3em]", isComingSoon ? "text-amber-600" : (isUrgent ? "text-rose-500" : "text-zinc-400"))}>
+              {isComingSoon ? "Catalog Preview" : (isUrgent ? "Auction Closing Soon" : (!isStarted ? "Starts In" : "Time Remaining"))}
             </div>
-            <div className={cn("text-4xl font-bold tabular-nums font-display tracking-tight italic", isUrgent ? "text-rose-600 animate-in fade-in" : "text-secondary")}>
-              {mounted ? timeLeft : <span className="opacity-0">--:--:--</span>}
+            <div className={cn("text-4xl font-bold tabular-nums font-display tracking-tight italic", isComingSoon ? "text-amber-600" : (isUrgent ? "text-rose-600 animate-in fade-in" : "text-secondary"))}>
+              {isComingSoon ? "Coming Soon" : (mounted ? timeLeft : <span className="opacity-0">--:--:--</span>)}
             </div>
           </div>
-          <div className={cn("p-3 rounded-2xl transition-all duration-500", isUrgent ? "bg-rose-500 text-white shadow-lg shadow-rose-500/20 scale-110" : "bg-white text-zinc-300 border border-zinc-100")}>
-              <Timer className={cn("h-6 w-6", isUrgent && "animate-pulse")} />
+          <div className={cn("p-3 rounded-2xl transition-all duration-500", isComingSoon ? "bg-amber-50 text-amber-600 border border-amber-200" : (isUrgent ? "bg-rose-500 text-white shadow-lg shadow-rose-500/20 scale-110" : "bg-white text-zinc-300 border border-zinc-100"))}>
+              {isComingSoon ? <Clock className="h-6 w-6" /> : <Timer className={cn("h-6 w-6", isUrgent && "animate-pulse")} />}
           </div>
         </div>
       )}
@@ -486,7 +499,7 @@ export default function BiddingWidget({ auctionId, eventId, initialPrice, endsAt
             isAdmin ? "bg-zinc-100 text-zinc-400 cursor-not-allowed shadow-none" : "bg-secondary text-white hover:bg-primary shadow-secondary/10"
           )}>
           {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : (isAdmin ? <Shield className="h-6 w-6" /> : (isEnded ? <Lock className="h-6 w-6" /> : (isStarted ? <Gavel className="h-6 w-6" /> : <Clock className="h-6 w-6" />)))}
-          {isAdmin ? "ADMIN MODE: CANNOT BID" : (isEnded ? "Bidding Closed" : (!isStarted ? "Bidding Not Started" : (loadingProfile ? "Loading..." : (userProfile ? `Place Bid $${mounted ? bidAmount.toLocaleString() : bidAmount.toString()}` : "Sign In to Bid"))))}
+          {isAdmin ? "ADMIN MODE: CANNOT BID" : (isEnded ? "Bidding Closed" : (isComingSoon ? "Coming Soon — Bidding Locked" : (!isStarted ? "Bidding Not Started" : (loadingProfile ? "Loading..." : (userProfile ? `Place Bid $${mounted ? bidAmount.toLocaleString() : bidAmount.toString()}` : "Sign In to Bid")))))}
         </button>
         </form>
       )}

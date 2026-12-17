@@ -14,9 +14,10 @@ interface ProtocolCardsProps {
     deposit_amount: number;
     status: string;
   };
+  hasLots?: boolean;
 }
 
-export default function ProtocolCards({ event }: ProtocolCardsProps) {
+export default function ProtocolCards({ event, hasLots = true }: ProtocolCardsProps) {
   const [now, setNow] = useState<Date | null>(null);
   const [status, setStatus] = useState(event.status);
   const supabase = createClient();
@@ -43,8 +44,10 @@ export default function ProtocolCards({ event }: ProtocolCardsProps) {
     };
   }, [event.id, supabase]);
 
-  const isEnded = !!(now && (status === 'closed' || (status !== 'live' && new Date(event.ends_at) <= now)));
-  const isUpcoming = !!(now && (status === 'scheduled' || (status === 'live' && new Date(event.start_at) > now)));
+  const isComingSoon = status === 'coming_soon';
+  const isEnded = !isComingSoon && status !== 'draft' && !!(now && (status === 'closed' || (status !== 'live' && new Date(event.ends_at) <= now)));
+  const isUpcoming = isComingSoon || !!(now && (status === 'scheduled' || (status === 'live' && new Date(event.start_at) > now)));
+  const registrationLocked = isUpcoming || !hasLots;
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-12 gap-6 mb-10">
@@ -55,12 +58,14 @@ export default function ProtocolCards({ event }: ProtocolCardsProps) {
             </div>
             <div className="min-w-0 flex-1">
                 <p className="text-[9px] font-black uppercase text-zinc-300 tracking-[0.15em] mb-0.5 truncate">
-                    {isUpcoming ? 'Starts On' : 'Ending On'}
+                    {isComingSoon || !hasLots ? 'Schedule' : (isUpcoming ? 'Starts On' : 'Ending On')}
                 </p>
                 <p className="text-xs font-bold text-secondary uppercase leading-none">
-                    {isUpcoming 
-                        ? `${formatEventDate(event.start_at)}`
-                        : `${formatEventDate(event.ends_at)}`
+                    {isComingSoon || !hasLots
+                        ? 'Coming Soon'
+                        : (isUpcoming 
+                            ? `${formatEventDate(event.start_at)}`
+                            : `${formatEventDate(event.ends_at)}`)
                     }
                 </p>
             </div>
@@ -81,28 +86,28 @@ export default function ProtocolCards({ event }: ProtocolCardsProps) {
         {!isEnded ? (
             <div className={cn(
                 "md:col-span-6 rounded-[24px] p-5 flex flex-col justify-center relative overflow-hidden transition-all duration-500",
-                isUpcoming ? "bg-zinc-100 border border-zinc-200" : "bg-rose-600 text-white shadow-xl shadow-rose-600/20"
+                registrationLocked ? "bg-zinc-100 border border-zinc-200" : "bg-rose-600 text-white shadow-xl shadow-rose-600/20"
             )}>
                 <div className="relative z-10 flex items-center justify-between gap-8">
                     <div className="flex items-center gap-4">
                         <div className={cn(
                             "p-3 rounded-xl",
-                            isUpcoming ? "bg-zinc-200 text-zinc-400" : "bg-white/10 text-white"
+                            registrationLocked ? "bg-zinc-200 text-zinc-400" : "bg-white/10 text-white"
                         )}>
                             <Lock size={20} />
                         </div>
                         <div>
                             <h3 className="text-lg font-bold uppercase tracking-widest font-display">Bidding Passport</h3>
-                            <p className={cn("text-[9px] font-medium uppercase opacity-60 leading-none mt-1", isUpcoming ? "text-zinc-400" : "text-white")}>
-                                {isUpcoming ? "Bidding locked until live" : "Secure your bidding capacity"}
+                            <p className={cn("text-[9px] font-medium uppercase opacity-60 leading-none mt-1", registrationLocked ? "text-zinc-400" : "text-white")}>
+                                {registrationLocked ? "Bidding locked until launch" : "Secure your bidding capacity"}
                             </p>
                         </div>
                     </div>
                     <div className="flex-1 max-w-[280px]">
-                        <RegistrationButton eventId={event.id} depositAmount={Number(event.deposit_amount)} isUpcoming={isUpcoming} />
+                        <RegistrationButton eventId={event.id} depositAmount={Number(event.deposit_amount)} isUpcoming={registrationLocked} />
                     </div>
                 </div>
-                {!isUpcoming && <div className="absolute -bottom-10 -right-10 h-32 w-32 bg-primary/10 blur-3xl rounded-full" />}
+                {!registrationLocked && <div className="absolute -bottom-10 -right-10 h-32 w-32 bg-primary/10 blur-3xl rounded-full" />}
             </div>
         ) : (
             <div className="md:col-span-6 bg-zinc-900 rounded-[24px] p-5 text-white flex items-center gap-4 grayscale">

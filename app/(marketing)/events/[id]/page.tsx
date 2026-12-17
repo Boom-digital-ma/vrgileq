@@ -148,13 +148,16 @@ export default async function EventPage({
         userMaxBid: userBid?.max_amount,
         userCurrentBid: userBid?.amount,
         winner_id: lot.winner_id,
+        status: lot.status,
+        eventStatus: event.status,
         manufacturer: lot.manufacturer,
         model: lot.model
     };
   }) || []
 
-  const isUpcoming = new Date(event.start_at) > new Date();
-  const isEnded = new Date(event.ends_at) <= new Date();
+  const isComingSoon = event.status === 'coming_soon';
+  const isUpcoming = isComingSoon || event.status === 'scheduled' || (event.status === 'live' && new Date(event.start_at) > new Date());
+  const isEnded = !isComingSoon && event.status !== 'draft' && (event.status === 'closed' || (event.status !== 'live' && new Date(event.ends_at) <= new Date()));
 
   // JSON-LD Structured Data for Event
   const jsonLd = {
@@ -246,13 +249,16 @@ export default async function EventPage({
         </div>
 
         {/* RULES CARDS GRID (Reactive) */}
-        <ProtocolCards event={{
+        <ProtocolCards
+          event={{
             id: event.id,
             start_at: event.start_at,
             ends_at: event.ends_at,
             deposit_amount: Number(event.deposit_amount),
             status: event.status
-        }} />
+          }}
+          hasLots={(count || 0) > 0 || Boolean(category)}
+        />
 
         {/* FULL WIDTH CATALOG SECTION */}
         <div className="space-y-5">

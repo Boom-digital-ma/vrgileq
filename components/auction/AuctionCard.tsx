@@ -36,6 +36,7 @@ export interface Product {
   userCurrentBid?: number;
   winner_id?: string;
   status?: string;
+  eventStatus?: string;
 }
 
 export default function AuctionCard({ 
@@ -79,15 +80,18 @@ export default function AuctionCard({
     : realtimePrice;
   const minRequiredBid = Math.round((referencePrice + calculateNextIncrement(referencePrice)) * 100) / 100;
   
-  // Refined start logic: If not draft, check if current time is past startAt
+  const isComingSoon = product.eventStatus === 'coming_soon';
+  const isScheduledEvent = product.eventStatus === 'scheduled';
+
+  // Refined start logic: If not draft/coming_soon/scheduled, check if current time is past startAt
   const getIsStarted = () => {
-    if (product.status === 'draft') return false;
+    if (product.status === 'draft' || isComingSoon || isScheduledEvent) return false;
     if (!product.startAt) return true;
     return new Date(product.startAt).getTime() <= new Date().getTime();
   };
 
   const [isStarted, setIsStarted] = useState(getIsStarted());
-  const [isEnded, setIsEnded] = useState(product.status === 'sold' || product.status === 'ended');
+  const [isEnded, setIsEnded] = useState(!isComingSoon && (product.status === 'sold' || product.status === 'ended'));
   const isDraft = product.status === 'draft';
   const [isUrgent, setIsUrgent] = useState(false);
   const [touchStart, setTouchStart] = useState<number | null>(null);
@@ -159,12 +163,21 @@ export default function AuctionCard({
     let isTimerMounted = true;
 
     const calculateTimeLeft = () => {
+      if (isComingSoon) {
+        if (isTimerMounted) {
+          setIsStarted(false);
+          setIsEnded(false);
+          setIsUrgent(false);
+        }
+        return "Coming Soon • Preview";
+      }
+
       const now = new Date().getTime();
       const startTime = product.startAt ? new Date(product.startAt).getTime() : 0;
       const endTime = new Date(realtimeEndsAt).getTime();
       
-      // An auction is started if its status is not draft AND (there's no start date OR we've passed it)
-      const started = product.status !== 'draft' && (!product.startAt || startTime <= now);
+      // An auction is started if its status is not draft/scheduled AND (there's no start date OR we've passed it)
+      const started = product.status !== 'draft' && !isScheduledEvent && (!product.startAt || startTime <= now);
       
       // An auction is ended if its status is sold/ended OR we've passed the end time
       const ended = product.status === 'sold' || product.status === 'ended' || endTime <= now;
@@ -204,7 +217,7 @@ export default function AuctionCard({
         isTimerMounted = false;
         clearInterval(timer);
     };
-  }, [product.startAt, realtimeEndsAt]);
+  }, [product.startAt, realtimeEndsAt, isComingSoon, isScheduledEvent, product.status]);
 
   // 2. Realtime — DOM events from EventBroadcastProvider + postgres_changes for status
   useEffect(() => {
@@ -624,17 +637,27 @@ export default function AuctionCard({
           {!isEnded && (
           <div className="mb-4">
               <div className={cn(
-                  "inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 font-black uppercase tracking-wider transition-all duration-500",
-                  "bg-rose-50 border-rose-200 text-rose-600 shadow-sm w-full justify-center"
+                  "inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 font-black uppercase tracking-wider transition-all duration-500 shadow-sm w-full justify-center",
+                  isComingSoon
+                    ? "bg-amber-50 border-amber-200 text-amber-700"
+                    : "bg-rose-50 border-rose-200 text-rose-600"
               )}>
-                <Timer size={16} />
+                {isComingSoon ? <Clock size={16} /> : <Timer size={16} />}
                 <span className="text-xs tabular-nums">{mounted ? timeLeft : "---"}</span>
               </div>
           </div>
           )}
 
           {/* Conditional Bidding / Login UI */}
-          {!isEnded && (!user ? (
+          {!isEnded && (isComingSoon ? (
+            <button
+              disabled
+              className="w-full bg-amber-50 border-2 border-amber-200 text-amber-700 py-4 rounded-xl font-black uppercase tracking-widest flex items-center justify-center gap-2 cursor-default text-[10px]"
+            >
+                <Clock size={16} />
+                Coming Soon — Preview Only
+            </button>
+          ) : !user ? (
             <Link href="/auth/signin" className="w-full bg-primary/10 border-2 border-primary/20 text-primary py-4 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-primary hover:text-white transition-all flex items-center justify-center gap-2 group shadow-sm">
                 <LogIn size={18} className="group-hover:translate-x-1 transition-transform" />
                 Login to Bid
