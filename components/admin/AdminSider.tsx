@@ -70,26 +70,26 @@ export const AdminSider = ({ isOpen, onClose }: { isOpen?: boolean, onClose?: ()
 
   const menuGroups = [
     {
-      label: "Main",
+      label: "",
       roles: ["admin"],
       items: [
-        { label: "Overview", route: "/admin", icon: LayoutDashboard, roles: ["admin"] },
-        { label: "Auction Events", route: "/admin/events", icon: Calendar, roles: ["admin"] },
+        { label: "Dashboard", route: "/admin", icon: LayoutDashboard, roles: ["admin"] },
       ]
     },
     {
-      label: "Post-Auction & Logistics",
+      label: "Auctions",
       roles: ["admin", "logistics"],
       items: [
-        { label: "Sales & Invoices", route: "/admin/sales", icon: FileText, roles: ["admin"] },
-        { label: "Warehouse Logistics", route: "/admin/logistics", icon: Truck, roles: ["admin", "logistics"] },
+        { label: "Events", route: "/admin/events", icon: Calendar, roles: ["admin"] },
+        { label: "Live Bids", route: "/admin/bids", icon: Gavel, roles: ["admin"] },
+        { label: "Invoices", route: "/admin/sales", icon: FileText, roles: ["admin"] },
+        { label: "Pickups", route: "/admin/logistics", icon: Truck, roles: ["admin", "logistics"] },
       ]
     },
     {
-      label: "Platform Data",
+      label: "Audience",
       roles: ["admin"],
       items: [
-        { label: "Live Bids", route: "/admin/bids", icon: Gavel, roles: ["admin"] },
         { label: "Customers", route: "/admin/users", icon: UsersIcon, roles: ["admin"] },
       ]
     }
@@ -144,11 +144,13 @@ export const AdminSider = ({ isOpen, onClose }: { isOpen?: boolean, onClose?: ()
                 <span className="text-[8px] font-bold text-zinc-300 uppercase tracking-widest">Verifying Auth</span>
             </div>
         ) : (
-            filteredGroups.map((group) => (
-                <div key={group.label} className="space-y-1">
-                    <h3 className="px-3 text-[9px] font-black uppercase tracking-[0.2em] text-zinc-400">
-                    {group.label}
-                    </h3>
+            filteredGroups.map((group, groupIdx) => (
+                <div key={group.label || `group-${groupIdx}`} className="space-y-1">
+                    {group.label && (
+                      <h3 className="px-3 text-[9px] font-black uppercase tracking-[0.2em] text-zinc-400">
+                        {group.label}
+                      </h3>
+                    )}
                     <div className="space-y-0.5">
                     {group.items.map((item) => {
                         const isActive = pathname === item.route || (item.route !== '/admin' && pathname.startsWith(item.route))
@@ -190,7 +192,7 @@ export const AdminSider = ({ isOpen, onClose }: { isOpen?: boolean, onClose?: ()
             )}
             >
                 <Settings size={15} />
-                System Settings
+                Settings
             </Link>
         )}
         <div className="flex items-center justify-between gap-1 pt-0.5">

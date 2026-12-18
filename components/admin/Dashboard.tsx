@@ -399,9 +399,9 @@ export const Dashboard = () => {
       {/* Compact Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 pb-3">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-          <h1 className="text-2xl font-black uppercase tracking-tight">Command Center</h1>
+          <h1 className="text-2xl font-black uppercase tracking-tight">Dashboard</h1>
           <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-widest">
-            Unified Operational Intelligence
+            Operational Overview
           </span>
         </div>
 

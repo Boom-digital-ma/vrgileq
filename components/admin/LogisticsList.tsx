@@ -78,9 +78,9 @@ export const LogisticsList = () => {
   return (
     <div className="space-y-4 text-zinc-900 pb-10">
       <div className="flex items-baseline gap-3">
-        <h1 className="text-2xl font-black uppercase tracking-tight">Warehouse Logistics</h1>
+        <h1 className="text-2xl font-black uppercase tracking-tight">Pickups</h1>
         <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
-          Removal & Gate Control • {totalSales} paid orders
+          Warehouse Removal &amp; Gate Pass • {totalSales} paid orders
         </span>
       </div>
 

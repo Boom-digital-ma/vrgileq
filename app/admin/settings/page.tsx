@@ -288,9 +288,9 @@ export default function SettingsPage() {
       {/* Compact Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-zinc-200/80 pb-3">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-          <h1 className="text-2xl font-black uppercase tracking-tight">System Settings</h1>
+          <h1 className="text-2xl font-black uppercase tracking-tight">Settings</h1>
           <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
-            Platform Configuration, Taxonomy & Staff
+            Platform Configuration, Categories &amp; Team
           </span>
         </div>
         <div className="flex items-center gap-2 self-start sm:self-auto">

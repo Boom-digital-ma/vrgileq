@@ -305,7 +305,7 @@ export const EventList = () => {
       {/* Compact Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-baseline gap-3">
-            <h1 className="text-2xl font-black uppercase tracking-tight">Auction Events</h1>
+            <h1 className="text-2xl font-black uppercase tracking-tight">Events</h1>
             <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
               {totalEvents} {totalEvents === 1 ? 'event' : 'events'}
             </span>

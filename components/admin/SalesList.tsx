@@ -91,7 +91,7 @@ export const SalesList = () => {
       {/* Compact Header + Status Tabs + CSV Export inline */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-baseline gap-3">
-          <h1 className="text-2xl font-black uppercase tracking-tight">Sales & Invoices</h1>
+          <h1 className="text-2xl font-black uppercase tracking-tight">Invoices</h1>
           <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
             {totalSales.toLocaleString()} invoices
           </span>
