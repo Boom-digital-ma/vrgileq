@@ -46,33 +46,9 @@ export const LogisticsList = () => {
   const goToPage = setCurrentPage || setCurrent
 
   const tableQuery = (result as any).tableQuery
-  const sales = tableQuery?.data?.data || []
+  const sales = useMemo(() => tableQuery?.data?.data || [], [tableQuery?.data?.data])
   const totalSales = tableQuery?.data?.total ?? sales.length
   const isLoading = tableQuery?.isLoading
-
-  const handleCollected = async (id: string) => {
-    if (!confirm("Confirm this lot has left the premises?")) return
-    setProcessingId(id)
-    const res = await markAsCollected(id)
-    if (res.success) {
-      toast.success("Lot marked as collected")
-      tableQuery.refetch()
-    } else {
-      toast.error(res.error)
-    }
-    setProcessingId(null)
-  }
-
-  if (isLoading) {
-    return (
-      <div className="p-16 text-center flex flex-col items-center gap-3">
-        <Loader2 className="h-8 w-8 text-primary animate-spin" />
-        <p className="text-zinc-400 font-bold uppercase tracking-widest text-[10px]">
-          Loading Pickup Schedule...
-        </p>
-      </div>
-    )
-  }
 
   const todayCount = sales.filter((s: any) => s.pickup_slot?.start_at && isToday(new Date(s.pickup_slot.start_at))).length
   const tomorrowCount = sales.filter((s: any) => s.pickup_slot?.start_at && isTomorrow(new Date(s.pickup_slot.start_at))).length
@@ -105,6 +81,30 @@ export const LogisticsList = () => {
       return name.includes(q) || phone.includes(q) || inv.includes(q) || lotMatch || legacyMatch
     })
   }, [sales, activeTab, searchQuery])
+
+  const handleCollected = async (id: string) => {
+    if (!confirm("Confirm this lot has left the premises?")) return
+    setProcessingId(id)
+    const res = await markAsCollected(id)
+    if (res.success) {
+      toast.success("Lot marked as collected")
+      tableQuery.refetch()
+    } else {
+      toast.error(res.error)
+    }
+    setProcessingId(null)
+  }
+
+  if (isLoading) {
+    return (
+      <div className="p-16 text-center flex flex-col items-center gap-3">
+        <Loader2 className="h-8 w-8 text-primary animate-spin" />
+        <p className="text-zinc-400 font-bold uppercase tracking-widest text-[10px]">
+          Loading Pickup Schedule...
+        </p>
+      </div>
+    )
+  }
 
   const showingFrom = totalSales === 0 ? 0 : (activePage - 1) * pageSize + 1
   const showingTo = Math.min(activePage * pageSize, totalSales)
