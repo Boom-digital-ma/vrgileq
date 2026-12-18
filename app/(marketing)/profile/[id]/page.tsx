@@ -19,7 +19,13 @@ export default async function AdminProfileView({ params }: AdminProfileViewProps
     redirect('/auth/signin')
   }
 
-  const isAdmin = user.user_metadata?.role === 'admin'
+  const { data: viewerProfile } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', user.id)
+    .single()
+
+  const isAdmin = viewerProfile?.role === 'admin' || user.user_metadata?.role === 'admin'
   
   // If not admin and trying to view someone else, redirect to own profile
   if (!isAdmin && user.id !== id) {

@@ -40,23 +40,39 @@ export async function updateProfile(formData: FormData) {
   }
 }
 
+async function verifyAdmin() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Unauthorized' }
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', user.id)
+    .single()
+  if (profile?.role !== 'admin') return { error: 'Forbidden: admin access required' }
+  return { user }
+}
+
 export async function adminCreateUser(data: { email: string, password?: string, full_name: string, role: string }) {
-  const adminClient = await createAdminClient()
+  const authCheck = await verifyAdmin()
+  if (authCheck.error) return { error: authCheck.error }
+
+  const adminClient = createAdminClient()
   
   // 1. Create Auth User
   const { data: authData, error: authError } = await adminClient.auth.admin.createUser({
     email: data.email,
     password: data.password || Math.random().toString(36).slice(-12), // Auto-gen if missing
     email_confirm: true,
-    user_metadata: { full_name: data.full_name }
+    user_metadata: { full_name: data.full_name, role: data.role }
   })
 
   if (authError) return { error: authError.message }
 
-  // 2. Profile is auto-created by DB trigger, but we update role
+  // 2. Profile is auto-created by DB trigger, update role & full_name cleanly
   const { error: profileError } = await adminClient
     .from('profiles')
-    .update({ role: data.role as any })
+    .update({ role: data.role as any, full_name: data.full_name })
     .eq('id', authData.user.id)
 
   if (profileError) return { error: profileError.message }
@@ -65,22 +81,56 @@ export async function adminCreateUser(data: { email: string, password?: string, 
   return { success: true }
 }
 
-export async function adminUpdateUser(id: string, data: { full_name?: string, role?: string, is_verified?: boolean }) {
-  const adminClient = await createAdminClient()
-  
+export async function adminUpdateUser(
+  id: string,
+  data: {
+    full_name?: string
+    role?: string
+    is_verified?: boolean
+    phone?: string
+    address_line?: string
+    city?: string
+    state?: string
+    zip_code?: string
+  }
+) {
+  const authCheck = await verifyAdmin()
+  if (authCheck.error) return { error: authCheck.error }
+
+  const adminClient = createAdminClient()
+
+  const payload: Record<string, any> = {
+    updated_at: new Date().toISOString(),
+  }
+  if (data.full_name !== undefined) payload.full_name = data.full_name.trim()
+  if (data.role !== undefined) payload.role = data.role
+  if (data.is_verified !== undefined) payload.is_verified = data.is_verified
+  if (data.phone !== undefined) payload.phone = data.phone.trim() || null
+  if (data.address_line !== undefined) payload.address_line = data.address_line.trim() || null
+  if (data.city !== undefined) payload.city = data.city.trim() || null
+  if (data.state !== undefined) payload.state = data.state.trim() || null
+  if (data.zip_code !== undefined) payload.zip_code = data.zip_code.trim() || null
+
   const { error } = await adminClient
     .from('profiles')
-    .update({ 
-        full_name: data.full_name,
-        role: data.role as any,
-        is_verified: data.is_verified,
-        updated_at: new Date().toISOString()
-    })
+    .update(payload)
     .eq('id', id)
 
   if (error) return { error: error.message }
 
+  // Keep auth user_metadata role in sync when role changes
+  if (data.role !== undefined) {
+    try {
+      await adminClient.auth.admin.updateUserById(id, {
+        user_metadata: { role: data.role, ...(data.full_name ? { full_name: data.full_name.trim() } : {}) },
+      })
+    } catch {
+      // Non-blocking sync
+    }
+  }
+
   revalidatePath('/admin/users')
+  revalidatePath(`/admin/users/${id}`)
   return { success: true }
 }
 

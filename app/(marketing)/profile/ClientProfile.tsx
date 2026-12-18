@@ -29,6 +29,7 @@ export default function ProfilePage({ targetUserId }: { targetUserId?: string })
   const [message, setMessage] = useState<{ text: string, type: 'success' | 'error' } | null>(null)
   const [showAddCard, setShowAddCard] = useState(false)
   const [user, setUser] = useState<any>(null)
+  const [viewerIsAdmin, setViewerIsAdmin] = useState(false)
   const supabase = createClient()
 
   useEffect(() => {
@@ -51,7 +52,14 @@ export default function ProfilePage({ targetUserId }: { targetUserId?: string })
       }
       setUser(currentUser)
 
-      const isAdmin = currentUser.user_metadata?.role === 'admin'
+      const { data: viewerProfile } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', currentUser.id)
+        .single()
+
+      const isAdmin = viewerProfile?.role === 'admin' || currentUser.user_metadata?.role === 'admin'
+      setViewerIsAdmin(isAdmin)
       const finalUserId = (isAdmin && targetUserId) ? targetUserId : currentUser.id
 
       const [profileRes, cardsRes, bidsRes, wonLotsRes, invoicesRes, watchRes] = await Promise.all([
@@ -81,7 +89,7 @@ export default function ProfilePage({ targetUserId }: { targetUserId?: string })
 
       const uniqueBidsMap = new Map()
       bidsRes.data?.forEach((bid: any) => {
-        if (!uniqueBidsMap.has(bid.auction_id) && bid.auctions.status === 'live') {
+        if (!uniqueBidsMap.has(bid.auction_id) && bid.auctions?.status === 'live') {
           uniqueBidsMap.set(bid.auction_id, bid)
         }
       })
@@ -90,7 +98,7 @@ export default function ProfilePage({ targetUserId }: { targetUserId?: string })
         bids: Array.from(uniqueBidsMap.values()),
         wonLots: wonLotsRes.data || [],
         invoices: invoicesRes.data || [],
-        watchlist: watchRes.data?.map((w: any) => w.auctions) || [],
+        watchlist: (watchRes.data?.map((w: any) => w.auctions) || []).filter(Boolean),
         profile: profileRes.data,
         cards: cardsRes
       })
@@ -218,14 +226,23 @@ export default function ProfilePage({ targetUserId }: { targetUserId?: string })
     }
   }
 
-  const isAdminViewing = !!(targetUserId && user?.user_metadata?.role === 'admin')
+  const isAdminViewing = !!(targetUserId && viewerIsAdmin)
 
   return (
     <div className="bg-zinc-50 font-sans antialiased text-secondary italic">
       {/* Admin Mode Indicator */}
       {isAdminViewing && (
-        <div className="bg-primary text-white py-2 px-6 text-center text-[10px] font-black uppercase tracking-[0.3em] flex items-center justify-center gap-3">
-          <ShieldCheck size={14} /> Administrative Viewing Mode: Accessing {data.profile?.full_name || 'User'} dossiers
+        <div className="bg-secondary text-white py-2.5 px-6 text-[10px] font-black uppercase tracking-[0.2em] flex flex-wrap items-center justify-between gap-3 border-b border-primary/30">
+          <div className="flex items-center gap-2">
+            <ShieldCheck size={14} className="text-primary" />
+            <span>Client View (Admin Read-Only): {data.profile?.full_name || 'Customer'}</span>
+          </div>
+          <Link
+            href={`/admin/users/${targetUserId}`}
+            className="px-3 py-1 rounded-lg bg-white/10 hover:bg-primary text-white transition-colors"
+          >
+            ← Back to Admin Dossier
+          </Link>
         </div>
       )}
       {/* SaaS Premium Header */}
@@ -245,7 +262,9 @@ export default function ProfilePage({ targetUserId }: { targetUserId?: string })
                         <ShieldCheck size={12} /> Verified Member
                     </div>
                 )}
-                <span className="text-zinc-300 text-[10px] font-bold uppercase tracking-widest">{user?.email}</span>
+                <span className="text-zinc-300 text-[10px] font-bold uppercase tracking-widest">
+                  {isAdminViewing ? (data.profile?.email || '') : user?.email}
+                </span>
             </div>
           </div>
           <div className="flex gap-3">

@@ -230,17 +230,22 @@ export const UserList = ({
     const formData = new FormData(e.currentTarget)
     const data = {
       full_name: formData.get("full_name") as string,
+      phone: formData.get("phone") as string,
+      address_line: formData.get("address_line") as string,
+      city: formData.get("city") as string,
+      state: formData.get("state") as string,
+      zip_code: formData.get("zip_code") as string,
       role: formData.get("role") as string,
       is_verified: formData.get("is_verified") === "true",
     }
     const res = await adminUpdateUser(selectedId, data)
     if (res.success) {
-      toast.success("User updated successfully")
+      toast.success("Account updated successfully")
       setIsEditOpen(false)
       tableQuery?.refetch?.()
       ;(metricsResult as any)?.query?.refetch?.()
     } else {
-      toast.error(res.error || "Failed to update user")
+      toast.error(res.error || "Failed to update account")
     }
     setLoading(false)
   }
@@ -957,64 +962,123 @@ export const UserList = ({
       </Modal>
 
       {/* EDIT MODAL */}
-      <Modal isOpen={isEditOpen} onClose={() => setIsEditOpen(false)} title="Modify User Access" maxWidth="max-w-md">
+      <Modal
+        isOpen={isEditOpen}
+        onClose={() => !loading && setIsEditOpen(false)}
+        title={isTeam ? "Edit Team Member" : "Edit Customer & Access"}
+        maxWidth="max-w-lg"
+      >
         {selectedProfile && (
-          <form onSubmit={handleEditSubmit} className="p-8 space-y-6 font-sans not-italic">
-            <div className="space-y-4 font-sans text-zinc-900">
+          <form key={selectedProfile.id} onSubmit={handleEditSubmit} className="p-6 space-y-4 font-sans not-italic text-zinc-900">
+            <div className="bg-zinc-50 px-3.5 py-2.5 rounded-xl border border-zinc-200/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 min-w-0">
+                <Mail className="text-zinc-400 shrink-0" size={14} />
+                <span className="font-bold text-zinc-700 truncate">{selectedProfile.email || "No email"}</span>
+              </div>
+              {!isTeam && (
+                <span
+                  className={cn(
+                    "px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider border shrink-0",
+                    selectedProfile.default_payment_method_id
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      : "bg-zinc-100 text-zinc-500 border-zinc-200"
+                  )}
+                >
+                  {selectedProfile.default_payment_method_id ? "Card on File" : "No Card Saved"}
+                </span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className={labelClasses}>Account Identity</label>
-                <div className="relative">
-                  <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
-                  <input
-                    name="full_name"
-                    defaultValue={selectedProfile.full_name}
-                    required
-                    className={cn(inputClasses, "pl-10")}
-                  />
-                </div>
+                <label className={labelClasses}>Full Name</label>
+                <input
+                  name="full_name"
+                  defaultValue={selectedProfile.full_name || ""}
+                  required
+                  className={inputClasses}
+                  placeholder="John Doe"
+                />
               </div>
-
-              <div className="bg-zinc-50 p-4 rounded-2xl border border-zinc-100 flex items-center gap-3">
-                <Mail className="text-zinc-300" size={16} />
-                <div>
-                  <p className="text-[9px] font-black text-zinc-400 uppercase tracking-widest mb-0.5">
-                    Primary Email
-                  </p>
-                  <p className="text-xs font-bold text-zinc-600">{selectedProfile.email}</p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4 font-sans">
-                <div>
-                  <label className={labelClasses}>Privilege Role</label>
-                  <select name="role" defaultValue={selectedProfile.role} required className={inputClasses}>
-                    <option value="client">Client</option>
-                    <option value="logistics">Logistics</option>
-                    <option value="moderator">Moderator</option>
-                    <option value="admin">Administrator</option>
-                  </select>
-                </div>
-                <div>
-                  <label className={labelClasses}>Verification Status</label>
-                  <select
-                    name="is_verified"
-                    defaultValue={selectedProfile.is_verified ? "true" : "false"}
-                    required
-                    className={inputClasses}
-                  >
-                    <option value="true">Verified</option>
-                    <option value="false">Payment Setup Needed</option>
-                  </select>
-                </div>
+              <div>
+                <label className={labelClasses}>Phone</label>
+                <input
+                  name="phone"
+                  defaultValue={selectedProfile.phone || ""}
+                  className={inputClasses}
+                  placeholder="+1 (703) 000-0000"
+                />
               </div>
             </div>
 
-            <div className="flex justify-end pt-4 font-sans">
+            {!isTeam && (
+              <div className="space-y-3">
+                <div>
+                  <label className={labelClasses}>Street Address</label>
+                  <input
+                    name="address_line"
+                    defaultValue={selectedProfile.address_line || ""}
+                    className={inputClasses}
+                    placeholder="Street address"
+                  />
+                </div>
+                <div className="grid grid-cols-3 gap-2.5">
+                  <div>
+                    <label className={labelClasses}>City</label>
+                    <input name="city" defaultValue={selectedProfile.city || ""} className={inputClasses} placeholder="Beltsville" />
+                  </div>
+                  <div>
+                    <label className={labelClasses}>State</label>
+                    <input name="state" defaultValue={selectedProfile.state || ""} className={inputClasses} placeholder="MD" />
+                  </div>
+                  <div>
+                    <label className={labelClasses}>ZIP</label>
+                    <input name="zip_code" defaultValue={selectedProfile.zip_code || ""} className={inputClasses} placeholder="20705" />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-3.5 pt-2 border-t border-zinc-100">
+              <div>
+                <label className={labelClasses}>Account Role</label>
+                <select name="role" defaultValue={selectedProfile.role || "client"} required className={inputClasses}>
+                  <option value="client">Customer (Client)</option>
+                  <option value="logistics">Logistics Staff</option>
+                  <option value="moderator">Moderator</option>
+                  <option value="admin">Administrator</option>
+                </select>
+              </div>
+              <div>
+                <label className={labelClasses}>Verified Badge</label>
+                <select
+                  name="is_verified"
+                  defaultValue={selectedProfile.is_verified ? "true" : "false"}
+                  required
+                  className={inputClasses}
+                >
+                  <option value="true">Verified</option>
+                  <option value="false">Unverified</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-zinc-100">
               <button
+                type="button"
                 disabled={loading}
-                className="bg-secondary text-white px-8 py-3 rounded-xl text-sm font-bold flex items-center gap-2 hover:bg-zinc-800 transition-all active:scale-95 shadow-lg"
+                onClick={() => setIsEditOpen(false)}
+                className="px-4 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-600 text-xs font-bold transition-all"
               >
-                {loading ? <Loader2 size={18} className="animate-spin" /> : <><Shield size={18} /> Update Privileges</>}
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={loading}
+                className="px-5 py-2 rounded-xl bg-zinc-900 hover:bg-primary text-white text-xs font-bold inline-flex items-center gap-1.5 transition-all active:scale-95 shadow-sm disabled:opacity-50"
+              >
+                {loading ? <Loader2 size={14} className="animate-spin" /> : <Shield size={14} />}
+                Save Changes
               </button>
             </div>
           </form>
