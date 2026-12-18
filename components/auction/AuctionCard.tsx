@@ -583,7 +583,7 @@ export default function AuctionCard({
             <div className="space-y-3">
               <div>
                 <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1 italic leading-none">
-                  {isEnded ? 'Final Price' : 'Current Price'}
+                  {isEnded ? 'Final Price' : (isComingSoon ? 'Starting Bid' : 'Current Price')}
                 </p>
                 <div className="text-2xl font-bold text-secondary tabular-nums font-display leading-none" suppressHydrationWarning>
                   ${mounted ? realtimePrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : realtimePrice.toFixed(2)}
@@ -634,15 +634,13 @@ export default function AuctionCard({
           </div>
 
           {/* Timer positioned above the action button */}
-          {!isEnded && (
+          {!isEnded && !isComingSoon && (
           <div className="mb-4">
               <div className={cn(
-                  "inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 font-black uppercase tracking-wider transition-all duration-500 shadow-sm w-full justify-center",
-                  isComingSoon
-                    ? "bg-amber-50 border-amber-200 text-amber-700"
-                    : "bg-rose-50 border-rose-200 text-rose-600"
+                  "inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 font-black uppercase tracking-wider transition-all duration-500",
+                  "bg-rose-50 border-rose-200 text-rose-600 shadow-sm w-full justify-center"
               )}>
-                {isComingSoon ? <Clock size={16} /> : <Timer size={16} />}
+                <Timer size={16} />
                 <span className="text-xs tabular-nums">{mounted ? timeLeft : "---"}</span>
               </div>
           </div>
