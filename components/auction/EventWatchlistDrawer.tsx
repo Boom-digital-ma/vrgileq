@@ -198,7 +198,7 @@ export default function EventWatchlistDrawer({ eventId, user: initialUser }: { e
           animate={{ scale: 1, opacity: 1 }}
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
-          className="flex items-center gap-3 bg-[#0B2B53] hover:bg-[#049A9E] text-white px-5 py-4 rounded-full shadow-2xl border border-white/10 transition-colors duration-300 font-display italic font-bold uppercase tracking-wider text-xs cursor-pointer"
+          className="flex items-center gap-2.5 bg-secondary hover:bg-primary text-white px-5 py-3.5 rounded-full shadow-xl border border-white/10 transition-colors duration-200 font-display font-bold uppercase tracking-wider text-xs cursor-pointer"
         >
           <div className="relative">
             <Star size={16} className="fill-current text-amber-400" />
@@ -234,11 +234,11 @@ export default function EventWatchlistDrawer({ eventId, user: initialUser }: { e
               {/* Header */}
               <div className="p-6 border-b border-zinc-100 flex items-center justify-between">
                 <div>
-                  <h3 className="text-lg font-black uppercase tracking-wider font-display italic">
+                  <h3 className="text-lg font-bold tracking-tight font-display">
                     My Watchlist
                   </h3>
-                  <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
-                    {items.length} assets tracked in this event
+                  <p className="text-xs font-medium text-zinc-500">
+                    {items.length} {items.length === 1 ? "lot" : "lots"} tracked in this event
                   </p>
                 </div>
                 <button

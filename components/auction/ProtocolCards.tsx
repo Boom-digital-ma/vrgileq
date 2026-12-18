@@ -50,17 +50,17 @@ export default function ProtocolCards({ event, hasLots = true }: ProtocolCardsPr
   const registrationLocked = isUpcoming || !hasLots;
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-12 gap-6 mb-10">
+    <div className="grid grid-cols-1 md:grid-cols-12 gap-5 mb-9">
         {/* CARD 1: Timing */}
-        <div className="md:col-span-3 bg-white border border-zinc-100 rounded-[24px] p-5 shadow-sm flex items-center gap-4">
-            <div className="bg-primary/10 p-3 rounded-xl text-primary">
-                <Timer size={22} />
+        <div className="md:col-span-3 bg-white border border-zinc-200/80 rounded-2xl p-5 shadow-xs flex items-center gap-4">
+            <div className="bg-primary/10 p-3 rounded-xl text-primary shrink-0">
+                <Timer size={20} />
             </div>
             <div className="min-w-0 flex-1">
-                <p className="text-[9px] font-black uppercase text-zinc-300 tracking-[0.15em] mb-0.5 truncate">
+                <p className="text-[10px] font-bold uppercase text-zinc-400 tracking-wider mb-1 truncate">
                     {isComingSoon || !hasLots ? 'Schedule' : (isUpcoming ? 'Starts On' : 'Ending On')}
                 </p>
-                <p className="text-xs font-bold text-secondary uppercase leading-none">
+                <p className="text-sm font-bold text-secondary leading-snug">
                     {isComingSoon || !hasLots
                         ? 'Coming Soon'
                         : (isUpcoming 
@@ -72,49 +72,52 @@ export default function ProtocolCards({ event, hasLots = true }: ProtocolCardsPr
         </div>
 
         {/* CARD 2: Bidding Hold */}
-        <div className="md:col-span-3 bg-white border border-zinc-100 rounded-[24px] p-5 shadow-sm flex items-center gap-4">
-            <div className="bg-primary/10 p-3 rounded-xl text-primary">
-                <ShieldCheck size={22} />
+        <div className="md:col-span-3 bg-white border border-zinc-200/80 rounded-2xl p-5 shadow-xs flex items-center gap-4">
+            <div className="bg-primary/10 p-3 rounded-xl text-primary shrink-0">
+                <ShieldCheck size={20} />
             </div>
             <div>
-                <p className="text-[9px] font-black uppercase text-zinc-300 tracking-[0.15em] mb-0.5 truncate">Authorization Hold</p>
-                <p className="text-lg font-bold text-secondary uppercase leading-none">${Number(event.deposit_amount).toLocaleString()}</p>
+                <p className="text-[10px] font-bold uppercase text-zinc-400 tracking-wider mb-1 truncate">Authorization Hold</p>
+                <p className="text-xl font-bold text-secondary leading-none tabular-nums">${Number(event.deposit_amount).toLocaleString()}</p>
             </div>
         </div>
 
-        {/* CARD 3: Bidding Passport */}
+        {/* CARD 3: Bidding Access */}
         {!isEnded ? (
             <div className={cn(
-                "md:col-span-6 rounded-[24px] p-5 flex flex-col justify-center relative overflow-hidden transition-all duration-500",
-                registrationLocked ? "bg-zinc-100 border border-zinc-200" : "bg-rose-600 text-white shadow-xl shadow-rose-600/20"
+                "md:col-span-6 rounded-2xl p-5 flex flex-col justify-center relative overflow-hidden transition-all duration-300",
+                registrationLocked ? "bg-zinc-100 border border-zinc-200" : "bg-secondary text-white shadow-lg shadow-secondary/15"
             )}>
-                <div className="relative z-10 flex items-center justify-between gap-8">
-                    <div className="flex items-center gap-4">
+                <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-center gap-3.5">
                         <div className={cn(
-                            "p-3 rounded-xl",
-                            registrationLocked ? "bg-zinc-200 text-zinc-400" : "bg-white/10 text-white"
+                            "p-3 rounded-xl shrink-0",
+                            registrationLocked ? "bg-zinc-200 text-zinc-500" : "bg-white/10 text-primary"
                         )}>
-                            <Lock size={20} />
+                            <Lock size={19} />
                         </div>
                         <div>
-                            <h3 className="text-lg font-bold uppercase tracking-widest font-display">Bidding Passport</h3>
-                            <p className={cn("text-[9px] font-medium uppercase opacity-60 leading-none mt-1", registrationLocked ? "text-zinc-400" : "text-white")}>
-                                {registrationLocked ? "Bidding locked until launch" : "Secure your bidding capacity"}
+                            <h3 className={cn("text-base font-bold font-display leading-tight", registrationLocked ? "text-secondary" : "text-white")}>
+                                Bidding Access
+                            </h3>
+                            <p className={cn("text-xs font-medium mt-0.5", registrationLocked ? "text-zinc-500" : "text-white/70")}>
+                                {registrationLocked ? "Registration opens at launch" : "Authorize your card to bid"}
                             </p>
                         </div>
                     </div>
-                    <div className="flex-1 max-w-[280px]">
+                    <div className="w-full sm:w-auto sm:min-w-[230px]">
                         <RegistrationButton eventId={event.id} depositAmount={Number(event.deposit_amount)} isUpcoming={registrationLocked} />
                     </div>
                 </div>
-                {!registrationLocked && <div className="absolute -bottom-10 -right-10 h-32 w-32 bg-primary/10 blur-3xl rounded-full" />}
             </div>
         ) : (
-            <div className="md:col-span-6 bg-zinc-900 rounded-[24px] p-5 text-white flex items-center gap-4 grayscale">
-                <Lock size={22} className="text-zinc-500" />
+            <div className="md:col-span-6 bg-zinc-900 rounded-2xl p-5 text-white flex items-center gap-4">
+                <div className="p-3 rounded-xl bg-white/10 text-zinc-400">
+                    <Lock size={19} />
+                </div>
                 <div>
-                    <p className="text-[9px] font-black uppercase text-zinc-500 tracking-[0.15em] mb-0.5">Event Status</p>
-                    <p className="text-sm font-bold uppercase leading-none">Bidding Closed</p>
+                    <p className="text-[10px] font-bold uppercase text-zinc-400 tracking-wider mb-0.5">Event Status</p>
+                    <p className="text-base font-bold font-display leading-none">Bidding Closed</p>
                 </div>
             </div>
         )}

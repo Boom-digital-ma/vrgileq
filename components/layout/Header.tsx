@@ -226,30 +226,31 @@ export default function Header({ minimal = false }: HeaderProps) {
       <div className="sticky top-0 z-50 w-full print:hidden">
         {/* Announcement Bar */}
         {announcement && (
-            <div className="bg-secondary text-white py-1.5 px-6 border-b border-white/5 overflow-hidden">
-                <div className="mx-auto flex max-w-7xl items-center justify-center gap-4">
-                    <p className="text-[9px] md:text-[10px] font-bold uppercase tracking-widest text-white/70 italic flex items-center gap-2">
-                        <span className="h-1 w-1 bg-primary rounded-full animate-pulse" />
+            <div className="bg-primary text-white py-2 border-b border-black/10 overflow-hidden shadow-sm">
+                <div className="mx-auto flex max-w-7xl px-6 items-center justify-center gap-3 flex-wrap text-center">
+                    <p className="text-xs md:text-[13px] font-bold tracking-tight text-white flex items-center gap-2">
+                        <span className="h-2 w-2 bg-white rounded-full animate-pulse shrink-0" />
                         {announcement}
                     </p>
                     {announcementPopupText ? (
                         <button 
+                            type="button"
                             onClick={() => setIsAnnouncementPopupOpen(true)}
-                            className="text-[8px] md:text-[9px] font-black uppercase text-primary hover:text-white transition-colors border-b border-primary/30 cursor-pointer"
+                            className="px-2.5 py-0.5 rounded-full bg-white/20 hover:bg-white hover:text-secondary text-[10px] font-bold uppercase tracking-wider text-white transition-colors cursor-pointer shrink-0"
                         >
                             Details
                         </button>
                     ) : announcementLink ? (
                         <Link
                             href={announcementLink} 
-                            className="text-[8px] md:text-[9px] font-black uppercase text-primary hover:text-white transition-colors border-b border-primary/30"
+                            className="px-2.5 py-0.5 rounded-full bg-white/20 hover:bg-white hover:text-secondary text-[10px] font-bold uppercase tracking-wider text-white transition-colors shrink-0"
                         >
                             Details
                         </Link>
                     ) : (
                         <Link 
-                            href="/auctions" 
-                            className="text-[8px] md:text-[9px] font-black uppercase text-primary hover:text-white transition-colors border-b border-primary/30"
+                            href="/#events" 
+                            className="px-2.5 py-0.5 rounded-full bg-white/20 hover:bg-white hover:text-secondary text-[10px] font-bold uppercase tracking-wider text-white transition-colors shrink-0"
                         >
                             Details
                         </Link>
@@ -298,7 +299,7 @@ export default function Header({ minimal = false }: HeaderProps) {
                                 key={item.name} 
                                 href={item.href} 
                                 className={cn(
-                                    "px-3 py-2 text-[10px] font-bold uppercase tracking-widest transition-all italic rounded-xl",
+                                    "px-3 py-2 text-xs font-semibold tracking-tight transition-all rounded-xl",
                                     isActive 
                                         ? "text-primary bg-primary/5" 
                                         : "text-zinc-500 hover:text-primary"
@@ -323,7 +324,7 @@ export default function Header({ minimal = false }: HeaderProps) {
                                     suppressHydrationWarning
                                 >
                                     <Shield size={14} className="text-zinc-400 group-hover:text-primary" suppressHydrationWarning />
-                                    <span className="text-[10px] font-bold uppercase tracking-tight text-zinc-600 italic">Console</span>
+                                    <span className="text-[11px] font-bold tracking-tight text-zinc-600">Console</span>
                                 </Link>
                             ) : (
                                 <div className="relative">
@@ -383,13 +384,13 @@ export default function Header({ minimal = false }: HeaderProps) {
                         <div className="hidden items-center gap-3 lg:flex">
                             <Link
                                 href="/auth/signin"
-                                className="px-4 py-2 rounded-xl text-[11px] font-bold uppercase tracking-widest text-zinc-500 hover:text-primary transition-all italic"
+                                className="px-4 py-2 rounded-xl text-xs font-semibold text-zinc-600 hover:text-primary transition-all"
                             >
                                 Sign In
                             </Link>
                             <Link
                                 href="/auth/signup"
-                                className="bg-secondary text-white px-5 py-2 rounded-xl text-[11px] font-bold uppercase tracking-widest hover:bg-primary transition-all shadow-lg shadow-secondary/5 italic"
+                                className="bg-secondary text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-primary transition-all shadow-sm"
                             >
                                 Register Free
                             </Link>

@@ -24,7 +24,7 @@ export default function MarketingLayout({
         <main className={isAuthPage ? "flex flex-1" : "flex-1"}>
           {children}
         </main>
-        <Footer hideBanner={pathname === '/how-it-works'} minimal={isMinimalPage} />
+        <Footer hideBanner={pathname === '/' || pathname === '/how-it-works'} minimal={isMinimalPage} />
       </div>
     </Elements>
   )

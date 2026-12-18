@@ -467,24 +467,24 @@ export default function AuctionGrid({
   }, [eventId, supabase, user?.id]);
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-7">
         {/* Toolbar: Search & Watchlist Filter */}
-        <div className="flex flex-col sm:flex-row gap-4 items-center justify-between bg-white border border-zinc-200 rounded-[28px] p-4 shadow-md shadow-zinc-100/50">
+        <div className="flex flex-col sm:flex-row gap-3.5 items-center justify-between bg-white border border-zinc-200/80 rounded-2xl p-3.5 shadow-xs">
             {/* Search Input */}
             <div className="relative w-full sm:max-w-md group">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 group-focus-within:text-primary transition-colors h-4 w-4" />
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 group-focus-within:text-primary transition-colors h-4 w-4" />
                 <input 
                     type="text"
                     placeholder="Search catalog by keyword or lot number..."
                     value={localSearchQuery}
                     onChange={(e) => setLocalSearchQuery(e.target.value)}
-                    className="w-full h-11 bg-zinc-50 border border-zinc-200 rounded-2xl pl-11 pr-10 text-xs font-bold text-secondary focus:outline-none focus:border-primary focus:bg-white focus:ring-1 focus:ring-primary transition-all font-sans outline-none"
+                    className="w-full h-11 bg-zinc-50 border border-zinc-200 rounded-xl pl-10 pr-10 text-sm font-medium text-secondary placeholder:text-zinc-400 focus:outline-none focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/10 transition-all font-sans"
                 />
                 {localSearchQuery && (
                     <button 
                         type="button"
                         onClick={() => setLocalSearchQuery("")}
-                        className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-secondary transition-colors"
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-secondary transition-colors"
                     >
                         <X className="h-4 w-4" />
                     </button>
@@ -498,12 +498,12 @@ export default function AuctionGrid({
                         type="button"
                         onClick={() => setShowFavoritesOnly(!showFavoritesOnly)}
                         className={cn(
-                            "flex items-center gap-2.5 px-6 h-11 rounded-2xl text-[10px] font-black uppercase tracking-widest border transition-all flex-1 sm:flex-none justify-center active:scale-95",
+                            "flex items-center gap-2 px-4 h-11 rounded-xl text-xs font-semibold border transition-all flex-1 sm:flex-none justify-center active:scale-[0.98]",
                             showFavoritesOnly 
-                                ? "bg-amber-500 text-white border-amber-500 shadow-lg shadow-amber-500/20" 
+                                ? "bg-amber-500 text-white border-amber-500 shadow-sm" 
                                 : watchedLotIds.size > 0
-                                    ? "bg-amber-50/70 border-amber-200 text-amber-700 hover:bg-amber-100 hover:border-amber-300"
-                                    : "bg-white text-zinc-400 border-zinc-200 hover:border-zinc-300"
+                                    ? "bg-amber-50/70 border-amber-200 text-amber-700 hover:bg-amber-100"
+                                    : "bg-white text-zinc-500 border-zinc-200 hover:border-zinc-300"
                         )}
                     >
                         <Star 
@@ -520,17 +520,15 @@ export default function AuctionGrid({
                         type="button"
                         onClick={() => setShowBiddedOnly(!showBiddedOnly)}
                         className={cn(
-                            "flex items-center gap-2.5 px-6 h-11 rounded-2xl text-[10px] font-black uppercase tracking-widest border transition-all flex-1 sm:flex-none justify-center active:scale-95",
+                            "flex items-center gap-2 px-4 h-11 rounded-xl text-xs font-semibold border transition-all flex-1 sm:flex-none justify-center active:scale-[0.98]",
                             showBiddedOnly
-                                ? "bg-primary text-white border-primary shadow-lg shadow-primary/20"
+                                ? "bg-primary text-white border-primary shadow-sm"
                                 : biddedLotIds.size > 0
-                                    ? "bg-primary/5 border-primary/20 text-primary hover:bg-primary/10 hover:border-primary/30"
-                                    : "bg-white text-zinc-400 border-zinc-200 hover:border-zinc-300"
+                                    ? "bg-primary/5 border-primary/20 text-primary hover:bg-primary/10"
+                                    : "bg-white text-zinc-500 border-zinc-200 hover:border-zinc-300"
                         )}
                     >
-                        <Gavel
-                            size={14}
-                        />
+                        <Gavel size={14} />
                         <span className="hidden sm:inline">My Bids</span> ({biddedLotIds.size})
                     </button>
 
@@ -538,10 +536,10 @@ export default function AuctionGrid({
                         type="button"
                         onClick={() => window.dispatchEvent(new CustomEvent("open-won-drawer"))}
                         className={cn(
-                            "flex items-center gap-2.5 px-6 h-11 rounded-2xl text-[10px] font-black uppercase tracking-widest border transition-all flex-1 sm:flex-none justify-center active:scale-95",
+                            "flex items-center gap-2 px-4 h-11 rounded-xl text-xs font-semibold border transition-all flex-1 sm:flex-none justify-center active:scale-[0.98]",
                             wonCount > 0
-                                ? "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100 hover:border-emerald-300"
-                                : "bg-white text-zinc-400 border-zinc-200 hover:border-zinc-300"
+                                ? "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
+                                : "bg-white text-zinc-500 border-zinc-200 hover:border-zinc-300"
                         )}
                     >
                         <Trophy size={14} />
@@ -552,25 +550,25 @@ export default function AuctionGrid({
         </div>
 
         {items.length === 0 ? (
-            <div className="py-32 flex flex-col items-center justify-center text-center bg-white rounded-[48px] border border-zinc-100 shadow-sm px-10">
-                <div className="bg-zinc-50 p-6 rounded-[32px] mb-8 border border-zinc-100/50">
-                    <PackageSearch size={48} className="text-zinc-200" />
+            <div className="py-24 flex flex-col items-center justify-center text-center bg-white rounded-3xl border border-zinc-200/80 shadow-xs px-8">
+                <div className="bg-zinc-50 p-5 rounded-2xl mb-5 border border-zinc-100">
+                    <PackageSearch size={40} className="text-zinc-300" />
                 </div>
-                <h3 className="text-2xl font-bold text-secondary font-display uppercase italic mb-3">
-                    {showFavoritesOnly && showBiddedOnly ? "No Matches Found" : showFavoritesOnly ? "No Favorites Found" : showBiddedOnly ? "No Bids Found" : "No Assets Found"}
+                <h3 className="text-2xl font-bold text-secondary font-display mb-2">
+                    {showFavoritesOnly && showBiddedOnly ? "No Matches Found" : showFavoritesOnly ? "No Favorites Found" : showBiddedOnly ? "No Bids Found" : "No Lots Found"}
                 </h3>
-                <p className="text-zinc-400 text-xs font-bold uppercase tracking-widest max-w-md leading-relaxed">
+                <p className="text-zinc-500 text-sm max-w-md leading-relaxed">
                     {showFavoritesOnly && showBiddedOnly 
                         ? "You don't have any items that are both in your watchlist and have your bids."
                         : showFavoritesOnly 
                             ? "You haven't added any items to your watchlist for this event yet." 
                             : showBiddedOnly
                                 ? "You haven't placed any bids in this event yet."
-                                : "No assets match your search criteria. Please try another query."}
+                                : "No lots match your search criteria. Try another keyword or lot number."}
                 </p>
             </div>
         ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 {items.map((product) => (
                     <AuctionCard 
                         key={product.id} 
@@ -585,16 +583,16 @@ export default function AuctionGrid({
         )}
 
         {/* Sentinel element for intersection observer */}
-        <div ref={observerTarget} className="w-full h-20 flex items-center justify-center">
+        <div ref={observerTarget} className="w-full h-16 flex items-center justify-center">
             {loading && (
-                <div className="flex items-center gap-3 bg-white/80 backdrop-blur-md px-6 py-3 rounded-2xl border border-zinc-100 shadow-sm">
-                    <Loader2 className="h-5 w-5 animate-spin text-primary" />
-                    <span className="text-xs font-bold uppercase tracking-widest text-zinc-400">Loading Items...</span>
+                <div className="flex items-center gap-2.5 bg-white px-5 py-2.5 rounded-xl border border-zinc-200 shadow-xs">
+                    <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                    <span className="text-xs font-semibold text-zinc-500">Loading lots...</span>
                 </div>
             )}
             {!hasMore && items.length > 0 && (
-                <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-300 italic">
-                    End of Catalog — {items.length} items loaded
+                <div className="text-xs font-medium text-zinc-400">
+                    End of catalog — {items.length} {items.length === 1 ? "lot" : "lots"} loaded
                 </div>
             )}
         </div>

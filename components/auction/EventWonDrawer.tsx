@@ -147,11 +147,11 @@ export default function EventWonDrawer({ eventId, user: initialUser }: { eventId
             {/* Header */}
             <div className="p-6 border-b border-zinc-100 flex items-center justify-between">
               <div>
-                <h3 className="text-lg font-black uppercase tracking-wider font-display italic">
+                <h3 className="text-lg font-bold tracking-tight font-display">
                   Won Items
                 </h3>
-                <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
-                  {items.length} {items.length === 1 ? "item" : "items"} won in this event
+                <p className="text-xs font-medium text-zinc-500">
+                  {items.length} {items.length === 1 ? "lot" : "lots"} won in this event
                 </p>
               </div>
               <button

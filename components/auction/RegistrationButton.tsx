@@ -169,20 +169,20 @@ export default function RegistrationButton({
   if (!mounted) return null
 
   if (loading) return (
-    <button disabled className="w-full bg-zinc-50 border border-zinc-100 py-4 rounded-2xl text-zinc-300 font-bold uppercase text-[10px] tracking-widest flex items-center justify-center gap-3 italic animate-pulse">
-      <Loader2 className="h-4 w-4 animate-spin" /> Syncing Status
+    <button disabled className="w-full bg-white/10 border border-white/15 py-3.5 px-4 rounded-xl text-zinc-400 font-semibold text-xs flex items-center justify-center gap-2.5 animate-pulse">
+      <Loader2 className="h-4 w-4 animate-spin" /> Checking status...
     </button>
   )
 
   if (status.registered) {
     return (
-      <div className="bg-emerald-50 border border-emerald-100 p-5 rounded-3xl flex items-center gap-4 text-emerald-600 italic shadow-sm">
-        <div className="bg-white p-2 rounded-full shadow-sm">
-            <ShieldCheck size={20} />
+      <div className="bg-emerald-50 border border-emerald-200 px-4 py-3 rounded-xl flex items-center gap-3 text-emerald-700 shadow-xs">
+        <div className="bg-white p-1.5 rounded-full shadow-xs shrink-0">
+            <ShieldCheck size={18} />
         </div>
         <div>
-            <p className="font-bold uppercase text-[10px] tracking-wider leading-none">Authorization Active</p>
-            <p className="text-[10px] font-medium opacity-70 uppercase mt-1">Ready for Bidding Room</p>
+            <p className="font-bold text-xs leading-tight">Authorized to Bid</p>
+            <p className="text-[11px] font-medium text-emerald-600 mt-0.5">Ready for this event</p>
         </div>
       </div>
     )
@@ -190,13 +190,13 @@ export default function RegistrationButton({
 
   if (isAdmin) {
     return (
-      <div className="bg-zinc-900 border border-white/10 p-5 rounded-3xl flex items-center gap-4 text-white italic shadow-xl">
-        <div className="bg-white/10 p-2 rounded-full backdrop-blur-md">
-            <User size={20} className="text-primary" />
+      <div className="bg-zinc-900 border border-white/10 px-4 py-3 rounded-xl flex items-center gap-3 text-white shadow-sm">
+        <div className="bg-white/10 p-1.5 rounded-full shrink-0">
+            <User size={18} className="text-primary" />
         </div>
         <div>
-            <p className="font-bold uppercase text-[10px] tracking-wider leading-none">Admin Mode</p>
-            <p className="text-[10px] font-medium opacity-50 uppercase mt-1 italic">Registration Required</p>
+            <p className="font-bold text-xs leading-tight">Admin Preview</p>
+            <p className="text-[11px] font-medium text-white/60 mt-0.5">Buyer registration required</p>
         </div>
       </div>
     )
@@ -204,10 +204,10 @@ export default function RegistrationButton({
 
   return (
     <>
-      <div className="space-y-4">
+      <div className="space-y-3">
         {error && (
-            <div className="p-4 bg-rose-50 border border-rose-100 text-rose-600 rounded-2xl text-[10px] font-bold uppercase flex items-center gap-3 italic animate-in fade-in slide-in-from-top-2">
-                <AlertCircle size={16} /> {error}
+            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-medium flex items-center gap-2.5">
+                <AlertCircle size={15} className="shrink-0" /> {error}
             </div>
         )}
         
@@ -215,13 +215,13 @@ export default function RegistrationButton({
           onClick={handleInitialClick}
           disabled={registering || isUpcoming}
           className={cn(
-            "w-full py-5 rounded-[24px] font-bold uppercase text-[11px] tracking-[0.2em] transition-all active:scale-[0.98] flex items-center justify-center gap-3 italic",
+            "w-full py-3.5 px-5 rounded-xl font-bold uppercase text-xs tracking-wider transition-all active:scale-[0.99] flex items-center justify-center gap-2.5",
             isUpcoming 
-                ? "bg-zinc-800 text-zinc-500 cursor-not-allowed border border-white/5" 
-                : "bg-primary text-white hover:bg-secondary shadow-xl shadow-primary/20"
+                ? "bg-zinc-200 text-zinc-500 cursor-not-allowed border border-zinc-300" 
+                : "bg-primary text-white hover:bg-white hover:text-secondary shadow-lg shadow-primary/20"
           )}
         >
-          {registering ? <Loader2 className="h-4 w-4 animate-spin" /> : (isUpcoming ? <Lock size={14} /> : <Lock size={14} />)}
+          {registering ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock size={14} />}
           {isUpcoming ? "Registration Pending" : "Authorize Bidding"}
         </button>
       </div>
@@ -230,88 +230,87 @@ export default function RegistrationButton({
         isOpen={currentStep !== 'idle'} 
         onClose={() => setCurrentStep('idle')} 
         title={
-            currentStep === 'profile' ? "Account Completion" :
-            currentStep === 'payment_add' ? "Identity Verification" : "Bidding Account"
+            currentStep === 'profile' ? "Complete Your Profile" :
+            currentStep === 'payment_add' ? "Add Payment Method" : "Confirm Bidding Hold"
         } 
         maxWidth="max-w-md"
       >
-        <div className="p-6 sm:p-8 space-y-6">
+        <div className="p-6 sm:p-7 space-y-5 font-sans text-secondary">
             {/* STEP: PROFILE */}
             {currentStep === 'profile' && (
-                <form onSubmit={handleProfileSubmit} className="space-y-6 italic">
-                    <div className="space-y-2">
+                <form onSubmit={handleProfileSubmit} className="space-y-5">
+                    <div className="space-y-1.5">
                         <div className="flex items-center gap-2 text-primary">
-                            <User size={16} />
-                            <span className="text-[10px] font-bold uppercase tracking-widest">Profile Validation</span>
+                            <User size={15} />
+                            <span className="text-[11px] font-bold uppercase tracking-wider">Profile Verification</span>
                         </div>
-                        <p className="text-[11px] text-zinc-400 font-medium uppercase leading-relaxed">
-                            Industrial regulations require a verified identity for bidding authorization.
+                        <p className="text-xs text-zinc-500 leading-relaxed">
+                            Please complete your contact and address details before authorizing your bidding access.
                         </p>
                     </div>
 
-                    <div className="space-y-4">
-                        <div className="grid grid-cols-1 gap-4">
-                            <div className="space-y-1.5">
-                                <label className="text-[9px] font-bold uppercase text-zinc-400 ml-1">Full Name</label>
+                    <div className="space-y-3.5">
+                        <div className="grid grid-cols-1 gap-3.5">
+                            <div className="space-y-1">
+                                <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 ml-1">Full Name</label>
                                 <input 
                                     required
                                     value={profileData.fullName}
                                     onChange={e => setProfileData({...profileData, fullName: e.target.value})}
-                                    className="w-full bg-zinc-50 border border-zinc-100 rounded-xl p-3 text-xs text-secondary placeholder:text-zinc-300 focus:ring-2 focus:ring-primary/20 outline-none transition-all"
-                                    placeholder="Enter full legal name"
+                                    className="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2.5 text-sm font-medium text-secondary placeholder:text-zinc-400 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none transition-all"
+                                    placeholder="Enter your full name"
                                 />
                             </div>
-                            <div className="space-y-1.5">
-                                <label className="text-[9px] font-bold uppercase text-zinc-400 ml-1">Mobile Phone</label>
+                            <div className="space-y-1">
+                                <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 ml-1">Mobile Phone</label>
                                 <div className="relative">
-                                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-300" size={14} />
+                                    <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" size={14} />
                                     <input 
                                         required
                                         type="tel"
                                         pattern="[+]?[0-9\s\-()]{10,20}"
                                         value={profileData.phone}
                                         onChange={e => setProfileData({...profileData, phone: e.target.value})}
-                                        className="w-full bg-zinc-50 border border-zinc-100 rounded-xl p-3 pl-10 text-xs text-secondary placeholder:text-zinc-300 focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                                        className="w-full bg-zinc-50 border border-zinc-200 rounded-xl py-2.5 pr-3.5 pl-10 text-sm font-medium text-secondary placeholder:text-zinc-400 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none transition-all"
                                         placeholder="+1 (555) 000-0000"
                                     />
                                 </div>
                             </div>
                         </div>
 
-
-                        <div className="space-y-1.5">
-                            <label className="text-[9px] font-bold uppercase text-zinc-400 ml-1">Company / Street Address</label>
+                        <div className="space-y-1">
+                            <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 ml-1">Street Address</label>
                             <div className="relative">
-                                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-300" size={14} />
+                                <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" size={14} />
                                 <input 
                                     required
                                     value={profileData.address}
                                     onChange={e => setProfileData({...profileData, address: e.target.value})}
-                                    className="w-full bg-zinc-50 border border-zinc-100 rounded-xl p-3 pl-10 text-xs text-secondary placeholder:text-zinc-300 focus:ring-2 focus:ring-primary/20 outline-none transition-all"
-                                    placeholder="123 Industrial Ave"
+                                    className="w-full bg-zinc-50 border border-zinc-200 rounded-xl py-2.5 pr-3.5 pl-10 text-sm font-medium text-secondary placeholder:text-zinc-400 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none transition-all"
+                                    placeholder="123 Main St"
                                 />
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-1.5">
-                                <label className="text-[9px] font-bold uppercase text-zinc-400 ml-1">City</label>
+                        <div className="grid grid-cols-2 gap-3.5">
+                            <div className="space-y-1">
+                                <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 ml-1">City</label>
                                 <input 
                                     required
                                     value={profileData.city}
                                     onChange={e => setProfileData({...profileData, city: e.target.value})}
-                                    className="w-full bg-zinc-50 border border-zinc-100 rounded-xl p-3 text-xs text-secondary placeholder:text-zinc-300 focus:ring-2 focus:ring-primary/20 outline-none transition-all"
-                                    placeholder="Richmond"
+                                    className="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2.5 text-sm font-medium text-secondary placeholder:text-zinc-400 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none transition-all"
+                                    placeholder="Beltsville"
                                 />
                             </div>
-                            <div className="space-y-1.5">
-                                <label className="text-[9px] font-bold uppercase text-zinc-400 ml-1">Zip Code</label>
+                            <div className="space-y-1">
+                                <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 ml-1">Zip Code</label>
                                 <input 
                                     required
                                     value={profileData.zip}
                                     onChange={e => setProfileData({...profileData, zip: e.target.value})}
-                                    className="w-full bg-zinc-50 border border-zinc-100 rounded-xl p-3 text-xs text-secondary placeholder:text-zinc-300 focus:ring-2 focus:ring-primary/20 outline-none transition-all"
-                                    placeholder="23173"
+                                    className="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2.5 text-sm font-medium text-secondary placeholder:text-zinc-400 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none transition-all"
+                                    placeholder="20705"
                                 />
                             </div>
                         </div>
@@ -320,26 +319,26 @@ export default function RegistrationButton({
                     <button 
                         type="submit"
                         disabled={registering}
-                        className="w-full bg-primary text-white py-4 rounded-2xl font-bold uppercase text-[10px] tracking-[0.2em] flex items-center justify-center gap-3 hover:bg-secondary transition-all active:scale-[0.98] shadow-xl shadow-primary/20"
+                        className="w-full bg-secondary text-white py-3.5 rounded-xl font-bold uppercase text-xs tracking-wider flex items-center justify-center gap-2 hover:bg-primary transition-all active:scale-[0.99] shadow-lg shadow-secondary/10"
                     >
-                        {registering ? <Loader2 size={16} className="animate-spin" /> : <>Continue to Payment <ChevronRight size={14} /></>}
+                        {registering ? <Loader2 size={16} className="animate-spin" /> : <>Continue to Payment <ChevronRight size={15} /></>}
                     </button>
                 </form>
             )}
 
             {/* STEP: PAYMENT ADD */}
             {currentStep === 'payment_add' && (
-                <div className="space-y-6">
-                    <div className="flex justify-between items-center italic">
+                <div className="space-y-5">
+                    <div className="flex justify-between items-center">
                         <div className="flex items-center gap-2 text-primary">
                             <CreditCard size={16} />
-                            <span className="text-[10px] font-bold uppercase tracking-widest">Payment Setup</span>
+                            <span className="text-[11px] font-bold uppercase tracking-wider">Payment Setup</span>
                         </div>
-                        <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-3">
                             {!isProfileComplete(profile) && (
                                 <button 
                                     onClick={() => setCurrentStep('profile')}
-                                    className="text-[9px] font-bold uppercase text-zinc-400 hover:text-primary transition-colors"
+                                    className="text-xs font-semibold text-zinc-500 hover:text-primary transition-colors"
                                 >
                                     Back
                                 </button>
@@ -347,7 +346,7 @@ export default function RegistrationButton({
                             {cards.length > 0 && (
                                 <button 
                                     onClick={() => setCurrentStep('payment_selector')}
-                                    className="text-[9px] font-bold uppercase text-secondary hover:text-primary transition-colors underline underline-offset-4 decoration-secondary/20"
+                                    className="text-xs font-semibold text-secondary hover:text-primary transition-colors underline underline-offset-4 decoration-secondary/25"
                                 >
                                     Switch Card
                                 </button>
@@ -355,9 +354,8 @@ export default function RegistrationButton({
                         </div>
                     </div>
 
-                    
-                    <p className="text-[11px] text-zinc-400 font-medium uppercase leading-relaxed italic">
-                        A valid industrial-grade payment method is required to secure your bidding capacity.
+                    <p className="text-xs text-zinc-500 leading-relaxed">
+                        A valid credit or debit card is required to authorize your refundable bidding hold.
                     </p>
 
                     <Elements stripe={stripePromise} options={{ locale: 'en' }}>
@@ -372,13 +370,13 @@ export default function RegistrationButton({
 
             {/* STEP: PAYMENT SELECTOR */}
             {currentStep === 'payment_selector' && (
-                <div className="space-y-8 italic">
-                    <div className="space-y-2">
-                        <h4 className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Select Authorization Source</h4>
-                        <p className="text-[11px] font-medium text-zinc-300 uppercase leading-relaxed">Choose card for the ${depositAmount.toLocaleString()} security hold.</p>
+                <div className="space-y-6">
+                    <div className="space-y-1">
+                        <h4 className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Select Payment Card</h4>
+                        <p className="text-xs text-zinc-500 leading-relaxed">Choose a card for the ${depositAmount.toLocaleString()} refundable authorization hold.</p>
                     </div>
                     
-                    <div className="space-y-3">
+                    <div className="space-y-2.5">
                         {cards.map((card) => {
                             const isDefault = card.id === profile?.default_payment_method_id;
                             const isSelected = selectedCardId === card.id;
@@ -388,52 +386,52 @@ export default function RegistrationButton({
                                     key={card.id}
                                     onClick={() => setSelectedCardId(card.id)}
                                     className={cn(
-                                        "w-full p-4 rounded-2xl border-2 transition-all flex items-center justify-between group",
+                                        "w-full p-4 rounded-xl border transition-all flex items-center justify-between group",
                                         isSelected 
-                                            ? "bg-secondary border-secondary shadow-xl shadow-secondary/10 text-white" 
-                                            : "bg-zinc-50 border-zinc-100 text-zinc-400 hover:border-zinc-200"
+                                            ? "bg-secondary border-secondary shadow-md text-white" 
+                                            : "bg-zinc-50 border-zinc-200 text-zinc-600 hover:border-zinc-300"
                                     )}
                                 >
                                     <div className="flex items-center gap-3 text-left">
                                         <div className={cn(
-                                            "p-2 rounded-xl transition-colors",
-                                            isSelected ? "bg-white/10" : "bg-white border border-zinc-100 group-hover:bg-primary group-hover:text-white"
+                                            "p-2 rounded-lg transition-colors",
+                                            isSelected ? "bg-white/10 text-white" : "bg-white border border-zinc-200 text-zinc-500"
                                         )}>
-                                            <CreditCard size={16} strokeWidth={isSelected ? 2.5 : 2} />
+                                            <CreditCard size={16} />
                                         </div>
                                         <div>
                                             <div className="flex items-center gap-2">
-                                                <p className="text-xs font-bold uppercase tracking-tight">{card.brand} •••• {card.last4}</p>
+                                                <p className="text-sm font-bold capitalize">{card.brand} •••• {card.last4}</p>
                                                 {isDefault && (
                                                     <span className={cn(
-                                                        "text-[7px] font-black uppercase px-1.5 py-0.5 rounded shadow-sm",
+                                                        "text-[10px] font-bold uppercase px-1.5 py-0.5 rounded",
                                                         isSelected ? "bg-primary text-white" : "bg-secondary text-white"
                                                     )}>Primary</span>
                                                 )}
                                             </div>
-                                            <p className={cn("text-[9px] font-medium uppercase opacity-50", isSelected ? "text-white" : "text-zinc-300")}>Expires {card.exp_month}/{card.exp_year}</p>
+                                            <p className={cn("text-xs mt-0.5", isSelected ? "text-white/70" : "text-zinc-400")}>Expires {card.exp_month}/{card.exp_year}</p>
                                         </div>
                                     </div>
-                                    {isSelected && <ShieldCheck size={18} className="text-primary animate-in zoom-in duration-300" />}
+                                    {isSelected && <ShieldCheck size={18} className="text-primary" />}
                                 </button>
                             );
                         })}
                     </div>
 
-                    <div className="space-y-4">
+                    <div className="space-y-3">
                         <button 
                             onClick={() => setCurrentStep('payment_add')}
-                            className="w-full py-2 text-[10px] font-bold uppercase text-zinc-300 hover:text-primary transition-all flex items-center justify-center gap-2 group"
+                            className="w-full py-2 text-xs font-semibold text-zinc-500 hover:text-primary transition-all flex items-center justify-center gap-1.5"
                         >
-                            <Plus size={14} className="group-hover:rotate-90 transition-transform duration-300" /> Register Another Account
+                            <Plus size={14} /> Add Another Card
                         </button>
 
                         <button 
                             onClick={() => handleRegister(selectedCardId!)}
                             disabled={registering || !selectedCardId}
-                            className="w-full bg-primary text-white py-5 rounded-2xl font-bold uppercase text-xs tracking-[0.2em] flex items-center justify-center gap-3 hover:bg-secondary transition-all active:scale-[0.98] shadow-xl shadow-primary/20 disabled:opacity-50"
+                            className="w-full bg-primary text-white py-3.5 rounded-xl font-bold uppercase text-xs tracking-wider flex items-center justify-center gap-2 hover:bg-secondary transition-all active:scale-[0.99] shadow-lg shadow-primary/20 disabled:opacity-50"
                         >
-                            {registering ? <Loader2 size={18} className="animate-spin" /> : <>Confirm Authorization <ChevronRight size={16} className="text-white/50" /></>}
+                            {registering ? <Loader2 size={16} className="animate-spin" /> : <>Confirm Authorization <ChevronRight size={15} /></>}
                         </button>
                     </div>
                 </div>

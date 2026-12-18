@@ -11,8 +11,8 @@ export default function ResetFiltersButton({ id, isActive }: { id: string, isAct
                 window.dispatchEvent(new Event('reset-auction-grid'));
             }}
             className={cn(
-                "px-5 py-2 text-[10px] font-black uppercase tracking-widest border rounded-xl transition-all whitespace-nowrap",
-                isActive ? "bg-zinc-900 text-white border-zinc-900 shadow-lg" : "bg-white text-zinc-400 border-zinc-100 hover:border-zinc-300"
+                "px-4 py-2 text-xs font-semibold border rounded-xl transition-all whitespace-nowrap",
+                isActive ? "bg-secondary text-white border-secondary shadow-sm" : "bg-white text-zinc-600 border-zinc-200 hover:border-zinc-300 hover:text-secondary"
             )}
         >
             All Items

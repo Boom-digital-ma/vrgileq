@@ -336,43 +336,43 @@ export default function BiddingWidget({ auctionId, eventId, initialPrice, endsAt
   const estTotal = Math.round((estBid + estBp + estTax) * 100) / 100;
 
   return (
-    <div className="sticky top-24 flex flex-col bg-white border border-zinc-200/80 rounded-[32px] p-8 shadow-[0_20px_50px_rgba(11,43,83,0.05)]">
+    <div className="sticky top-24 flex flex-col bg-white border border-zinc-200/80 rounded-3xl p-6 md:p-7 shadow-lg shadow-secondary/5">
       
       {isEnded && (
-        <div className="mb-8 rounded-[20px] bg-secondary px-6 py-5 text-center text-white shadow-lg shadow-secondary/15">
-          <p className="font-display text-4xl font-black italic tracking-[0.18em]">SOLD</p>
+        <div className="mb-6 rounded-2xl bg-secondary px-6 py-4 text-center text-white">
+          <p className="font-display text-3xl font-bold tracking-[0.18em]">SOLD</p>
         </div>
       )}
 
       {isAdmin && (
-          <div className="mb-8 p-6 bg-secondary rounded-[24px] text-white flex flex-col gap-4 shadow-xl shadow-secondary/20">
-              <div className="flex items-center gap-4">
-                  <div className="bg-white/10 p-3 rounded-2xl backdrop-blur-md">
-                      <Shield className="h-6 w-6 text-teal-400" />
+          <div className="mb-6 p-5 bg-secondary rounded-2xl text-white flex flex-col gap-3.5 shadow-md">
+              <div className="flex items-center gap-3.5">
+                  <div className="bg-white/10 p-2.5 rounded-xl">
+                      <Shield className="h-5 w-5 text-teal-400" />
                   </div>
                   <div>
-                      <div className="text-[10px] font-black uppercase tracking-[0.2em] text-teal-400">Admin Control</div>
-                      <div className="text-sm font-bold uppercase italic tracking-tighter">Manage this lot directly</div>
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-teal-400">Admin Controls</div>
+                      <div className="text-sm font-semibold">Manage this lot directly</div>
                   </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                  <Link href={`/admin/auctions/edit/${auctionId}`} className="flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 py-3 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all">
+              <div className="grid grid-cols-2 gap-2.5">
+                  <Link href={`/admin/auctions/edit/${auctionId}`} className="flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 py-2.5 rounded-xl text-xs font-semibold transition-all">
                       <Edit3 size={14} /> Edit Lot
                   </Link>
-                  <Link href={`/admin/auctions/${auctionId}`} className="flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 py-3 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all">
-                      <Eye size={14} /> Analytics
+                  <Link href={`/admin/auctions/${auctionId}`} className="flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 py-2.5 rounded-xl text-xs font-semibold transition-all">
+                      <Eye size={14} /> Details
                   </Link>
               </div>
           </div>
       )}
 
       {userProfile && !userProfile.default_payment_method_id && !isAdmin && (
-          <Link href="/profile" className="mb-8 p-6 bg-rose-500 rounded-[24px] text-white flex items-center justify-between group transition-all hover:bg-rose-600 shadow-xl animate-pulse">
-              <div className="flex items-center gap-4">
-                  <div className="bg-white/20 p-3 rounded-2xl backdrop-blur-md"><AlertCircle className="h-6 w-6" /></div>
+          <Link href="/profile" className="mb-6 p-4 bg-rose-500 rounded-2xl text-white flex items-center justify-between group transition-all hover:bg-rose-600 shadow-md">
+              <div className="flex items-center gap-3.5">
+                  <div className="bg-white/20 p-2.5 rounded-xl"><AlertCircle className="h-5 w-5" /></div>
                   <div>
-                      <div className="text-xs font-black uppercase tracking-[0.2em] leading-none mb-1">Action Required</div>
-                      <div className="text-sm font-bold uppercase italic tracking-tighter">Add card to bid</div>
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-white/80 mb-0.5">Action Required</div>
+                      <div className="text-sm font-bold">Add a payment card to bid</div>
                   </div>
               </div>
               <ChevronRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
@@ -380,115 +380,116 @@ export default function BiddingWidget({ auctionId, eventId, initialPrice, endsAt
       )}
 
       {isWinning && isStarted && !isEnded && (
-          <div className="mb-8 bg-emerald-500 rounded-[24px] p-6 text-white shadow-xl shadow-emerald-500/20">
-              <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-4">
-                      <div className="bg-white/20 p-3 rounded-2xl backdrop-blur-md"><Trophy className="h-6 w-6" /></div>
+          <div className="mb-6 bg-emerald-600 rounded-2xl p-4 text-white shadow-md">
+              <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-3.5">
+                      <div className="bg-white/20 p-2.5 rounded-xl"><Trophy className="h-5 w-5" /></div>
                       <div>
-                          <div className="text-[10px] font-black uppercase tracking-[0.2em] leading-none mb-1">High Bidder</div>
-                          <div className="text-lg font-bold uppercase italic tracking-tighter">You are in the lead</div>
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-white/80">High Bidder</div>
+                          <div className="text-base font-bold font-display">You are in the lead</div>
                       </div>
                   </div>
                   {isProxyActive && (
-                      <div className="bg-white/20 px-3 py-1 rounded-full text-[8px] font-black uppercase tracking-widest border border-white/30 backdrop-blur-md">Proxy Active</div>
+                      <div className="bg-white/20 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border border-white/25">Max Bid Active</div>
                   )}
               </div>
           </div>
       )}
 
       {isOutbid && isStarted && !isEnded && (
-          <div className="mb-8 bg-rose-500 rounded-[24px] p-6 text-white shadow-xl shadow-rose-500/20 animate-pulse">
-              <div className="flex items-center gap-4">
-                  <div className="bg-white/20 p-3 rounded-2xl backdrop-blur-md"><Zap className="h-6 w-6" /></div>
+          <div className="mb-6 bg-rose-500 rounded-2xl p-4 text-white shadow-md">
+              <div className="flex items-center gap-3.5">
+                  <div className="bg-white/20 p-2.5 rounded-xl"><Zap className="h-5 w-5" /></div>
                   <div>
-                      <div className="text-[10px] font-black uppercase tracking-[0.2em] leading-none mb-1">Outbid</div>
-                      <div className="text-lg font-bold uppercase italic tracking-tighter">Bid again to win</div>
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-white/80">Outbid</div>
+                      <div className="text-base font-bold font-display">Bid again to take the lead</div>
                   </div>
               </div>
           </div>
       )}
+
       {!isEnded && (
-        <div className="mb-10 flex items-center justify-between">
+        <div className="mb-6 flex items-center justify-between pb-6 border-b border-zinc-100">
           <div>
-            <div className={cn("text-[9px] font-bold uppercase tracking-[0.3em]", isComingSoon ? "text-amber-600" : (isUrgent ? "text-rose-500" : "text-zinc-400"))}>
+            <div className={cn("text-[10px] font-bold uppercase tracking-wider mb-1", isComingSoon ? "text-amber-600" : (isUrgent ? "text-rose-500" : "text-zinc-400"))}>
               {isComingSoon ? "Catalog Preview" : (isUrgent ? "Auction Closing Soon" : (!isStarted ? "Starts In" : "Time Remaining"))}
             </div>
-            <div className={cn("text-4xl font-bold tabular-nums font-display tracking-tight italic", isComingSoon ? "text-amber-600" : (isUrgent ? "text-rose-600 animate-in fade-in" : "text-secondary"))}>
+            <div className={cn("text-3xl md:text-4xl font-bold tabular-nums font-display tracking-tight", isComingSoon ? "text-amber-600" : (isUrgent ? "text-rose-600" : "text-secondary"))}>
               {isComingSoon ? "Coming Soon" : (mounted ? timeLeft : <span className="opacity-0">--:--:--</span>)}
             </div>
           </div>
-          <div className={cn("p-3 rounded-2xl transition-all duration-500", isComingSoon ? "bg-amber-50 text-amber-600 border border-amber-200" : (isUrgent ? "bg-rose-500 text-white shadow-lg shadow-rose-500/20 scale-110" : "bg-white text-zinc-300 border border-zinc-100"))}>
-              {isComingSoon ? <Clock className="h-6 w-6" /> : <Timer className={cn("h-6 w-6", isUrgent && "animate-pulse")} />}
+          <div className={cn("p-3 rounded-2xl transition-all", isComingSoon ? "bg-amber-50 text-amber-600 border border-amber-200" : (isUrgent ? "bg-rose-500 text-white shadow-md" : "bg-zinc-50 text-zinc-400 border border-zinc-200/80"))}>
+              {isComingSoon ? <Clock className="h-5 w-5" /> : <Timer className={cn("h-5 w-5", isUrgent && "animate-pulse")} />}
           </div>
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-8 mb-10">
+      <div className="grid grid-cols-2 gap-6 mb-6">
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-400 mb-2 italic">Current Bid</div>
-          <div className="text-3xl font-bold text-primary font-display italic tracking-tight" suppressHydrationWarning>
+          <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Current Bid</div>
+          <div className="text-3xl font-bold text-primary font-display tracking-tight tabular-nums" suppressHydrationWarning>
             ${mounted ? realtimePrice.toLocaleString() : realtimePrice.toString()}
           </div>
         </div>
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-400 mb-2 italic">Next Min Bid</div>
-          <div className="text-3xl font-bold text-secondary/40 font-display italic tracking-tight" suppressHydrationWarning>
+          <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Next Min Bid</div>
+          <div className="text-3xl font-bold text-secondary/50 font-display tracking-tight tabular-nums" suppressHydrationWarning>
             ${mounted ? minBid.toLocaleString() : minBid.toString()}
           </div>
         </div>
       </div>
 
       {!isEnded && (
-        <form onSubmit={handleBid} className="mb-8 flex flex-col gap-5" noValidate>
+        <form onSubmit={handleBid} className="mb-7 flex flex-col gap-4" noValidate>
         <div className="relative group/input">
-          <label className="absolute -top-2 left-4 bg-white px-2 text-[10px] font-bold uppercase tracking-widest text-zinc-400 z-10 group-focus-within/input:text-primary transition-colors">
-            {isAdmin ? "Bid Simulation (Disabled)" : "Place Your Bid / Max Bid"}
+          <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-500 ml-1 mb-1.5">
+            {isAdmin ? "Bid Input (Admin Preview)" : "Your Bid / Max Bid"}
           </label>
           <div className="relative">
-            <span className="absolute left-5 top-1/2 -translate-y-1/2 text-zinc-300 text-xl font-bold font-display">$</span>
+            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 text-xl font-bold font-display">$</span>
             <input
               type="number" step="any" disabled={isAdmin || isEnded || !isStarted} min={isWinning ? realtimePrice : minBid}
               value={bidAmount} onChange={(e) => setBidAmount(Number(e.target.value))}
-              className="w-full bg-zinc-50 border-2 border-zinc-100 rounded-2xl py-5 pl-10 pr-6 text-2xl font-bold text-secondary focus:outline-none focus:border-primary/20 focus:bg-white transition-all font-display italic outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full bg-zinc-50 border border-zinc-200 rounded-xl py-3.5 pl-9 pr-4 text-2xl font-bold text-secondary focus:outline-none focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/10 transition-all font-display tabular-nums disabled:opacity-50 disabled:cursor-not-allowed"
             />
           </div>
         </div>
 
         {userProfile && (
              <button type="button" onClick={handleToggleWatch} disabled={loadingWatch} className={cn(
-                 "flex items-center justify-center gap-2 py-3 rounded-xl text-[10px] font-bold uppercase tracking-widest border transition-all",
-                 isWatched ? "bg-amber-50 border-amber-200 text-amber-500 shadow-sm shadow-amber-500/10" : "bg-zinc-50 border-zinc-100 text-zinc-400 hover:text-amber-500 hover:border-amber-200"
+                 "flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-semibold border transition-all",
+                 isWatched ? "bg-amber-50 border-amber-200 text-amber-600" : "bg-zinc-50 border-zinc-200 text-zinc-500 hover:text-amber-600 hover:border-amber-200"
              )}>
                  {loadingWatch ? <Loader2 size={14} className="animate-spin" /> : <Star size={14} className={isWatched ? "fill-amber-500 text-amber-500" : ""} />}
                  {isWatched ? "In Watchlist" : "Add to Watchlist"}
              </button>
         )}
 
-        <div role="note" className="rounded-[20px] border border-primary/30 bg-secondary px-5 py-4 text-white shadow-lg shadow-secondary/10">
+        <div role="note" className="rounded-2xl border border-primary/25 bg-secondary px-5 py-4 text-white">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-2">
-              <AlertCircle size={18} className="shrink-0 text-primary" />
-              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-white/70">Buyer&apos;s Premium</p>
+              <AlertCircle size={16} className="shrink-0 text-primary" />
+              <p className="text-[11px] font-bold uppercase tracking-wider text-white/75">Buyer&apos;s Premium</p>
             </div>
-            <p className="font-display text-3xl font-black leading-none text-primary">{premiumPercent}%</p>
+            <p className="font-display text-2xl font-bold leading-none text-primary">{premiumPercent}%</p>
           </div>
           {taxPercent > 0 && (
-            <div className="mt-2.5 flex items-center justify-between text-[11px] font-bold text-white/75">
-              <span className="uppercase tracking-wider text-[10px] text-white/60">Sales Tax</span>
-              <span className="font-black text-white">{taxPercent}%</span>
+            <div className="mt-2 flex items-center justify-between text-xs font-medium text-white/75">
+              <span>Sales Tax</span>
+              <span className="font-bold text-white">{taxPercent}%</span>
             </div>
           )}
           <div className="mt-3 border-t border-white/15 pt-3 flex items-baseline justify-between gap-3">
             <div>
-              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-white/60">Your total</p>
-              <p className="mt-0.5 text-sm font-black">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-white/60">Estimated Total</p>
+              <p className="mt-0.5 text-xs font-semibold text-white/90">
                 Winning Bid + {premiumPercent}% BP{taxPercent > 0 ? ` + ${taxPercent}% Tax` : ''}
               </p>
             </div>
             {estBid > 0 && (
               <div className="text-right shrink-0">
-                <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-white/50">Est. at ${estBid.toLocaleString('en-US')}</p>
-                <p className="text-sm font-black text-primary tabular-nums">
+                <p className="text-[10px] font-medium text-white/60">At ${estBid.toLocaleString('en-US')}</p>
+                <p className="text-sm font-bold text-primary tabular-nums">
                   ${estTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </p>
               </div>
@@ -497,43 +498,43 @@ export default function BiddingWidget({ auctionId, eventId, initialPrice, endsAt
         </div>
 
         <button type="submit" disabled={loading || isEnded || !isStarted || isAdmin} className={cn(
-            "w-full py-5 rounded-[20px] font-bold text-base transition-all active:scale-[0.98] shadow-xl flex items-center justify-center gap-3 disabled:opacity-50 disabled:grayscale font-display italic uppercase tracking-tight",
-            isAdmin ? "bg-zinc-100 text-zinc-400 cursor-not-allowed shadow-none" : "bg-secondary text-white hover:bg-primary shadow-secondary/10"
+            "w-full py-4 rounded-xl font-bold text-sm transition-all active:scale-[0.99] shadow-lg flex items-center justify-center gap-2.5 disabled:opacity-50 disabled:grayscale uppercase tracking-wider",
+            isAdmin ? "bg-zinc-100 text-zinc-400 cursor-not-allowed shadow-none" : "bg-secondary text-white hover:bg-primary shadow-secondary/15"
           )}>
-          {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : (isAdmin ? <Shield className="h-6 w-6" /> : (isEnded ? <Lock className="h-6 w-6" /> : (isStarted ? <Gavel className="h-6 w-6" /> : <Clock className="h-6 w-6" />)))}
-          {isAdmin ? "ADMIN MODE: CANNOT BID" : (isEnded ? "Bidding Closed" : (isComingSoon ? "Coming Soon — Bidding Locked" : (!isStarted ? "Bidding Not Started" : (loadingProfile ? "Loading..." : (userProfile ? `Place Bid $${mounted ? bidAmount.toLocaleString() : bidAmount.toString()}` : "Sign In to Bid")))))}
+          {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : (isAdmin ? <Shield className="h-5 w-5" /> : (isEnded ? <Lock className="h-5 w-5" /> : (isStarted ? <Gavel className="h-5 w-5" /> : <Clock className="h-5 w-5" />)))}
+          {isAdmin ? "Admin Preview" : (isEnded ? "Bidding Closed" : (isComingSoon ? "Coming Soon — Bidding Locked" : (!isStarted ? "Bidding Not Started" : (loadingProfile ? "Loading..." : (userProfile ? `Place Bid $${mounted ? bidAmount.toLocaleString() : bidAmount.toString()}` : "Sign In to Bid")))))}
         </button>
         </form>
       )}
 
       <div>
-        <div className="flex items-center justify-between mb-6 px-2">
-            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-400">
-                <History className="h-3.5 w-3.5" /> <span>Real-time Activity</span>
+        <div className="flex items-center justify-between mb-4 px-1">
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+                <History className="h-3.5 w-3.5 text-primary" /> <span>Bid History</span>
             </div>
-            {isAdmin && <div className="bg-teal-100 text-teal-700 px-2 py-1 rounded-md text-[8px] font-black uppercase tracking-widest italic">Detailed View</div>}
+            {isAdmin && <div className="bg-teal-50 text-teal-700 border border-teal-200 px-2 py-0.5 rounded-md text-[10px] font-semibold">Admin View</div>}
         </div>
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           {sortedBids.slice(0, isAdmin ? 20 : 5).map((bid, i) => {
             const isTopBid = i === 0;
             const bidderName = isAdmin ? (bid.profiles?.full_name || 'Anonymous') : `Bidder #${bid.user_id?.slice(0,4)}`;
             return (
-              <div key={i} className={cn("flex justify-between items-center p-4 rounded-2xl border transition-all", isTopBid ? "bg-emerald-50/50 border-emerald-200 shadow-sm" : "bg-zinc-50/30 border-zinc-50 hover:bg-white hover:border-zinc-100")}>
+              <div key={i} className={cn("flex justify-between items-center p-3.5 rounded-xl border transition-all", isTopBid ? "bg-emerald-50/60 border-emerald-200" : "bg-zinc-50/60 border-zinc-200/60")}>
                 <div className="flex flex-col">
-                  <span className={cn("text-[10px] font-bold uppercase tracking-tight flex items-center gap-1.5", isAdmin ? "text-primary" : "text-secondary")}>{isAdmin && <User size={10} />}{bidderName}</span>
-                  <div className="flex items-center gap-2">
-                    <span className={cn("text-[9px] font-black uppercase tracking-widest", isTopBid ? "text-emerald-600" : "text-zinc-400")}>{isTopBid ? "Winning!" : "Outbid."}</span>
-                    <span className="text-[8px] font-medium text-zinc-300 uppercase tracking-widest italic">• {mounted ? new Date(bid.created_at).toLocaleTimeString() : "--:--:--"}</span>
+                  <span className={cn("text-xs font-semibold flex items-center gap-1.5", isAdmin ? "text-primary" : "text-secondary")}>{isAdmin && <User size={11} />}{bidderName}</span>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className={cn("text-[10px] font-bold uppercase tracking-wider", isTopBid ? "text-emerald-600" : "text-zinc-400")}>{isTopBid ? "Winning" : "Outbid"}</span>
+                    <span className="text-[11px] text-zinc-400">• {mounted ? new Date(bid.created_at).toLocaleTimeString() : "--:--:--"}</span>
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-lg font-bold font-display italic tracking-tight transition-colors" suppressHydrationWarning>${mounted ? bid.amount.toLocaleString() : bid.amount.toString()}</div>
-                  {isAdmin && bid.max_amount && <div className="text-[8px] font-black text-rose-500 uppercase tracking-widest mt-1" suppressHydrationWarning>Proxy: ${mounted ? bid.max_amount.toLocaleString() : bid.max_amount.toString()}</div>}
+                  <div className="text-base font-bold font-display tabular-nums text-secondary" suppressHydrationWarning>${mounted ? bid.amount.toLocaleString() : bid.amount.toString()}</div>
+                  {isAdmin && bid.max_amount && <div className="text-[10px] font-semibold text-rose-600 mt-0.5" suppressHydrationWarning>Max: ${mounted ? bid.max_amount.toLocaleString() : bid.max_amount.toString()}</div>}
                 </div>
               </div>
             );
           })}
-          {sortedBids.length === 0 && <div className="text-center py-8 border-2 border-dashed border-zinc-100 rounded-2xl"><p className="text-[10px] font-bold text-zinc-300 uppercase italic">Waiting for first bid...</p></div>}
+          {sortedBids.length === 0 && <div className="text-center py-7 border border-dashed border-zinc-200 rounded-2xl"><p className="text-xs font-medium text-zinc-400">No bids yet — be the first to bid!</p></div>}
         </div>
       </div>
 
@@ -544,7 +545,7 @@ export default function BiddingWidget({ auctionId, eventId, initialPrice, endsAt
         title="Bidding Authorization"
         maxWidth="max-w-md"
       >
-        <div className="p-6 sm:p-8">
+        <div className="p-6 sm:p-7">
           <RegistrationButton eventId={eventId} depositAmount={depositAmount} />
         </div>
       </Modal>

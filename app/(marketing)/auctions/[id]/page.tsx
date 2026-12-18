@@ -130,9 +130,9 @@ export default async function AuctionDetailPage({ params }: { params: Promise<{ 
 
       {/* Back Navigation Bar */}
       <div className="border-b border-zinc-100 bg-white sticky top-16 z-30">
-        <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6">
-            <Link href={`/events/${parentEventSlug}`} className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-zinc-400 hover:text-primary transition-all group">
-                <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
+        <div className="mx-auto max-w-7xl px-6 py-3">
+            <Link href={`/events/${parentEventSlug}`} className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-500 hover:text-primary transition-colors group">
+                <ArrowLeft size={14} className="group-hover:-translate-x-0.5 transition-transform" />
                 Back to Event
             </Link>
         </div>

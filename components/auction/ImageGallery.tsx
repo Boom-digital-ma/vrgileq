@@ -178,10 +178,10 @@ export default function ImageGallery({ images, title = "Auction Lot", isOpen, on
             </div>
 
             {/* Mini Footer / Info */}
-            <div className="px-8 py-4 bg-white border-t border-zinc-100 flex justify-between items-center">
-                <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400 italic">{title}</span>
+            <div className="px-6 py-4 bg-white border-t border-zinc-100 flex justify-between items-center">
+                <span className="text-xs font-semibold text-zinc-600 truncate pr-4">{title}</span>
                 {validImages.length > 1 && (
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-3 shrink-0">
                         <button
                           type="button"
                           aria-label="Previous image"
@@ -189,11 +189,11 @@ export default function ImageGallery({ images, title = "Auction Lot", isOpen, on
                             event.stopPropagation();
                             prevImage();
                           }}
-                          className="rounded-full p-2 text-zinc-400 transition-colors hover:bg-zinc-50 hover:text-primary"
+                          className="rounded-full p-2 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-primary"
                         >
-                          <ChevronLeft size={20} />
+                          <ChevronLeft size={18} />
                         </button>
-                        <span className="text-[9px] font-bold text-zinc-400 uppercase tabular-nums">{selectedIndex + 1} / {validImages.length}</span>
+                        <span className="text-xs font-semibold text-zinc-500 tabular-nums">{selectedIndex + 1} / {validImages.length}</span>
                         <button
                           type="button"
                           aria-label="Next image"
@@ -201,9 +201,9 @@ export default function ImageGallery({ images, title = "Auction Lot", isOpen, on
                             event.stopPropagation();
                             nextImage();
                           }}
-                          className="rounded-full p-2 text-zinc-400 transition-colors hover:bg-zinc-50 hover:text-primary"
+                          className="rounded-full p-2 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-primary"
                         >
-                          <ChevronRight size={20} />
+                          <ChevronRight size={18} />
                         </button>
                     </div>
                 )}

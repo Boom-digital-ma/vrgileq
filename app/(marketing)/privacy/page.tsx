@@ -4,209 +4,203 @@ import LegalNavigation from "@/components/legal/LegalNavigation";
 export default function PrivacyPage() {
   const principles = [
     { title: "Data Security", icon: Lock, desc: "Technical, administrative, and physical safeguards designed to protect Personal Data." },
-    { title: "Transparency", icon: Eye, desc: "Clear disclosure of all data collected during registration and bidding phases." },
-    { title: "Compliance", icon: ShieldCheck, desc: "Adherence to VCDPA (Virginia), GDPR (EEA/UK), and CCPA/CPRA (California) standards." },
-    { title: "User Rights", icon: UserCheck, desc: "Rights to access, correction, deletion, and portability of your personal information." }
+    { title: "Transparency", icon: Eye, desc: "Clear disclosure of all data collected during registration and bidding." },
+    { title: "Compliance", icon: ShieldCheck, desc: "Adherence to VCDPA (Virginia), GDPR (EEA/UK), and CCPA/CPRA standards." },
+    { title: "User Rights", icon: UserCheck, desc: "Rights to access, correction, deletion, and portability of your information." }
   ];
 
   return (
-    <div className="bg-zinc-50 font-sans antialiased text-secondary italic">
-      {/* SaaS Premium Header */}
-      <section className="relative overflow-hidden border-b border-zinc-100 bg-white px-6 py-10 md:py-12">
-        <div className="relative z-10 mx-auto max-w-7xl text-center">
-            <div className="mb-4 flex items-center justify-center gap-2">
-                <div className="h-[1px] w-6 bg-primary" />
-                <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-primary">Legal Framework</span>
-                <div className="h-[1px] w-6 bg-primary" />
+    <div className="bg-zinc-50 font-sans antialiased text-secondary">
+      {/* Page Header (White) */}
+      <section className="relative overflow-hidden border-b border-zinc-200/70 bg-white py-12 md:py-14">
+        <div className="relative z-10 mx-auto max-w-7xl px-6 text-center">
+            <div className="mb-3 flex items-center justify-center gap-2.5">
+                <div className="h-[1px] w-7 bg-primary" />
+                <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-primary">Legal &amp; Privacy</span>
+                <div className="h-[1px] w-7 bg-primary" />
             </div>
-            <h1 className="mb-4 text-4xl font-black leading-none tracking-tighter text-secondary font-display uppercase md:text-5xl">
-                Privacy <br/> <span className="text-primary">Policy</span>.
+            <h1 className="mb-3 text-4xl font-bold leading-tight tracking-tight text-secondary font-display md:text-5xl">
+                Privacy <span className="text-primary">Policy.</span>
             </h1>
-            <p className="max-w-xl mx-auto text-zinc-400 text-base md:text-lg font-medium leading-relaxed uppercase">
+            <p className="max-w-xl mx-auto text-zinc-500 text-base md:text-lg leading-relaxed">
                 Effective date: April 11, 2024. Operated by Cannella Pan LLC.
             </p>
         </div>
       </section>
 
-      <div className="border-b border-zinc-100 bg-white px-6 py-4">
-        <LegalNavigation current="privacy" />
+      <div className="border-b border-zinc-200/70 bg-white py-4">
+        <div className="mx-auto max-w-7xl px-6">
+          <LegalNavigation current="privacy" />
+        </div>
       </div>
 
-      {/* Principles Grid */}
-      <section className="px-6 py-10 md:py-12">
-        <div className="max-w-5xl mx-auto">
-            <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Principles + Policy Text (Soft Gray) */}
+      <section className="bg-zinc-50 py-12 md:py-16">
+        <div className="mx-auto max-w-7xl px-6 space-y-8">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {principles.map((p, i) => (
-                    <div key={i} className="rounded-[24px] border border-zinc-100 bg-white p-5 shadow-sm transition-all hover:shadow-xl hover:shadow-secondary/5">
+                    <div key={i} className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm transition-all hover:border-primary/25">
                         <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                            <p.icon size={20} />
+                            <p.icon size={19} />
                         </div>
-                        <h3 className="text-sm font-bold text-secondary uppercase font-display mb-2">{p.title}</h3>
-                        <p className="text-zinc-400 text-[10px] font-medium leading-relaxed uppercase">{p.desc}</p>
+                        <h3 className="text-base font-bold text-secondary font-display mb-1.5">{p.title}</h3>
+                        <p className="text-zinc-500 text-xs sm:text-sm leading-relaxed">{p.desc}</p>
                     </div>
                 ))}
             </div>
 
             {/* Comprehensive Legal Text */}
-            <div className="space-y-6 rounded-[32px] border border-zinc-100 bg-white p-6 text-[11px] font-medium leading-relaxed text-zinc-500 uppercase italic shadow-sm md:p-9">
-                
+            <div className="space-y-8 rounded-3xl border border-zinc-200/80 bg-white p-6 text-sm leading-relaxed text-zinc-600 shadow-sm md:p-10">
+
                 <div className="space-y-3">
-                    <h2 className="border-b border-zinc-50 pb-3 text-sm font-black uppercase text-secondary">Privacy Policy</h2>
-                    <p>Effective date: April 11, 2024</p>
-                    <p>Virginialiquidation.com (“Virginialiquidation.com”, “we”, “us”, or “our”) is operated by Cannella Pan LLC (“Cannella Pan”). This Privacy Policy describes how we collect, use, disclose, and protect information about you when you use our website at www.virginialiquidation.com (the “Service”).</p>
+                    <h2 className="border-b border-zinc-100 pb-3 text-xl font-bold text-secondary font-display">Privacy Policy</h2>
+                    <p className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Effective date: April 11, 2024</p>
+                    <p>Virginialiquidation.com (&ldquo;Virginialiquidation.com&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;, or &ldquo;our&rdquo;) is operated by Cannella Pan LLC (&ldquo;Cannella Pan&rdquo;). This Privacy Policy describes how we collect, use, disclose, and protect information about you when you use our website at www.virginialiquidation.com (the &ldquo;Service&rdquo;).</p>
                     <p>By accessing or using the Service, you acknowledge that you have read and understood this Privacy Policy. If you do not agree, please do not use the Service.</p>
                 </div>
 
-                <div className="space-y-3">
-                    <h2 className="border-b border-zinc-50 pb-3 text-sm font-black uppercase text-secondary">1. Definitions</h2>
-                    <p>Service means the website www.virginialiquidation.com and any related online services operated by Cannella Pan LLC.</p>
-                    <p>Personal Data means information relating to an identified or identifiable natural person (for example, a name, email address, or other identifier).</p>
-                    <p>Usage Data means information collected automatically through the Service, such as IP address, browser type, and pages visited.</p>
-                    <p>Cookies means small text files placed on your device to store information and recognize your browser.</p>
-                    <p>Data Controller means the person or entity that determines the purposes and means of processing Personal Data. For the purposes of this Privacy Policy, Cannella Pan LLC is the Data Controller of your Personal Data.</p>
-                    <p>Data Processor or Service Provider means any person or entity that processes Personal Data on behalf of the Data Controller.</p>
-                    <p>Data Subject or User means any individual using the Service and whose Personal Data is processed.</p>
+                <div className="space-y-2.5">
+                    <h2 className="border-b border-zinc-100 pb-2.5 text-base font-bold text-secondary font-display">1. Definitions</h2>
+                    <p><strong className="text-secondary">Service</strong> means the website www.virginialiquidation.com and any related online services operated by Cannella Pan LLC.</p>
+                    <p><strong className="text-secondary">Personal Data</strong> means information relating to an identified or identifiable natural person (for example, a name, email address, or other identifier).</p>
+                    <p><strong className="text-secondary">Usage Data</strong> means information collected automatically through the Service, such as IP address, browser type, and pages visited.</p>
+                    <p><strong className="text-secondary">Cookies</strong> means small text files placed on your device to store information and recognize your browser.</p>
+                    <p><strong className="text-secondary">Data Controller</strong> means the person or entity that determines the purposes and means of processing Personal Data. For the purposes of this Privacy Policy, Cannella Pan LLC is the Data Controller of your Personal Data.</p>
+                    <p><strong className="text-secondary">Data Processor or Service Provider</strong> means any person or entity that processes Personal Data on behalf of the Data Controller.</p>
+                    <p><strong className="text-secondary">Data Subject or User</strong> means any individual using the Service and whose Personal Data is processed.</p>
                 </div>
 
                 <div className="space-y-3">
-                    <h2 className="border-b border-zinc-50 pb-3 text-sm font-black uppercase text-secondary">2. Information We Collect</h2>
+                    <h2 className="border-b border-zinc-100 pb-2.5 text-base font-bold text-secondary font-display">2. Information We Collect</h2>
                     <div className="space-y-3">
-                        <h3 className="text-primary font-bold">2.1 Personal Data</h3>
+                        <h3 className="text-sm font-bold text-primary">2.1 Personal Data</h3>
                         <p>We may collect the following categories of Personal Data when you use the Service, register an account, place bids, purchase goods, or contact us:</p>
-                        <p>First and last name</p>
-                        <p>Email address</p>
-                        <p>Telephone number</p>
-                        <p>Billing and shipping address (including city, state, postal code, and country)</p>
-                        <p>Account credentials (such as username and password)</p>
-                        <p>Payment-related information (processed by third-party payment processors)</p>
-                        <p>Any other information you choose to provide to us in forms, emails, or communications</p>
+                        <ul className="list-disc list-inside space-y-1 ml-2">
+                            <li>First and last name</li>
+                            <li>Email address and telephone number</li>
+                            <li>Billing and shipping address (including city, state, postal code, and country)</li>
+                            <li>Account credentials (such as username and password)</li>
+                            <li>Payment-related information (processed by third-party payment processors)</li>
+                            <li>Any other information you choose to provide to us in forms, emails, or communications</li>
+                        </ul>
                         <p>We ask you not to provide sensitive Personal Data (such as social security numbers, financial account login credentials, medical information, or information relating to racial or ethnic origin, political opinions, or religious beliefs) unless strictly necessary and requested.</p>
 
-                        <h3 className="mt-5 font-bold text-primary">2.2 Usage Data</h3>
-                        <p>When you access the Service, we may automatically collect certain Usage Data, including:</p>
-                        <p>Internet Protocol (IP) address</p>
-                        <p>Browser type and version</p>
-                        <p>Device type and operating system</p>
-                        <p>Referring pages and exit pages</p>
-                        <p>Pages and items viewed on the Service</p>
-                        <p>Dates and times of visits, and time spent on pages</p>
-                        <p>Unique device identifiers and other diagnostic data</p>
+                        <h3 className="pt-2 text-sm font-bold text-primary">2.2 Usage Data</h3>
+                        <p>When you access the Service, we may automatically collect certain Usage Data, including IP address, browser type and version, device type and operating system, referring/exit pages, pages and items viewed, dates and times of visits, and diagnostic data.</p>
 
-                        <h3 className="mt-5 font-bold text-primary">2.3 Location Data</h3>
+                        <h3 className="pt-2 text-sm font-bold text-primary">2.3 Location Data</h3>
                         <p>With your consent, we may collect and process approximate or precise location information derived from your device or IP address in order to display relevant sales, auctions, or services in your area. You can control collection of location data through your device or browser settings, but some features may not function properly without it.</p>
 
-                        <h3 className="mt-5 font-bold text-primary">2.4 Cookies and Similar Technologies</h3>
-                        <p>We use Cookies and similar tracking technologies (such as pixels, tags, and scripts) to: Operate and secure the Service, Remember your preferences and settings, Analyze how the Service is used, Support advertising and marketing efforts.</p>
+                        <h3 className="pt-2 text-sm font-bold text-primary">2.4 Cookies and Similar Technologies</h3>
+                        <p>We use Cookies and similar tracking technologies (such as pixels, tags, and scripts) to operate and secure the Service, remember your preferences and settings, analyze how the Service is used, and support advertising and marketing efforts.</p>
                         <p>You can instruct your browser to refuse Cookies or to indicate when a Cookie is being sent. If you disable Cookies, some portions of the Service may not function properly.</p>
-                        <p>Types of Cookies we use include: Session Cookies (needed to operate the Service and manage sessions), Preference Cookies (remembering settings such as language and region), Security Cookies (helping detect and prevent security incidents), Analytics/Advertising Cookies (measuring use of the Service and supporting advertising or remarketing, where applicable).</p>
+                        <p>Types of Cookies we use include: Session Cookies, Preference Cookies, Security Cookies, and Analytics/Advertising Cookies.</p>
                     </div>
                 </div>
 
-                <div className="space-y-3">
-                    <h2 className="text-sm font-black text-secondary border-b border-zinc-50 pb-4 uppercase">3. How We Use Your Information</h2>
-                    <div className="space-y-3">
-                        <p>We use Personal Data and Usage Data for the following purposes:</p>
-                        <p><strong>Providing the Service:</strong> To create and manage your account, To enable bidding, purchasing, payment, and order fulfillment, To administer auctions, sales, and related activities.</p>
-                        <p><strong>Customer Service and Communications:</strong> To respond to inquiries and provide customer support, To send you confirmations, invoices, technical notices, security alerts, and administrative messages.</p>
-                        <p><strong>Improving and Securing the Service:</strong> To monitor and analyze usage and performance, To develop new features, services, and offerings, To detect, prevent, and address fraud, abuse, and technical issues.</p>
-                        <p><strong>Marketing and Promotions:</strong> To send you newsletters, promotional materials, and information about auctions, sales, and services that may be of interest to you. You may opt out of marketing emails at any time by using the unsubscribe link in our emails or contacting us.</p>
-                        <p><strong>Legal and Compliance:</strong> To comply with applicable laws, regulations, and legal processes, To enforce our Terms and Conditions, protect our rights, property, and safety, and that of users or others.</p>
-                        <p>We will only process your Personal Data where we have a lawful basis to do so, which may include your consent, performance of a contract with you, our legitimate interests (such as operating and improving the Service), and compliance with legal obligations.</p>
-                    </div>
+                <div className="space-y-2.5">
+                    <h2 className="border-b border-zinc-100 pb-2.5 text-base font-bold text-secondary font-display">3. How We Use Your Information</h2>
+                    <p>We use Personal Data and Usage Data for the following purposes:</p>
+                    <p><strong className="text-secondary">Providing the Service:</strong> To create and manage your account, enable bidding, purchasing, payment, and order fulfillment, and administer auctions and sales.</p>
+                    <p><strong className="text-secondary">Customer Service and Communications:</strong> To respond to inquiries, provide customer support, and send confirmations, invoices, security alerts, and administrative messages.</p>
+                    <p><strong className="text-secondary">Improving and Securing the Service:</strong> To monitor usage and performance, develop new features, and detect, prevent, and address fraud, abuse, and technical issues.</p>
+                    <p><strong className="text-secondary">Marketing and Promotions:</strong> To send newsletters and information about auctions and events. You may opt out of marketing emails at any time via the unsubscribe link or by contacting us.</p>
+                    <p><strong className="text-secondary">Legal and Compliance:</strong> To comply with applicable laws, enforce our Terms and Conditions, and protect our rights, property, and safety.</p>
+                    <p>We will only process your Personal Data where we have a lawful basis to do so, including your consent, performance of a contract, legitimate interests, and compliance with legal obligations.</p>
                 </div>
 
-                <div className="space-y-3">
-                    <h2 className="text-sm font-black text-secondary border-b border-zinc-50 pb-4 uppercase">4. Legal Bases for Processing (EEA/UK Users)</h2>
-                    <p>If you are located in the European Economic Area (EEA) or the United Kingdom, our legal bases for processing your Personal Data may include: Consent, Contract, Legitimate Interests, Legal Obligation, and Payment Processing.</p>
-                    <p>You are not required to provide Personal Data that is unrelated to the functionality of the Service. However, if you choose not to provide certain information, we may be unable to provide some features or services.</p>
+                <div className="space-y-2.5">
+                    <h2 className="border-b border-zinc-100 pb-2.5 text-base font-bold text-secondary font-display">4. Legal Bases for Processing (EEA/UK Users)</h2>
+                    <p>If you are located in the European Economic Area (EEA) or the United Kingdom, our legal bases for processing your Personal Data may include Consent, Contract, Legitimate Interests, Legal Obligation, and Payment Processing.</p>
+                    <p>You are not required to provide Personal Data unrelated to the functionality of the Service. However, choosing not to provide certain information may prevent access to some features or services.</p>
                 </div>
 
-                <div className="space-y-3">
-                    <h2 className="text-sm font-black text-secondary border-b border-zinc-50 pb-4 uppercase">5. Data Retention</h2>
-                    <p>We retain Personal Data only for as long as reasonably necessary to: Provide the Service and complete the transactions you request, Comply with legal, accounting, and reporting obligations, Resolve disputes and enforce our agreements.</p>
-                    <p>Usage Data is generally retained for a shorter period unless needed for security, fraud prevention, or legal compliance. When Personal Data is no longer necessary, we will delete or anonymize it, subject to applicable law and our internal policies.</p>
+                <div className="space-y-2.5">
+                    <h2 className="border-b border-zinc-100 pb-2.5 text-base font-bold text-secondary font-display">5. Data Retention</h2>
+                    <p>We retain Personal Data only for as long as reasonably necessary to provide the Service, complete transactions, comply with legal and accounting obligations, resolve disputes, and enforce our agreements.</p>
+                    <p>Usage Data is generally retained for a shorter period unless needed for security, fraud prevention, or legal compliance. When Personal Data is no longer necessary, we delete or anonymize it subject to applicable law.</p>
                 </div>
 
-                <div className="space-y-3">
-                    <h2 className="text-sm font-black text-secondary border-b border-zinc-50 pb-4 uppercase">6. International Transfers of Data</h2>
+                <div className="space-y-2.5">
+                    <h2 className="border-b border-zinc-100 pb-2.5 text-base font-bold text-secondary font-display">6. International Transfers of Data</h2>
                     <p>Our Service is operated in the United States. If you access the Service from outside the United States, your information may be transferred to, stored, and processed in the United States or other jurisdictions where data protection laws may differ from those in your location.</p>
-                    <p>By using the Service and providing information to us, you consent to the transfer of your Personal Data to the United States and to other countries where we or our Service Providers operate, subject to appropriate safeguards required by applicable law.</p>
+                    <p>By using the Service and providing information to us, you consent to the transfer of your Personal Data to the United States and other countries where we or our Service Providers operate, subject to appropriate safeguards required by applicable law.</p>
                 </div>
 
-                <div className="space-y-3">
-                    <h2 className="text-sm font-black text-secondary border-b border-zinc-50 pb-4 uppercase">7. Disclosure of Personal Data</h2>
+                <div className="space-y-2.5">
+                    <h2 className="border-b border-zinc-100 pb-2.5 text-base font-bold text-secondary font-display">7. Disclosure of Personal Data</h2>
                     <p>We may disclose Personal Data in the following circumstances: Service Providers, Business Transfers, Legal and Compliance, and With Your Consent.</p>
-                    <p>We do not sell Personal Data in the sense of “sale” under the California Consumer Privacy Act (CCPA) and similar laws. If this changes, we will update this Privacy Policy and provide the required opt-out mechanisms.</p>
+                    <p>We do not sell Personal Data in the sense of &ldquo;sale&rdquo; under the California Consumer Privacy Act (CCPA) and similar laws. If this changes, we will update this Privacy Policy and provide required opt-out mechanisms.</p>
                 </div>
 
-                <div className="space-y-3">
-                    <h2 className="text-sm font-black text-secondary border-b border-zinc-50 pb-4 uppercase">8. Security of Your Information</h2>
-                    <p>We implement commercially reasonable technical, administrative, and physical safeguards designed to protect Personal Data from unauthorized access, disclosure, alteration, or destruction. However, no method of transmission over the Internet or method of electronic storage is completely secure, and we cannot guarantee absolute security.</p>
+                <div className="space-y-2.5">
+                    <h2 className="border-b border-zinc-100 pb-2.5 text-base font-bold text-secondary font-display">8. Security of Your Information</h2>
+                    <p>We implement commercially reasonable technical, administrative, and physical safeguards designed to protect Personal Data from unauthorized access, disclosure, alteration, or destruction. However, no method of transmission over the Internet or electronic storage is completely secure.</p>
                     <p>You are responsible for maintaining the confidentiality of your account credentials and for all activities that occur under your account.</p>
                 </div>
 
-                <div className="space-y-3">
-                    <h2 className="text-sm font-black text-secondary border-b border-zinc-50 pb-4 uppercase">9. “Do Not Track” Signals (CalOPPA)</h2>
-                    <p>Some web browsers incorporate a “Do Not Track” feature that signals websites you visit that you do not want your online activity tracked. At this time, we do not respond to “Do Not Track” signals. You may manage your tracking preferences through your browser and Cookie settings.</p>
+                <div className="space-y-2.5">
+                    <h2 className="border-b border-zinc-100 pb-2.5 text-base font-bold text-secondary font-display">9. &ldquo;Do Not Track&rdquo; Signals (CalOPPA)</h2>
+                    <p>Some web browsers incorporate a &ldquo;Do Not Track&rdquo; feature that signals websites you visit that you do not want your online activity tracked. At this time, we do not respond to &ldquo;Do Not Track&rdquo; signals. You may manage tracking preferences through your browser and Cookie settings.</p>
                 </div>
 
-                <div className="space-y-3">
-                    <h2 className="text-sm font-black text-secondary border-b border-zinc-50 pb-4 uppercase">10. Your Privacy Rights</h2>
-                    <div className="space-y-3">
-                        <p><strong>10.1 Rights of EEA/UK Residents (GDPR):</strong> If you are in the EEA or UK, you may have the right to Access, Rectification, Erasure, Restriction, Portability, Objection, and Withdraw Consent.</p>
-                        <p><strong>10.2 Rights of Virginia Residents (VCDPA):</strong> If you are a Virginia resident, the VCDPA may grant you the right to Confirm processing, Correct inaccuracies, Delete Personal Data, Obtain a copy, and Opt out of targeted advertising.</p>
-                        <p><strong>10.3 Rights of California Residents (CCPA/CPRA):</strong> If you are a California resident, you may have the right to Know, Delete, Correct, Non-Discrimination, and Opt Out.</p>
-                    </div>
+                <div className="space-y-2.5">
+                    <h2 className="border-b border-zinc-100 pb-2.5 text-base font-bold text-secondary font-display">10. Your Privacy Rights</h2>
+                    <p><strong className="text-secondary">10.1 EEA/UK Residents (GDPR):</strong> Rights to Access, Rectification, Erasure, Restriction, Portability, Objection, and Withdrawal of Consent.</p>
+                    <p><strong className="text-secondary">10.2 Virginia Residents (VCDPA):</strong> Rights to Confirm processing, Correct inaccuracies, Delete Personal Data, Obtain a copy, and Opt out of targeted advertising.</p>
+                    <p><strong className="text-secondary">10.3 California Residents (CCPA/CPRA):</strong> Rights to Know, Delete, Correct, Non-Discrimination, and Opt Out.</p>
                 </div>
 
-                <div className="space-y-3">
-                    <h2 className="text-sm font-black text-secondary border-b border-zinc-50 pb-4 uppercase">11. Email Communications and CAN-SPAM</h2>
-                    <p>We may use your email address to send you information relating to your account, transactions, and the Service, as well as promotional communications about auctions, events, and offers.</p>
-                    <p>To comply with applicable email marketing laws (such as the CAN-SPAM Act), we do not use false or misleading header or subject information, identify commercial messages as advertisements where required, include a valid physical postal address in our emails, provide a clear and conspicuous way to opt out of receiving marketing emails, and honor opt-out requests within a reasonable period of time.</p>
+                <div className="space-y-2.5">
+                    <h2 className="border-b border-zinc-100 pb-2.5 text-base font-bold text-secondary font-display">11. Email Communications and CAN-SPAM</h2>
+                    <p>We may use your email address to send account, transaction, and promotional communications about auctions and events.</p>
+                    <p>In compliance with the CAN-SPAM Act, we identify commercial messages where required, include our physical address, provide a clear unsubscribe link, and honor opt-out requests promptly.</p>
                 </div>
 
-                <div className="space-y-3">
-                    <h2 className="text-sm font-black text-secondary border-b border-zinc-50 pb-4 uppercase">12. Children’s Privacy</h2>
-                    <p>The Service is not directed to, and we do not knowingly collect Personal Data from, individuals under 18 years of age. If we become aware that we have collected Personal Data from anyone under 18 without verifiable parental consent, we will take reasonable steps to delete that information.</p>
+                <div className="space-y-2.5">
+                    <h2 className="border-b border-zinc-100 pb-2.5 text-base font-bold text-secondary font-display">12. Children&apos;s Privacy</h2>
+                    <p>The Service is not directed to individuals under 18 years of age, and we do not knowingly collect Personal Data from anyone under 18 without verifiable parental consent.</p>
                 </div>
 
-                <div className="space-y-3">
-                    <h2 className="text-sm font-black text-secondary border-b border-zinc-50 pb-4 uppercase">13. Third-Party Links and Services</h2>
-                    <p>The Service may contain links to third-party websites, applications, or services that we do not operate or control. This Privacy Policy does not apply to those third parties, and we are not responsible for their content, policies, or practices.</p>
+                <div className="space-y-2.5">
+                    <h2 className="border-b border-zinc-100 pb-2.5 text-base font-bold text-secondary font-display">13. Third-Party Links and Services</h2>
+                    <p>The Service may contain links to third-party websites or services that we do not operate or control. This Privacy Policy does not apply to those third parties.</p>
                 </div>
 
-                <div className="space-y-3">
-                    <h2 className="text-sm font-black text-secondary border-b border-zinc-50 pb-4 uppercase">14. Payment Processing</h2>
-                    <p>We may offer paid products or services through the Service. In such cases, we use third-party payment processors (such as Authorize.net) to process payments securely.</p>
-                    <p>We do not store or collect your full payment card details. That information is provided directly to our payment processors, whose use of your Personal Data is governed by their own privacy policies and industry standards.</p>
+                <div className="space-y-2.5">
+                    <h2 className="border-b border-zinc-100 pb-2.5 text-base font-bold text-secondary font-display">14. Payment Processing</h2>
+                    <p>We use trusted third-party payment processors (such as Stripe) to process payments securely. We do not store your full payment card details; payment credentials are submitted directly to our PCI-compliant payment processor.</p>
                 </div>
 
-                <div className="space-y-3">
-                    <h2 className="text-sm font-black text-secondary border-b border-zinc-50 pb-4 uppercase">15. Changes to This Privacy Policy</h2>
-                    <p>We may update or modify this Privacy Policy from time to time. When we do, we will post the updated policy on this page and revise the “Effective date” at the top. In some cases, we may provide additional notice (such as by email or by posting a prominent notice on the Service), where required by law.</p>
-                    <p>Your continued use of the Service after the effective date of any changes constitutes your acceptance of the revised Privacy Policy. We encourage you to review this Privacy Policy periodically.</p>
+                <div className="space-y-2.5">
+                    <h2 className="border-b border-zinc-100 pb-2.5 text-base font-bold text-secondary font-display">15. Changes to This Privacy Policy</h2>
+                    <p>We may update this Privacy Policy from time to time by posting the revised policy on this page and updating the effective date above. Continued use of the Service after changes take effect constitutes acceptance of the revised policy.</p>
                 </div>
 
-                <div className="space-y-6">
-                    <h2 className="text-sm font-black text-secondary border-b border-zinc-50 pb-4 uppercase">16. Contact Us</h2>
-                    <div className="grid grid-cols-1 gap-5 pt-4 text-[10px] md:grid-cols-3">
-                        <div className="space-y-2">
-                            <div className="flex items-center gap-2 text-primary font-bold">
-                                <MapPin size={14} /> OFFICE
+                <div className="space-y-4">
+                    <h2 className="border-b border-zinc-100 pb-2.5 text-base font-bold text-secondary font-display">16. Contact Us</h2>
+                    <div className="grid grid-cols-1 gap-5 pt-2 text-sm md:grid-cols-3">
+                        <div className="space-y-1.5">
+                            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
+                                <MapPin size={14} /> Office
                             </div>
-                            <p>Cannella Pan LLC<br/>Attn: Privacy Officer<br/>6415 Virginia Manor Rd<br/>Beltsville, MD 20705</p>
+                            <p className="text-zinc-600">Cannella Pan LLC<br/>Attn: Privacy Officer<br/>6415 Virginia Manor Rd<br/>Beltsville, MD 20705</p>
                         </div>
-                        <div className="space-y-2">
-                            <div className="flex items-center gap-2 text-primary font-bold">
-                                <Mail size={14} /> DIGITAL
+                        <div className="space-y-1.5">
+                            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
+                                <Mail size={14} /> Email
                             </div>
-                            <p>support@virginialiquidation.com</p>
+                            <a href="mailto:support@virginialiquidation.com" className="font-semibold text-secondary hover:text-primary transition-colors">
+                                support@virginialiquidation.com
+                            </a>
                         </div>
-                        <div className="space-y-2">
-                            <div className="flex items-center gap-2 text-primary font-bold">
-                                <Phone size={14} /> SUPPORT
+                        <div className="space-y-1.5">
+                            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
+                                <Phone size={14} /> Phone
                             </div>
-                            <p>+1 (703) 869-1965</p>
+                            <a href="tel:+17038691965" className="font-semibold text-secondary hover:text-primary transition-colors">
+                                +1 (703) 869-1965
+                            </a>
                         </div>
                     </div>
                 </div>

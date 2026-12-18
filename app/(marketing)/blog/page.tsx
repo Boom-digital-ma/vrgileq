@@ -15,51 +15,53 @@ export default function BlogPage() {
 
   return (
     <div className="bg-zinc-50 font-sans antialiased text-secondary">
-      {/* Page Header */}
-      <section className="relative overflow-hidden border-b border-zinc-100 bg-white px-6 py-10 italic md:py-12">
-        <div className="relative z-10 mx-auto max-w-7xl text-center">
-            <div className="mb-4 flex items-center justify-center gap-2">
-                <div className="h-[1px] w-6 bg-primary" />
-                <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-primary">Auction Tips</span>
-                <div className="h-[1px] w-6 bg-primary" />
+      {/* Page Header (White) */}
+      <section className="relative overflow-hidden border-b border-zinc-200/70 bg-white py-12 md:py-14">
+        <div className="relative z-10 mx-auto max-w-7xl px-6 text-center">
+            <div className="mb-3 flex items-center justify-center gap-2.5">
+                <div className="h-[1px] w-7 bg-primary" />
+                <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-primary">Auction Tips</span>
+                <div className="h-[1px] w-7 bg-primary" />
             </div>
-            <h1 className="mb-4 text-4xl font-black leading-none tracking-tighter text-secondary font-display uppercase md:text-5xl">
-                Auction <br/> <span className="text-primary">Guides</span>.
+            <h1 className="mb-3 text-4xl font-bold leading-tight tracking-tight text-secondary font-display md:text-5xl">
+                Auction <span className="text-primary">Guides.</span>
             </h1>
-            <p className="max-w-xl mx-auto text-zinc-400 text-base md:text-lg font-medium leading-relaxed uppercase">
-                Simple tips to help you understand auctions, bidding, and pickup.
+            <p className="max-w-xl mx-auto text-zinc-500 text-base md:text-lg leading-relaxed">
+                Practical guides to help you get the most out of online bidding and local pickup.
             </p>
         </div>
-        <div className="absolute top-0 right-0 h-full w-1/3 bg-primary/5 blur-[100px] rounded-full translate-x-1/2" />
+        <div className="absolute top-0 right-0 h-full w-1/3 bg-primary/5 blur-[100px] rounded-full translate-x-1/2 pointer-events-none" />
       </section>
 
-      {/* Blog Feed */}
-      <section className="px-6 py-10 md:py-12">
-        <div className="max-w-7xl mx-auto">
+      {/* Blog Feed (Soft Gray) */}
+      <section className="bg-zinc-50 py-12 md:py-16">
+        <div className="mx-auto max-w-7xl px-6">
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {posts.map((post, i) => (
-                    <Link key={i} href={`/blog/${post.slug}`} className="group flex flex-col italic">
-                        <div className="relative mb-5 aspect-[16/10] overflow-hidden rounded-[32px] border border-zinc-100 bg-zinc-100 shadow-sm transition-all group-hover:-translate-y-2 group-hover:shadow-xl group-hover:shadow-secondary/5">
-                            <img src={post.image} alt={post.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
-                            <div className="absolute left-4 top-4">
-                                <span className="rounded-xl border border-zinc-100 bg-white/90 px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-secondary backdrop-blur-md">
+                    <Link key={i} href={`/blog/${post.slug}`} className="group flex flex-col overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-primary/30 hover:shadow-lg hover:shadow-secondary/10">
+                        <div className="relative aspect-[16/10] overflow-hidden border-b border-zinc-100 bg-zinc-100">
+                            <img src={post.image} alt={post.title} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                            <div className="absolute left-3.5 top-3.5">
+                                <span className="rounded-full border border-zinc-200/80 bg-white/95 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-secondary backdrop-blur-sm">
                                     {post.category}
                                 </span>
                             </div>
                         </div>
-                        <div className="mb-3 flex items-center gap-4 text-[10px] font-bold uppercase tracking-widest text-zinc-400">
-                            <div className="flex items-center gap-1.5"><Calendar size={12} /> {post.date}</div>
-                            <div className="h-1 w-1 bg-zinc-300 rounded-full" />
-                            <div className="flex items-center gap-1.5"><User size={12} /> Registry Team</div>
-                        </div>
-                        <h2 className="mb-3 text-2xl font-bold leading-tight text-secondary font-display uppercase transition-colors group-hover:text-primary">
-                            {post.title}
-                        </h2>
-                        <p className="mb-5 line-clamp-3 text-sm leading-relaxed text-zinc-500 uppercase">
-                            {post.excerpt}
-                        </p>
-                        <div className="mt-auto flex items-center gap-2 text-xs font-black uppercase tracking-widest text-primary border-b-2 border-primary pb-1 w-fit group-hover:text-secondary group-hover:border-secondary transition-all">
-                            Read Article <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
+                        <div className="flex flex-1 flex-col p-5 sm:p-6">
+                            <div className="mb-3 flex items-center gap-3 text-xs font-medium text-zinc-400">
+                                <div className="flex items-center gap-1.5"><Calendar size={13} /> {post.date}</div>
+                                <div className="h-1 w-1 bg-zinc-300 rounded-full" />
+                                <div className="flex items-center gap-1.5"><User size={13} /> Virginia Liquidation</div>
+                            </div>
+                            <h2 className="mb-2.5 text-xl font-bold leading-snug text-secondary font-display transition-colors group-hover:text-primary">
+                                {post.title}
+                            </h2>
+                            <p className="mb-5 line-clamp-3 text-sm leading-relaxed text-zinc-500">
+                                {post.excerpt}
+                            </p>
+                            <div className="mt-auto inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary group-hover:text-secondary transition-colors">
+                                Read Article <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
+                            </div>
                         </div>
                     </Link>
                 ))}

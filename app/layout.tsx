@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Geist } from "next/font/google";
+import { Outfit, Inter } from "next/font/google";
 import { Toaster } from "sonner";
 import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
 
-const displayFont = Geist({
-  variable: "--font-display",
+const displayFont = Outfit({
+  variable: "--font-outfit",
   subsets: ["latin"],
+  weight: ["500", "600", "700", "800"],
 });
 
-const sansFont = Plus_Jakarta_Sans({
-  variable: "--font-sans",
+const sansFont = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
@@ -95,8 +96,8 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className={`${sansFont.variable} ${displayFont.variable} font-sans antialiased min-h-screen flex flex-col`}>
+    <html lang="en" className={`${sansFont.variable} ${displayFont.variable}`} suppressHydrationWarning>
+      <body className="font-sans antialiased min-h-screen flex flex-col">
         {gtmId && (
           <>
             <Script id="google-tag-manager" strategy="afterInteractive">

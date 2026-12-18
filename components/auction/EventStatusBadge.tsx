@@ -46,7 +46,7 @@ export default function EventStatusBadge({ initialStatus, startAt, endsAt, event
 
   return (
     <span className={cn(
-        "px-3 py-1 rounded-full font-bold uppercase text-[9px] tracking-widest border italic transition-all",
+        "px-3 py-1 rounded-full font-bold uppercase text-[9px] tracking-widest border transition-all",
         isLive ? "bg-rose-50 text-rose-600 border-rose-100 animate-pulse" : 
         isEnded ? "bg-zinc-900 text-white border-zinc-900 shadow-sm" :
         isComingSoon ? "bg-amber-50 text-amber-700 border-amber-200" :

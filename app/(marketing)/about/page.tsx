@@ -1,141 +1,128 @@
-import { ShieldCheck, Users, Globe2, Building2, Zap } from "lucide-react";
+import { ShieldCheck, Users, Globe2, Building2, Zap, ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 export default function AboutPage() {
   return (
     <div className="bg-zinc-50 font-sans antialiased text-secondary">
-      {/* SaaS Premium Header */}
-      <section className="relative overflow-hidden border-b border-zinc-100 bg-white px-6 py-10 italic md:py-12">
-        <div className="relative z-10 mx-auto max-w-7xl text-center">
-            <div className="mb-4 flex items-center justify-center gap-2">
-                <div className="h-[1px] w-6 bg-primary" />
-                <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-primary">Trusted Local Partner</span>
-                <div className="h-[1px] w-6 bg-primary" />
+      {/* Page Header (White) */}
+      <section className="relative overflow-hidden border-b border-zinc-200/70 bg-white py-12 md:py-14">
+        <div className="relative z-10 mx-auto max-w-7xl px-6 text-center">
+            <div className="mb-3 flex items-center justify-center gap-2.5">
+                <div className="h-[1px] w-7 bg-primary" />
+                <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-primary">Trusted Local Partner</span>
+                <div className="h-[1px] w-7 bg-primary" />
             </div>
-            <h1 className="mb-4 text-4xl font-black leading-none tracking-tighter text-secondary font-display uppercase md:text-5xl">
-                Serving the <br/> <span className="text-primary">DMV</span>.
+            <h1 className="mb-3 text-4xl font-bold leading-tight tracking-tight text-secondary font-display md:text-5xl">
+                Serving the <span className="text-primary">DMV.</span>
             </h1>
-            <p className="max-w-xl mx-auto text-zinc-400 text-base md:text-lg font-medium leading-relaxed uppercase">
-                Virginia Liquidation was built to serve the Maryland–DC–Virginia community with a better liquidation buying experience.
+            <p className="max-w-xl mx-auto text-zinc-500 text-base md:text-lg leading-relaxed">
+                Virginia Liquidation was built to give Maryland, DC, and Northern Virginia buyers a simpler, more transparent liquidation experience.
             </p>
         </div>
-        <div className="absolute -bottom-24 -left-24 h-64 w-64 bg-primary/5 blur-[100px] rounded-full" />
+        <div className="absolute -bottom-24 -left-24 h-64 w-64 bg-primary/5 blur-[100px] rounded-full pointer-events-none" />
       </section>
 
-      {/* Refined Content UI */}
-      <section className="relative overflow-hidden bg-white px-6 py-10 md:py-12">
-        <div className="max-w-6xl mx-auto">
-            <div className="flex flex-col gap-6 font-sans antialiased italic">
-                {/* Our Mission - Compact Layout */}
-                <div className="relative group">
-                    <div className="absolute -inset-1 bg-gradient-to-r from-primary/10 to-secondary/5 rounded-[40px] blur opacity-25 group-hover:opacity-40 transition duration-1000 group-hover:duration-200"></div>
-                    <div className="relative flex flex-col items-start gap-6 rounded-[32px] border border-zinc-100 bg-white p-7 shadow-sm md:p-9 lg:flex-row lg:items-center">
-                        <div className="lg:w-1/3">
-                            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-white shadow-lg shadow-primary/10 rotate-3">
-                                <ShieldCheck size={28} />
-                            </div>
-                            <h2 className="text-3xl md:text-4xl font-black text-secondary uppercase font-display leading-tight tracking-tighter">
-                                Our <br/><span className="text-primary italic">Mission.</span>
-                            </h2>
-                        </div>
-                        <div className="space-y-4 lg:w-2/3">
-                            <div className="space-y-3 text-base font-bold leading-relaxed text-zinc-500 uppercase md:text-lg">
-                                <p className="text-secondary">Our mission is simple: to make liquidation buying easier, more transparent, and more affordable for everyone.</p>
-                                <p>We help homeowners, resellers, and contractors save significantly compared to retail prices while giving high-quality products a second life—reducing waste and supporting a more sustainable, environmentally responsible marketplace.</p>
-                                <p>Transparency is the backbone of everything we do. Every item is clearly listed, accurately described, and fully visible before you bid, so you can buy with confidence.</p>
-                                <p>With organized local pickup and a streamlined auction process, we make it easy to find value, reduce costs, and shop smarter.</p>
-                                <div className="border-t border-zinc-50 pt-4">
-                                    <Link href="/auctions" className="text-xl font-black tracking-tighter text-primary transition-colors hover:text-secondary">
-                                        👉 Start bidding today and discover better deals with zero surprises.
-                                    </Link>
-                                </div>
-                            </div>
-                        </div>
+      {/* Main Content (Soft Gray) */}
+      <section className="bg-zinc-50 py-12 md:py-16">
+        <div className="mx-auto max-w-7xl px-6 space-y-6">
+            {/* Our Mission */}
+            <div className="flex flex-col items-start gap-8 rounded-3xl border border-zinc-200/80 bg-white p-7 shadow-sm md:p-10 lg:flex-row lg:items-center">
+                <div className="lg:w-1/3">
+                    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-white shadow-md shadow-primary/15">
+                        <ShieldCheck size={24} />
                     </div>
+                    <h2 className="text-3xl md:text-4xl font-bold text-secondary font-display leading-tight tracking-tight">
+                        Our <span className="text-primary">Mission.</span>
+                    </h2>
                 </div>
-
-                {/* Team & Advantage - Compact Split Grid */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 font-sans">
-                    {/* The Advantage */}
-                    <div className="group relative flex h-full flex-col overflow-hidden rounded-[32px] bg-secondary p-7 text-white md:p-9">
-                        <div className="relative z-10">
-                            <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-white/10 bg-white/10 text-primary backdrop-blur-md transition-transform duration-500 group-hover:rotate-6">
-                                <Zap size={24} />
-                            </div>
-                            <h3 className="mb-4 text-2xl font-black tracking-tight font-display uppercase italic">The Advantage</h3>
-                            <p className="mb-5 text-base font-medium leading-relaxed text-white/60 uppercase">
-                                Our platform leverages modern SaaS architecture to provide instant bidding, real-time tracking, and secure Stripe-backed transactions.
-                            </p>
-                            <div className="flex items-center gap-3 text-primary text-[9px] font-black uppercase tracking-[0.2em]">
-                                <div className="h-[1px] w-6 bg-primary rounded-full" />
-                                <span>Technology Powered</span>
-                            </div>
-                        </div>
-                        <div className="absolute -bottom-24 -right-24 h-48 w-48 bg-primary/10 blur-[80px] rounded-full group-hover:bg-primary/20 transition-all duration-700" />
-                    </div>
-
-                    {/* Dedicated Team */}
-                    <div className="group flex h-full flex-col rounded-[32px] border border-zinc-100 bg-zinc-50 p-7 transition-all duration-700 hover:bg-white hover:shadow-xl hover:shadow-secondary/5 md:p-9">
-                        <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary transition-transform duration-500 group-hover:-rotate-3">
-                            <Users size={24} />
-                        </div>
-                        <h3 className="mb-4 text-2xl font-black leading-tight tracking-tight text-secondary font-display uppercase italic">Our Team, Supporting You Every Step</h3>
-                        
-                        <div className="space-y-4 text-[11px] font-bold text-zinc-400 uppercase leading-relaxed mb-auto">
-                            <p className="text-secondary/70">Our team of specialists is dedicated to supporting you before, during, and after every auction.</p>
-                            <div className="grid grid-cols-1 gap-2">
-                                {[
-                                    { label: "Before", desc: "We carefully identify, inspect, and list every item with clear descriptions." },
-                                    { label: "During", desc: "We ensure a smooth, transparent bidding experience with real-time support." },
-                                    { label: "After", desc: "We guide you through payment and a fast, organized pickup process." },
-                                    { label: "Post-pickup", desc: "If there are any issues, our team is here to ensure a fair resolution." },
-                                ].map((item, idx) => (
-                                    <div key={idx} className="flex gap-3 rounded-xl border border-zinc-100 bg-white p-2.5 shadow-sm transition-all group/item hover:border-primary/20">
-                                        <div className="text-primary font-black min-w-[65px]">{item.label}:</div>
-                                        <div className="group-hover/item:text-secondary transition-colors line-clamp-2">{item.desc}</div>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                        <Link href="/auctions" className="mt-5 w-fit text-base font-black tracking-tighter text-primary italic transition-colors hover:text-secondary">
-                            Bid with confidence.
+                <div className="space-y-4 lg:w-2/3 text-sm md:text-base leading-relaxed text-zinc-600">
+                    <p className="text-base md:text-lg font-semibold text-secondary">
+                        Our mission is simple: make liquidation buying easier, more transparent, and more affordable for everyone.
+                    </p>
+                    <p>
+                        We help homeowners, resellers, and contractors save significantly compared to retail prices while giving quality products a second life — reducing waste and supporting a more sustainable marketplace.
+                    </p>
+                    <p>
+                        Transparency is the backbone of everything we do. Every item is clearly listed, accurately described, and photographed before you bid, with organized local pickup in Beltsville, MD.
+                    </p>
+                    <div className="border-t border-zinc-100 pt-4">
+                        <Link href="/#events" className="inline-flex items-center gap-2 text-sm font-bold text-primary transition-colors hover:text-secondary">
+                            Browse active auctions and bid with zero surprises <ArrowRight size={15} />
                         </Link>
                     </div>
                 </div>
-                
-                {/* Visual Accent */}
-                <div className="flex flex-col items-center justify-center gap-5 border-y border-zinc-50 py-5 md:flex-row">
-                    <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 bg-zinc-50 rounded-xl border border-zinc-100 flex items-center justify-center text-zinc-300">
-                            <Globe2 size={20} />
+            </div>
+
+            {/* Advantage & Team Split Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* The Advantage */}
+                <div className="group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl bg-secondary p-7 text-white md:p-9">
+                    <div className="relative z-10">
+                        <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/10 text-primary">
+                            <Zap size={22} />
                         </div>
-                        <div>
-                            <div className="text-[9px] font-black uppercase tracking-widest text-zinc-300">Location</div>
-                            <div className="text-xs font-bold uppercase text-secondary italic">Beltsville, MD</div>
-                        </div>
+                        <h3 className="mb-3 text-2xl font-bold tracking-tight font-display">The Technology Advantage</h3>
+                        <p className="mb-6 text-sm md:text-base leading-relaxed text-white/75">
+                            Our platform provides instant real-time bidding, automatic proxy max-bids, consolidated event invoicing, QR-verified pickup passes, and secure Stripe-backed payments.
+                        </p>
                     </div>
-                    <div className="h-[1px] w-16 bg-zinc-100 hidden md:block" />
-                    <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 bg-zinc-50 rounded-xl border border-zinc-100 flex items-center justify-center text-zinc-300">
-                            <Building2 size={20} />
-                        </div>
-                        <div>
-                            <div className="text-[9px] font-black uppercase tracking-widest text-zinc-300">Region</div>
-                            <div className="text-xs font-bold uppercase text-secondary italic">Greater DMV Area</div>
-                        </div>
+                    <div className="relative z-10 flex items-center gap-3 text-primary text-[10px] font-bold uppercase tracking-[0.25em]">
+                        <div className="h-[1px] w-6 bg-primary rounded-full" />
+                        <span>Real-Time Auction Engine</span>
+                    </div>
+                    <div className="absolute -bottom-24 -right-24 h-48 w-48 bg-primary/10 blur-[80px] rounded-full pointer-events-none" />
+                </div>
+
+                {/* Dedicated Team */}
+                <div className="flex h-full flex-col rounded-3xl border border-zinc-200/80 bg-white p-7 shadow-sm md:p-9">
+                    <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary">
+                        <Users size={22} />
+                    </div>
+                    <h3 className="mb-2 text-2xl font-bold leading-snug tracking-tight text-secondary font-display">
+                        Supporting You Every Step
+                    </h3>
+                    <p className="text-sm text-zinc-500 mb-5">
+                        Our team is here before, during, and after every auction event.
+                    </p>
+
+                    <div className="space-y-2.5 mb-auto">
+                        {[
+                            { label: "Before", desc: "We inspect, photograph, and list every lot with clear details." },
+                            { label: "During", desc: "Real-time bidding with responsive support whenever you need help." },
+                            { label: "After", desc: "Consolidated billing and fast, scheduled pickup in Beltsville." },
+                            { label: "Post-Pickup", desc: "48-hour fair resolution policy if an item is misdescribed." },
+                        ].map((item, idx) => (
+                            <div key={idx} className="flex items-start gap-3 rounded-xl border border-zinc-200/70 bg-zinc-50/70 px-3.5 py-2.5 text-sm">
+                                <span className="text-xs font-bold uppercase tracking-wider text-primary min-w-[88px] pt-0.5">{item.label}</span>
+                                <span className="text-zinc-600 leading-relaxed">{item.desc}</span>
+                            </div>
+                        ))}
                     </div>
                 </div>
             </div>
-        </div>
-      </section>
 
-      {/* CTA Final */}
-      <section className="border-t border-zinc-100 bg-zinc-50 px-6 py-10 md:py-12">
-        <div className="max-w-2xl mx-auto text-center">
-            <h2 className="mb-4 text-2xl font-bold text-secondary font-display uppercase italic">Ready to Start Bidding?</h2>
-            <Link href="/auctions" className="inline-block rounded-xl bg-primary px-8 py-4 text-[11px] font-bold uppercase tracking-widest text-white italic shadow-xl shadow-primary/10 transition-all hover:bg-secondary">
-                Browse Auctions
-            </Link>
+            {/* Location Strip */}
+            <div className="flex flex-col items-center justify-center gap-6 rounded-2xl border border-zinc-200/80 bg-white px-6 py-5 shadow-sm md:flex-row md:gap-12">
+                <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 bg-zinc-50 rounded-xl border border-zinc-200/70 flex items-center justify-center text-primary">
+                        <Globe2 size={18} />
+                    </div>
+                    <div>
+                        <div className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Warehouse</div>
+                        <div className="text-sm font-bold text-secondary">Beltsville, MD</div>
+                    </div>
+                </div>
+                <div className="h-[1px] w-16 bg-zinc-200 hidden md:block" />
+                <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 bg-zinc-50 rounded-xl border border-zinc-200/70 flex items-center justify-center text-primary">
+                        <Building2 size={18} />
+                    </div>
+                    <div>
+                        <div className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Service Area</div>
+                        <div className="text-sm font-bold text-secondary">Maryland, DC &amp; Northern Virginia</div>
+                    </div>
+                </div>
+            </div>
         </div>
       </section>
     </div>

@@ -271,7 +271,7 @@ export default async function HomePage({
       <HeroSlider isAuthenticated={Boolean(user)} />
 
       {/* Slimmer, High-Contrast Trust Bar */}
-      <div className="bg-secondary/5 py-3 overflow-hidden border-y border-secondary/10">
+      <div className="bg-white py-3 overflow-hidden border-b border-zinc-200/70">
         <div className="flex whitespace-nowrap animate-[marquee_30s_linear_infinite] gap-16">
             {[1,2,3,4].map(i => (
                 <div key={i} className="flex items-center gap-16 text-[10px] font-bold uppercase tracking-[0.35em] text-secondary/55">
@@ -288,41 +288,39 @@ export default async function HomePage({
         </div>
       </div>
 
-      <div id="events" className="max-w-7xl mx-auto px-6 pt-8 pb-1 md:pt-10 md:pb-1 scroll-mt-24">
-        {/* Tab Selection & Header */}
-        <div className="mb-10 pb-1">
-            <div className="flex w-full flex-col items-end gap-1 lg:flex-row lg:items-center">
-                <div className="w-full rounded-[24px] border border-zinc-200 bg-white p-1.5 shadow-xl shadow-secondary/5 lg:flex lg:items-center">
-                    <div className="w-full lg:flex-1">
-                        <SearchBar className="border-0 p-0 shadow-none focus-within:ring-0" />
-                    </div>
-                    <nav className="mt-1 flex items-center rounded-2xl bg-zinc-50 p-1 lg:mt-0 lg:ml-2 lg:border-l lg:border-zinc-100 lg:bg-transparent lg:pl-2">
-                        {tabs.map((tab) => (
-                            <Link
-                                key={tab.id}
-                                href={`/?filter=${tab.id}`}
-                                className={cn(
-                                    "px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all relative",
-                                    filter === tab.id
-                                        ? "bg-secondary text-white shadow-lg shadow-secondary/20 italic"
-                                        : "text-zinc-400 hover:text-secondary hover:bg-zinc-50"
-                                )}
-                            >
-                                {tab.label}
-                                {tab.id === 'live' && tab.available && (
-                                    <span className="absolute -top-1 -right-1 flex h-2 w-2">
-                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-                                        <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
-                                    </span>
-                                )}
-                            </Link>
-                        ))}
-                    </nav>
+      <div id="events" className="max-w-7xl mx-auto px-6 pt-8 pb-12 md:pt-10 md:pb-14 scroll-mt-24">
+        {/* Search & Filter Bar */}
+        <div className="mb-8">
+            <div className="w-full rounded-2xl border border-zinc-200 bg-white p-1.5 shadow-lg shadow-secondary/5 flex flex-col lg:flex-row lg:items-center gap-1.5">
+                <div className="w-full lg:flex-1">
+                    <SearchBar className="border-0 p-0 shadow-none focus-within:ring-0" />
                 </div>
+                <nav className="flex items-center gap-1 rounded-xl bg-zinc-50 p-1 lg:border-l lg:border-zinc-100 lg:bg-transparent lg:pl-2 lg:rounded-none">
+                    {tabs.map((tab) => (
+                        <Link
+                            key={tab.id}
+                            href={`/?filter=${tab.id}`}
+                            className={cn(
+                                "flex-1 lg:flex-initial text-center px-5 py-2.5 rounded-xl text-xs font-bold tracking-tight transition-all relative whitespace-nowrap",
+                                filter === tab.id
+                                    ? "bg-secondary text-white shadow-sm"
+                                    : "text-zinc-500 hover:text-secondary hover:bg-zinc-100/70"
+                            )}
+                        >
+                            {tab.label}
+                            {tab.id === 'live' && tab.available && (
+                                <span className="absolute top-1.5 right-1.5 flex h-2 w-2">
+                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                                    <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+                                </span>
+                            )}
+                        </Link>
+                    ))}
+                </nav>
             </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 mb-10 md:grid-cols-2 md:gap-8 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 mb-8 sm:grid-cols-2 lg:grid-cols-4">
           {events?.map((event) => {
             const now = new Date();
             const isComingSoon = event.status === 'coming_soon';
@@ -335,26 +333,26 @@ export default async function HomePage({
             if (event.status === 'draft') displayStatus = 'draft';
 
             const cardClassName = cn(
-              "group flex h-full flex-col overflow-hidden rounded-[40px] border border-zinc-100 bg-white transition-all duration-250",
+              "group flex h-full flex-col overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-sm transition-all duration-200",
               isInventoryPending
                 ? "cursor-not-allowed opacity-70"
-                : "hover:-translate-y-2 hover:shadow-[0_40px_80px_rgba(11,43,83,0.1)]",
-              filter === 'past' && !isInventoryPending && "grayscale-[0.5] opacity-80 hover:grayscale-0 hover:opacity-100"
+                : "hover:-translate-y-1 hover:border-primary/30 hover:shadow-lg hover:shadow-secondary/10",
+              filter === 'past' && !isInventoryPending && "grayscale-[0.4] opacity-85 hover:grayscale-0 hover:opacity-100"
             );
 
             const cardContent = (
               <>
-                <div className="relative aspect-square w-full overflow-hidden border-b border-zinc-100 bg-white">
+                <div className="relative aspect-square w-full overflow-hidden border-b border-zinc-100 bg-zinc-100">
                   {event.image_url ? (
-                    <Image src={event.image_url} alt={event.title} fill className="object-contain" sizes="(max-width: 768px) 100vw, 400px" />
+                    <Image src={event.image_url} alt={event.title} fill className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 290px" />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center italic font-bold text-zinc-200 text-xs p-10 text-center uppercase">
+                    <div className="w-full h-full flex items-center justify-center font-bold text-zinc-300 text-xs p-8 text-center uppercase tracking-wider">
                       Inventory Preview Pending
                     </div>
                   )}
-                  <div className="absolute top-6 left-6 z-10 flex flex-col items-start gap-2">
+                  <div className="absolute top-3 left-3 z-10 flex flex-col items-start gap-1.5">
                     {isInventoryPending || isComingSoon ? (
-                      <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[9px] font-bold uppercase tracking-widest text-amber-700 italic">
+                      <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-amber-700">
                         Coming Soon
                       </span>
                     ) : (
@@ -370,18 +368,18 @@ export default async function HomePage({
                     )}
                   </div>
                   {lotCount > 0 && (
-                    <div className="absolute top-6 right-6 z-10 inline-flex items-center gap-1.5 rounded-full border border-zinc-200/80 bg-white/95 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-secondary shadow-sm backdrop-blur-sm">
+                    <div className="absolute top-3 right-3 z-10 inline-flex items-center gap-1 rounded-full border border-zinc-200/80 bg-white/95 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-secondary shadow-sm backdrop-blur-sm">
                       <Package size={11} className="text-primary" />
                       {lotCount} {lotCount === 1 ? 'Lot' : 'Lots'}
                     </div>
                   )}
                 </div>
 
-                <div className="flex flex-1 flex-col p-7 md:p-8">
+                <div className="flex flex-1 flex-col p-4 sm:p-5">
                     {!isInventoryPending && !isComingSoon && (
-                    <div className="mb-3 flex items-center gap-2 text-zinc-500">
-                        <Calendar size={14} className="text-primary shrink-0" />
-                        <span className="text-[11px] font-bold uppercase tracking-wider">
+                    <div className="mb-1.5 flex items-center gap-1.5 text-zinc-500">
+                        <Calendar size={13} className="text-primary shrink-0" />
+                        <span className="text-[11px] font-semibold">
                             {isEnded
                             ? (event.ends_at ? `Ended ${formatEventDate(event.ends_at)}` : 'Auction Closed')
                             : (isUpcoming
@@ -391,26 +389,26 @@ export default async function HomePage({
                         </span>
                     </div>
                     )}
-                  <h3 className="mb-4 h-16 text-xl md:text-2xl font-black leading-tight text-secondary font-display uppercase transition-colors line-clamp-2 group-hover:text-primary">
+                  <h3 className="mb-3.5 text-base sm:text-lg font-bold leading-snug text-secondary font-display transition-colors line-clamp-2 group-hover:text-primary">
                     {event.title}
                   </h3>
                   
-                  <div className="mt-auto flex items-center justify-between border-t border-zinc-50 pt-6">
+                  <div className="mt-auto flex items-center justify-between border-t border-zinc-100 pt-3.5">
                       {isInventoryPending ? (
                         <div className="flex items-center gap-2">
                           <div className="h-2 w-2 rounded-full bg-amber-400" />
-                          <span className="text-[10px] font-bold uppercase tracking-widest text-amber-700 italic">Inventory Coming Soon</span>
+                          <span className="text-xs font-semibold text-amber-700">Inventory Coming Soon</span>
                         </div>
                       ) : (
                         <EventCardStatus startAt={event.start_at} endsAt={event.ends_at} status={event.status} />
                       )}
                       <div className={cn(
-                        "rounded-2xl p-4 shadow-sm transition-all",
+                        "rounded-xl p-2 transition-all",
                         isInventoryPending
                           ? "bg-zinc-100 text-zinc-300"
                           : "bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white"
                       )}>
-                          {isInventoryPending ? <Package size={20} strokeWidth={3} /> : <ArrowRight size={20} strokeWidth={3} />}
+                          {isInventoryPending ? <Package size={16} strokeWidth={2.5} /> : <ArrowRight size={16} strokeWidth={2.5} />}
                       </div>
                   </div>
                 </div>
@@ -439,55 +437,55 @@ export default async function HomePage({
         )}
 
         {(!events || events.length === 0) && (
-            <div className="py-32 text-center bg-white rounded-[48px] border border-zinc-100 shadow-sm italic px-10">
-                <Package size={48} className="mx-auto text-zinc-100 mb-6" />
-                <p className="text-zinc-300 font-bold uppercase text-2xl tracking-tighter max-w-sm mx-auto">No events found matching this timeframe.</p>
-                <Link href="/?filter=live" className="mt-8 inline-flex items-center gap-2 bg-secondary text-white px-8 py-4 rounded-2xl font-bold uppercase text-[10px] tracking-widest hover:bg-primary transition-all">
+            <div className="py-24 text-center bg-white rounded-3xl border border-zinc-200/80 shadow-sm px-8">
+                <Package size={44} className="mx-auto text-zinc-200 mb-4" />
+                <p className="text-zinc-500 font-bold text-lg max-w-sm mx-auto">No events found for this filter.</p>
+                <Link href="/?filter=live" className="mt-6 inline-flex items-center gap-2 bg-secondary text-white px-7 py-3.5 rounded-xl font-bold text-xs tracking-wide hover:bg-primary transition-all">
                     Reset Filters <ArrowRight size={14} />
                 </Link>
             </div>
         )}
       </div>
 
-      {/* WHY BUYERS CHOOSE US - Value Prop */}
-      <section className="px-6 py-8 md:py-10">
-        <div className="mx-auto max-w-7xl">
-            <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-                <div className="relative flex flex-col justify-between overflow-hidden rounded-[40px] border border-primary/15 bg-primary/5 p-8 text-secondary md:p-10">
+      {/* 1. WHY BUYERS CHOOSE US - Clear Value Proposition (White) */}
+      <section className="bg-white border-y border-zinc-200/70 py-12 md:py-14">
+        <div className="mx-auto max-w-7xl px-6">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <div className="relative flex flex-col justify-between overflow-hidden rounded-3xl border border-primary/15 bg-primary/5 p-7 text-secondary md:p-9">
                     <div className="relative z-10">
-                        <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/15 bg-white text-primary shadow-sm">
-                            <ShieldCheck size={28} />
+                        <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/15 bg-white text-primary shadow-sm">
+                            <ShieldCheck size={24} />
                         </div>
-                        <h2 className="mb-4 text-3xl font-black leading-tight tracking-tight font-display uppercase md:text-5xl">
+                        <h2 className="mb-3 text-3xl font-bold leading-tight tracking-tight font-display md:text-4xl">
                             Maryland&apos;s No-Pallet <br/> <span className="text-primary">Promise.</span>
                         </h2>
-                        <p className="mb-6 text-base font-medium leading-relaxed text-zinc-600 md:text-lg">
+                        <p className="mb-5 text-sm md:text-base font-normal leading-relaxed text-zinc-600">
                             We’re not a warehouse of mystery pallets. Every item is sold individually and inspected before listing so you know exactly what you’re bidding on.
                         </p>
                     </div>
                     <div className="flex gap-4 relative z-10">
-                        <Link href="/how-it-works" className="text-xs font-black uppercase tracking-widest border-b-2 border-primary pb-1 hover:text-primary transition-all">
+                        <Link href="/how-it-works" className="text-xs font-bold uppercase tracking-widest border-b-2 border-primary pb-1 hover:text-primary transition-all">
                             Explore How It Works →
                         </Link>
                     </div>
-                    <div className="absolute top-0 right-0 p-8 opacity-5 text-primary pointer-events-none">
-                        <Package size={300} />
+                    <div className="absolute top-0 right-0 p-6 opacity-5 text-primary pointer-events-none">
+                        <Package size={240} />
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     {[
                         { title: "Individual Items", icon: Package, desc: "Buy only the exact items you need — no bulk mystery pallets." },
                         { title: "Inspected Stock", icon: Zap, desc: "Condition checked and photographed before going live." },
                         { title: "Local Beltsville", icon: MapPin, desc: "Fast, scheduled local pickup in Beltsville, MD." },
                         { title: "Simple Bidding", icon: Gavel, desc: "Set your max bid and let real-time proxy bidding handle the rest." },
                     ].map((item, i) => (
-                        <div key={i} className="group flex flex-col rounded-[32px] border border-zinc-100 bg-white p-6 shadow-sm transition-all hover:border-primary/20 hover:shadow-xl hover:shadow-secondary/5 md:p-7">
-                            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-zinc-100 bg-zinc-50 text-zinc-400 transition-all group-hover:bg-primary/10 group-hover:text-primary">
-                                <item.icon size={24} />
+                        <div key={i} className="group flex flex-col rounded-2xl border border-zinc-200/70 bg-zinc-50/70 p-5 transition-all hover:bg-white hover:border-primary/25 hover:shadow-md hover:shadow-secondary/5">
+                            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-200/70 bg-white text-zinc-400 transition-all group-hover:bg-primary/10 group-hover:text-primary">
+                                <item.icon size={20} />
                             </div>
-                            <h4 className="text-lg md:text-xl font-black text-secondary mb-2 uppercase leading-tight">{item.title}</h4>
-                            <p className="text-sm text-zinc-500 font-medium leading-relaxed">{item.desc}</p>
+                            <h3 className="text-base font-bold text-secondary mb-1 leading-snug">{item.title}</h3>
+                            <p className="text-xs sm:text-sm text-zinc-500 font-normal leading-relaxed">{item.desc}</p>
                         </div>
                     ))}
                 </div>
@@ -495,107 +493,92 @@ export default async function HomePage({
         </div>
       </section>
 
-      {/* HOW BIDDING WORKS - 3 Steps */}
-      <section className="px-6 py-14 md:py-16 bg-white border-y border-zinc-100">
-        <div className="mx-auto max-w-7xl">
-            <div className="mb-10 text-center">
-                <div className="mb-3 flex items-center justify-center gap-3">
-                    <div className="h-1 w-8 bg-primary rounded-full" />
-                    <span className="text-[10px] font-black uppercase tracking-[0.35em] text-primary">Simple Process</span>
-                    <div className="h-1 w-8 bg-primary rounded-full" />
+      {/* 2. HOW BIDDING WORKS - Distinct Dark Navy Conversion Band */}
+      <section className="bg-secondary py-12 md:py-14 text-white">
+        <div className="mx-auto max-w-7xl px-6">
+            <div className="mb-9 text-center">
+                <div className="mb-2.5 flex items-center justify-center gap-3">
+                    <div className="h-1 w-7 bg-primary rounded-full" />
+                    <span className="text-[10px] font-bold uppercase tracking-[0.35em] text-primary">Simple Process</span>
+                    <div className="h-1 w-7 bg-primary rounded-full" />
                 </div>
-                <h2 className="text-3xl md:text-5xl font-black text-secondary uppercase font-display tracking-tight">
+                <h2 className="text-3xl md:text-4xl font-bold text-white font-display tracking-tight">
                   How Bidding <span className="text-primary">Works.</span>
                 </h2>
             </div>
 
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
                 {[
                     { step: "01", title: "Register Free", desc: "Create your bidder account in seconds and add a card to verify." },
                     { step: "02", title: "Place Bids", desc: "Bid online from anywhere in Maryland, DC, or Virginia in real time." },
                     { step: "03", title: "Pick Up Local", desc: "Book a pickup slot and collect your items smoothly in Beltsville." },
                 ].map((item, i) => (
-                    <div key={i} className="rounded-[28px] border border-zinc-100 bg-zinc-50/70 p-6 md:p-7 text-center flex flex-col items-center">
-                        <span className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-secondary text-sm font-black font-mono text-primary shadow-sm">
+                    <div key={i} className="rounded-2xl border border-white/10 bg-white/5 p-6 text-center flex flex-col items-center backdrop-blur-sm">
+                        <span className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-xs font-bold font-mono text-white shadow-sm">
                           {item.step}
                         </span>
-                        <h4 className="text-xl font-black text-secondary mb-2 uppercase">{item.title}</h4>
-                        <p className="text-sm text-zinc-500 font-medium leading-relaxed max-w-xs">{item.desc}</p>
+                        <h3 className="text-lg font-bold text-white mb-1.5">{item.title}</h3>
+                        <p className="text-sm text-white/70 font-normal leading-relaxed max-w-xs">{item.desc}</p>
                     </div>
                 ))}
             </div>
-            
-            <div className="mt-10 text-center">
+
+            <div className="mt-9 text-center">
                 <Link
                   href={user ? "/#events" : "/auth/signup"}
-                  className="bg-primary text-white px-10 py-4 rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-secondary transition-all shadow-xl shadow-primary/20 inline-flex items-center gap-3 active:scale-95"
+                  className="bg-primary text-white px-8 py-3.5 rounded-xl font-bold uppercase tracking-wider text-xs hover:bg-white hover:text-secondary transition-all shadow-xl shadow-black/20 inline-flex items-center gap-2.5 active:scale-95"
                 >
-                    {user ? "Browse Active Auctions" : "Start Bidding Today"} <ArrowRight size={16} />
+                    {user ? "Browse Active Auctions" : "Start Bidding Today"} <ArrowRight size={15} />
                 </Link>
             </div>
         </div>
       </section>
 
-      {/* FINAL FAQ / TRUST MINI - Premium SaaS UI */}
-      <section className="px-6 pt-10 pb-1 md:pt-12 md:pb-1 bg-white border-t border-zinc-100">
-        <div className="mx-auto max-w-5xl">
-            <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[1fr_2fr]">
+      {/* COMPACT FAQ (5 Key Questions) - Soft Gray leading cleanly into White Footer */}
+      <section className="py-12 md:py-16 bg-zinc-100/70">
+        <div className="mx-auto max-w-7xl px-6">
+            <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1fr_2fr]">
                 <div className="lg:sticky lg:top-32">
-                    <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-primary/20 bg-primary/10 text-primary shadow-sm">
-                        <Globe2 size={28} />
+                    <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/20 bg-white text-primary shadow-sm">
+                        <Globe2 size={22} />
                     </div>
-                    <h2 className="mb-4 text-3xl md:text-4xl font-black leading-[0.95] tracking-tight text-secondary font-display uppercase">
-                        Frequent <br/> <span className="text-primary">Questions.</span>
+                    <h2 className="mb-3 text-3xl font-black leading-tight tracking-tight text-secondary font-display">
+                        Frequent <span className="text-primary">Questions.</span>
                     </h2>
-                    <p className="mb-5 text-sm font-medium leading-relaxed text-zinc-500">
-                        Everything you need to know about bidding, payments, and local pickup in Beltsville, MD.
+                    <p className="mb-5 text-sm leading-relaxed text-zinc-500 max-w-xs">
+                        Quick answers on bidding, payments, and local pickup in Beltsville, MD.
                     </p>
-                    <Link href="/contact" className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-primary border-b-2 border-primary pb-1 hover:text-secondary hover:border-secondary transition-all">
+                    <Link href="/contact" className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary border-b-2 border-primary pb-1 hover:text-secondary hover:border-secondary transition-all">
                         Contact Support →
                     </Link>
                 </div>
-                
+
                 <div className="flex-1">
                     <FAQAccordion items={[
-                        { 
-                            q: "How do I participate in an auction?", 
-                            a: "Signing up is easy:\n- Register online using your email\n- Confirm your email to activate your account\n- Start browsing and bidding on items\nAll auctions feature live online bidding, so you can participate from anywhere in the DMV area.\n\n👉 Sign up now and join the next auction!",
+                        {
+                            q: "How do I participate in an auction?",
+                            a: "Create a free account with your email, confirm your account, and save a payment card to bid. All bidding happens online in real time from anywhere in Maryland, DC, or Northern Virginia.",
                             iconName: "Zap"
                         },
-                        { 
-                            q: "What types of items are sold?", 
-                            a: "We sell a wide variety of items including:\n- Home improvement & flooring\n- Tools & hardware\n- Decor, kitchen & bath items\n- Outdoor & garden supplies\n- Safes, water heaters, and more\nAll items are from major U.S. brands sold at top retailers, giving you high-quality inventory you can trust.",
+                        {
+                            q: "What types of items are sold?",
+                            a: "We list individual home improvement items, tools & hardware, appliances, kitchen & bath, outdoor & garden gear, and major U.S. retail returns and overstock — never mystery pallets.",
                             iconName: "Package"
                         },
-                        { 
-                            q: "What payment methods are accepted?", 
-                            a: "- We accept all major credit cards.\n- Payment is finalized at the end of the auction\n- Ensure your card is valid and ready for payment to secure your items\n\n👉 Prepare your account and credit card to win your next item.",
+                        {
+                            q: "How do payments and fees work?",
+                            a: "We accept all major credit and debit cards. Winning bids are consolidated into a single invoice after the event closes (hammer price + buyer's premium + applicable sales tax).",
                             iconName: "ShieldCheck"
                         },
                         {
-                            q: "Can I inspect items before bidding?",
-                            a: "- Items are sold as shown in photos with detailed descriptions.\n- No in-person inspection is available\n- All photos accurately reflect the condition of the item\n- This ensures a smooth, fast bidding process",
-                            iconName: "Eye"
-                        },
-                        { 
-                            q: "Where are you located?", 
-                            a: "We operate a centralized facility in Beltsville, Maryland, strategically positioned to serve the entire DMV metropolitan area.",
-                            iconName: "MapPin"
-                        },
-                        {
-                            q: "How do I pick up my items?",
-                            a: "All items must be picked up within the timeframe specified in your invoice.\n- Schedule your pickup in advance\n- Bring your ID and the credit card used for payment\n- If someone else picks up for you, they must present copies of the same documents\n- Pickups are local at Beltsville, MD",
+                            q: "Where and how do I pick up my items?",
+                            a: "Local pickup is at our warehouse in Beltsville, MD (6415 Virginia Manor Rd). After payment, book a pickup slot directly from your invoice and bring a valid photo ID.",
                             iconName: "Truck"
                         },
                         {
                             q: "What is your return or refund policy?",
-                            a: "We aim for accurate descriptions and photos, but if an item is misdescribed or damaged not shown in photos:\n- You may request a refund of the purchase price\n- Returns must be submitted within 48 hours of pickup\n- This policy ensures buyer confidence and fairness.",
+                            a: "Every lot is photographed and described accurately. If an item is materially misdescribed or has undisclosed damage not shown in the photos, you may request a refund within 48 hours of pickup.",
                             iconName: "History"
-                        },
-                        {
-                            q: "Do you provide guidance for first-time bidders?",
-                            a: "Yes! First-time bidders can:\n- Read our step-by-step guide on the “How It Works” page\n- Review our Bid Terms and Pickup Information\n- Contact our support team anytime by email or phone for help before placing a bid.",
-                            iconName: "TrendingUp"
                         }
                     ]} />
                 </div>

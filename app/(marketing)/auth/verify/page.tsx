@@ -12,7 +12,7 @@ function VerifyContent() {
   const [success, setSuccess] = useState<string | null>(null)
   const router = useRouter()
   const searchParams = useSearchParams()
-  
+
   const email = searchParams.get('email') || ''
   const type = (searchParams.get('type') as 'signup' | 'recovery') || 'signup'
 
@@ -29,7 +29,7 @@ function VerifyContent() {
       if (type === 'recovery') {
         router.push('/auth/reset-password')
       } else {
-        window.location.href = '/auctions?verified=true'
+        window.location.href = '/?verified=true'
       }
     }
   }
@@ -42,85 +42,100 @@ function VerifyContent() {
     if (result?.error) {
       setError(result.error)
     } else {
-      setSuccess("Verification code sent successfully.")
+      setSuccess('Verification code sent successfully.')
     }
     setResending(false)
   }
 
   return (
-    <div className="flex w-full items-center justify-center bg-zinc-50 p-6 font-sans text-secondary italic">
-      <div className="w-full max-w-md bg-white rounded-[48px] border border-zinc-100 shadow-2xl shadow-secondary/5 p-10 md:p-12 relative overflow-hidden">
-        
-        <div className="flex flex-col items-center mb-12 text-center relative z-10">
-          <div className="h-16 w-16 bg-primary/10 rounded-[24px] flex items-center justify-center text-primary mb-8 shadow-inner">
-            <ShieldCheck size={32} />
+    <div className="flex w-full items-center justify-center bg-zinc-50 px-4 py-10 font-sans text-secondary">
+      <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-xl shadow-secondary/5 md:p-8">
+
+        <div className="relative z-10 mb-6 flex flex-col items-center text-center">
+          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <ShieldCheck size={22} />
           </div>
-          <h1 className="text-3xl font-bold tracking-tight text-secondary font-display uppercase leading-none">Verify Your <span className="text-primary">Email</span>.</h1>
-          <p className="text-zinc-400 text-[10px] font-bold uppercase tracking-[0.2em] mt-4 max-w-[240px] leading-relaxed">
-            Enter the code sent to <br/><span className="text-secondary font-black">{email}</span>
+          <h1 className="text-3xl font-bold tracking-tight text-secondary font-display leading-tight">
+            Verify Your <span className="text-primary">Email.</span>
+          </h1>
+          <p className="mt-2 max-w-xs text-xs font-medium leading-relaxed text-zinc-500">
+            Enter the verification code sent to{' '}
+            <span className="font-semibold text-secondary">{email || 'your email'}</span>
           </p>
         </div>
 
         {error && (
-          <div className="mb-8 p-4 bg-rose-50 border border-rose-100 rounded-2xl text-rose-600 text-[10px] font-bold uppercase flex items-center gap-3 animate-in fade-in slide-in-from-top-2">
+          <div className="relative z-10 mb-5 flex items-center gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
             <AlertCircle className="h-4 w-4 shrink-0" />
-            {error}
+            <span>{error}</span>
           </div>
         )}
 
         {success && (
-          <div className="mb-8 p-4 bg-emerald-50 border border-emerald-100 rounded-2xl text-emerald-600 text-[10px] font-bold uppercase flex items-center gap-3 animate-in fade-in slide-in-from-top-2">
+          <div className="relative z-10 mb-5 flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-700">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
-            {success}
+            <span>{success}</span>
           </div>
         )}
 
-        <form action={handleSubmit} className="space-y-8 relative z-10">
-          <div className="group/input">
-            <label htmlFor="verification-code" className="sr-only">Verification Code</label>
-            <input 
+        <form action={handleSubmit} className="relative z-10 space-y-5">
+          <div>
+            <label htmlFor="verification-code" className="block text-[11px] font-bold uppercase tracking-wider text-zinc-500 ml-1 mb-1.5 text-center">
+              Verification Code
+            </label>
+            <input
               id="verification-code"
-              name="otp" 
-              type="text" 
-              required 
+              name="otp"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              required
               maxLength={8}
-              className="w-full bg-zinc-50 border-2 border-zinc-100 rounded-[24px] py-6 text-center text-3xl font-bold tracking-[0.4em] text-secondary focus:outline-none focus:border-primary/20 focus:bg-white transition-all italic outline-none shadow-inner"
+              className="w-full bg-zinc-50 border border-zinc-200 rounded-xl py-4 px-4 text-center font-mono text-2xl font-bold tracking-[0.35em] text-secondary placeholder:text-zinc-300 focus:outline-none focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/10 transition-all"
               placeholder="000000"
+              onChange={() => setError(null)}
             />
           </div>
 
-          <button 
+          <button
             disabled={loading}
-            className="w-full bg-secondary text-white py-6 rounded-3xl font-bold text-sm uppercase tracking-[0.2em] hover:bg-primary transition-all active:scale-[0.98] shadow-2xl shadow-secondary/10 flex items-center justify-center gap-3 disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-secondary py-3.5 text-xs font-bold uppercase tracking-wider text-white shadow-lg shadow-secondary/10 transition-all hover:bg-primary active:scale-[0.99] disabled:opacity-50"
           >
-            {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Verify Code"}
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {loading ? 'Verifying...' : 'Verify Code'}
           </button>
         </form>
 
-        <div className="mt-12 pt-8 border-t border-zinc-50 text-center relative z-10">
-            <p className="text-[9px] font-bold uppercase tracking-widest text-zinc-300">
-                Didn&apos;t receive the code? <button
-                  type="button"
-                  onClick={handleResend}
-                  disabled={resending}
-                  className="text-primary hover:text-secondary transition-colors underline underline-offset-4 decoration-primary/20 disabled:opacity-50"
-                >
-                  {resending ? "Sending..." : "Resend code"}
-                </button>
-            </p>
+        <div className="relative z-10 mt-6 border-t border-zinc-100 pt-5 text-center">
+          <p className="text-xs text-zinc-500">
+            Didn&apos;t receive the code?{' '}
+            <button
+              type="button"
+              onClick={handleResend}
+              disabled={resending}
+              className="font-semibold text-primary hover:text-secondary transition-colors underline underline-offset-4 decoration-primary/30 disabled:opacity-50"
+            >
+              {resending ? 'Sending...' : 'Resend code'}
+            </button>
+          </p>
         </div>
 
-        {/* Decorative background element */}
-        <div className="absolute -bottom-24 -left-24 h-64 w-64 bg-primary/5 blur-[100px] rounded-full" />
+        <div className="absolute -bottom-24 -left-24 h-64 w-64 bg-primary/5 blur-[100px] rounded-full pointer-events-none" />
       </div>
     </div>
   )
 }
 
 export default function VerifyPage() {
-    return (
-        <Suspense fallback={<div className="flex w-full items-center justify-center bg-zinc-50 italic text-[10px] font-bold uppercase tracking-widest text-zinc-300">Loading...</div>}>
-            <VerifyContent />
-        </Suspense>
-    )
+  return (
+    <Suspense
+      fallback={
+        <div className="flex w-full items-center justify-center bg-zinc-50 py-20 text-xs font-medium text-zinc-400">
+          Loading...
+        </div>
+      }
+    >
+      <VerifyContent />
+    </Suspense>
+  )
 }

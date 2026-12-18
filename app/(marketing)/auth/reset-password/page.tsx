@@ -17,13 +17,13 @@ export default function ResetPasswordPage() {
     const confirm = formData.get('confirm') as string
 
     if (password !== confirm) {
-        setError("Passwords do not match")
-        setLoading(false)
-        return
+      setError('Passwords do not match.')
+      setLoading(false)
+      return
     }
-    
+
     const result = await updatePassword(password)
-    
+
     if (result?.error) {
       setError(result.error)
       setLoading(false)
@@ -32,65 +32,74 @@ export default function ResetPasswordPage() {
     }
   }
 
-  const labelClasses = "block text-[10px] font-bold uppercase tracking-widest text-zinc-400 ml-4 mb-2"
-  const inputClasses = "w-full bg-zinc-50 border-2 border-zinc-100 rounded-2xl py-4 px-6 text-sm font-bold text-secondary focus:outline-none focus:border-primary/20 focus:bg-white transition-all italic outline-none"
+  const labelClasses = "block text-[11px] font-bold uppercase tracking-wider text-zinc-500 ml-1 mb-1.5"
+  const inputClasses =
+    "w-full bg-zinc-50 border border-zinc-200 rounded-xl py-3 px-4 text-sm font-medium text-secondary placeholder:text-zinc-400 focus:outline-none focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/10 transition-all"
 
   return (
-    <div className="flex w-full items-center justify-center bg-zinc-50 p-6 font-sans text-secondary italic">
-      <div className="w-full max-w-md bg-white rounded-[48px] border border-zinc-100 shadow-2xl shadow-secondary/5 p-10 md:p-12 relative overflow-hidden">
-        
-        <div className="flex flex-col items-center mb-12 text-center relative z-10">
-          <div className="h-16 w-16 bg-primary/10 rounded-[24px] flex items-center justify-center text-primary mb-8 shadow-inner">
-            <Lock size={32} />
+    <div className="flex w-full items-center justify-center bg-zinc-50 px-4 py-10 font-sans text-secondary">
+      <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-xl shadow-secondary/5 md:p-8">
+
+        <div className="relative z-10 mb-6 flex flex-col items-center text-center">
+          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <Lock size={22} />
           </div>
-          <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-secondary font-display uppercase leading-none">Reset <span className="text-primary">Password</span>.</h1>
-          <p className="text-zinc-400 text-[10px] font-bold uppercase tracking-[0.2em] mt-4">Choose a new password</p>
+          <h1 className="text-3xl font-bold tracking-tight text-secondary font-display leading-tight">
+            Choose New <span className="text-primary">Password.</span>
+          </h1>
+          <p className="mt-1.5 text-xs font-medium text-zinc-500">
+            Enter and confirm your new account password below
+          </p>
         </div>
 
         {error && (
-          <div className="mb-8 p-4 bg-rose-50 border border-rose-100 rounded-2xl text-rose-600 text-[10px] font-bold uppercase flex items-center gap-3">
+          <div className="relative z-10 mb-5 flex items-center gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
             <AlertCircle className="h-4 w-4 shrink-0" />
-            {error}
+            <span>{error}</span>
           </div>
         )}
 
-        <form action={handleSubmit} className="space-y-8 relative z-10">
-          <div className="space-y-2">
+        <form action={handleSubmit} className="relative z-10 space-y-4">
+          <div>
             <label className={labelClasses}>New Password</label>
-            <input 
-              name="password" 
-              type="password" 
-              required 
-              className={inputClasses}
+            <input
+              name="password"
+              type="password"
+              required
+              minLength={6}
+              className={`${inputClasses} ${error ? 'border-rose-400' : ''}`}
               placeholder="••••••••"
-            />
-          </div>
-          <div className="space-y-2">
-            <label className={labelClasses}>Confirm Password</label>
-            <input 
-              name="confirm" 
-              type="password" 
-              required 
-              className={inputClasses}
-              placeholder="••••••••"
+              onChange={() => setError(null)}
             />
           </div>
 
-          <button 
+          <div>
+            <label className={labelClasses}>Confirm Password</label>
+            <input
+              name="confirm"
+              type="password"
+              required
+              minLength={6}
+              className={`${inputClasses} ${error ? 'border-rose-400' : ''}`}
+              placeholder="••••••••"
+              onChange={() => setError(null)}
+            />
+          </div>
+
+          <button
             disabled={loading}
-            className="w-full bg-secondary text-white py-6 rounded-3xl font-bold text-sm uppercase tracking-[0.2em] hover:bg-primary transition-all active:scale-[0.98] shadow-2xl shadow-secondary/10 flex items-center justify-center gap-3 disabled:opacity-50"
+            className="mt-2 flex w-full items-center justify-center gap-2.5 rounded-xl bg-secondary py-3.5 text-xs font-bold uppercase tracking-wider text-white shadow-lg shadow-secondary/10 transition-all hover:bg-primary active:scale-[0.99] disabled:opacity-50"
           >
-            {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <ShieldCheck size={18} />}
-            Reset Password
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck size={16} />}
+            {loading ? 'Updating Password...' : 'Update Password'}
           </button>
         </form>
 
-        <div className="mt-12 pt-8 border-t border-zinc-50 text-center relative z-10">
-            <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-zinc-300 italic">Virginia Liquidation</p>
+        <div className="relative z-10 mt-6 border-t border-zinc-100 pt-5 text-center">
+          <p className="text-xs font-medium text-zinc-400">Virginia Liquidation</p>
         </div>
 
-        {/* Decorative background element */}
-        <div className="absolute -bottom-24 -left-24 h-64 w-64 bg-primary/5 blur-[100px] rounded-full" />
+        <div className="absolute -bottom-24 -left-24 h-64 w-64 bg-primary/5 blur-[100px] rounded-full pointer-events-none" />
       </div>
     </div>
   )

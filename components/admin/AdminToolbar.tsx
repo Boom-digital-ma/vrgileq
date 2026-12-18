@@ -184,8 +184,8 @@ export default function AdminToolbar() {
   ];
 
   return (
-    <div className="bg-zinc-950/95 text-white py-1.5 px-3 sm:px-4 sticky top-0 z-[100] border-b border-white/10 backdrop-blur-md print:hidden font-sans not-italic">
-      <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
+    <div className="bg-zinc-950/95 text-white py-1.5 sticky top-0 z-[100] border-b border-white/10 backdrop-blur-md print:hidden font-sans not-italic">
+      <div className="max-w-7xl mx-auto px-6 flex items-center justify-between gap-3">
         {/* Left: Admin pill + Live Signals */}
         <div className="flex items-center gap-2.5 min-w-0">
           <Link

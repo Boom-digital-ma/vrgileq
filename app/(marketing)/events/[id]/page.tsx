@@ -215,7 +215,7 @@ export default async function EventPage({
   };
 
   return (
-    <div className="bg-zinc-50 pb-10 font-sans antialiased text-secondary italic">
+    <div className="bg-zinc-50 pb-12 font-sans antialiased text-secondary">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -223,26 +223,26 @@ export default async function EventPage({
       
       {/* ADMIN PREVIEW INDICATOR */}
       {isAdmin && event.status === 'draft' && (
-          <div className="bg-secondary text-white py-2 text-center text-[10px] font-black uppercase tracking-[0.3em] border-b border-teal-500/30">
+          <div className="bg-secondary text-white py-2 text-center text-[11px] font-bold uppercase tracking-wider border-b border-teal-500/30">
               <span className="text-teal-400">Preview Mode:</span> This event is a draft and not visible to the public.
           </div>
       )}
 
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 md:py-10">
+      <div className="mx-auto max-w-7xl px-6 py-8 md:py-10">
         
         {/* REFINED HEADER SECTION */}
-        <div className="mb-6 space-y-6">
-            <div className="flex flex-col items-start gap-6 md:flex-row">
+        <div className="mb-8">
+            <div className="flex flex-col items-start gap-6 md:flex-row md:items-center">
                 {/* Thumbnail */}
                 {event.image_url && (
-                    <div className="group relative h-40 w-40 shrink-0 overflow-hidden rounded-[28px] border border-zinc-200 shadow-xl md:h-56 md:w-56">
+                    <div className="group relative h-40 w-40 shrink-0 overflow-hidden rounded-3xl border border-zinc-200 shadow-lg md:h-52 md:w-52">
                         <Image src={event.image_url} alt={event.title} fill className="object-cover transition-transform duration-700 group-hover:scale-105" />
-                        <div className="absolute inset-0 ring-1 ring-inset ring-black/10 rounded-[32px]" />
+                        <div className="absolute inset-0 ring-1 ring-inset ring-black/10 rounded-3xl" />
                     </div>
                 )}
                 
-                <div className="flex-1 space-y-4">
-                    <div className="flex items-center gap-2">
+                <div className="flex-1 space-y-3.5">
+                    <div className="flex flex-wrap items-center gap-2.5">
                         <div className="h-[1px] w-6 bg-primary" />
                         <EventStatusBadge 
                             eventId={event.id}
@@ -254,21 +254,26 @@ export default async function EventPage({
                             <EventReminderButton eventId={event.id} startAt={event.start_at} isUpcoming={isUpcoming} variant="page" />
                         )}
                     </div>
-                    <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-secondary leading-[1.1] font-display uppercase italic">
+                    <h1 className="text-3xl md:text-5xl font-bold tracking-tight text-secondary leading-[1.1] font-display">
                         {event.title}
                     </h1>
-                    <p className="text-zinc-500 font-bold text-sm md:text-base leading-relaxed max-w-2xl uppercase tracking-tight">
-                        {event.description}
-                    </p>
-                    <div className="flex flex-wrap gap-3 pt-2">
-                        <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-zinc-400 bg-white px-4 py-2 rounded-xl border border-zinc-100 italic">
-                            <MapPin size={14} className="text-primary" />
-                            {event.location}
+                    {event.description && (
+                        <p className="text-zinc-600 font-normal text-sm md:text-base leading-relaxed max-w-2xl">
+                            {event.description}
+                        </p>
+                    )}
+                    <div className="flex flex-wrap gap-2.5 pt-1">
+                        <div className="flex items-center gap-2 text-xs font-medium text-zinc-600 bg-white px-3.5 py-2 rounded-xl border border-zinc-200/80 shadow-xs">
+                            <MapPin size={14} className="text-primary shrink-0" />
+                            <span>{event.location}</span>
                         </div>
-                        <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-zinc-400 bg-white px-4 py-2 rounded-xl border border-zinc-100 italic">
-                            <Clock size={14} className="text-primary" />
-                            Official Rules
-                        </div>
+                        <Link
+                            href="/bid-terms"
+                            className="flex items-center gap-2 text-xs font-medium text-zinc-600 bg-white px-3.5 py-2 rounded-xl border border-zinc-200/80 shadow-xs hover:border-primary/40 hover:text-primary transition-colors"
+                        >
+                            <Clock size={14} className="text-primary shrink-0" />
+                            <span>Official Rules</span>
+                        </Link>
                     </div>
                 </div>
             </div>
@@ -287,18 +292,19 @@ export default async function EventPage({
         />
 
         {/* FULL WIDTH CATALOG SECTION */}
-        <div className="space-y-5">
-            <div className="flex flex-col justify-between gap-5 border-b border-zinc-200 pb-4 md:flex-row md:items-center">
-                <div className="flex items-center gap-4">
+        <div className="space-y-6">
+            <div className="flex flex-col justify-between gap-4 border-b border-zinc-200 pb-4 md:flex-row md:items-center">
+                <div className="flex items-center gap-3.5">
                     <div className="bg-primary/10 p-2.5 rounded-2xl text-primary">
-                        <LayoutGrid size={24} />
+                        <LayoutGrid size={22} />
                     </div>
                     <div>
-                        <h2 className="text-3xl font-bold tracking-tight text-secondary font-display uppercase">Catalogue</h2>
-                        <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest italic">
-                           {count === 0 ? "Awaiting Catalog Deployment" : `${count} Assets currently active`}
+                        <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-secondary font-display">Catalog</h2>
+                        <p className="text-xs font-medium text-zinc-500">
+                           {count === 0 ? "Catalog coming soon" : `${count} ${count === 1 ? "lot" : "lots"} available`}
                         </p>
-                    </div>                </div>
+                    </div>
+                </div>
 
                 <nav className="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0">
                     <ResetFiltersButton id={eventSlug} isActive={!category} />
@@ -309,8 +315,8 @@ export default async function EventPage({
                                 key={cat.id}
                                 href={isActive ? `/events/${eventSlug}` : `/events/${eventSlug}?category=${cat.id}`}
                                 className={cn(
-                                    "px-5 py-2 text-[10px] font-black uppercase tracking-widest border rounded-xl transition-all whitespace-nowrap",
-                                    isActive ? "bg-zinc-900 text-white border-zinc-900 shadow-lg" : "bg-white text-zinc-400 border-zinc-100 hover:border-zinc-300"
+                                    "px-4 py-2 text-xs font-semibold border rounded-xl transition-all whitespace-nowrap",
+                                    isActive ? "bg-secondary text-white border-secondary shadow-sm" : "bg-white text-zinc-600 border-zinc-200 hover:border-zinc-300 hover:text-secondary"
                                 )}
                             >
                                 {cat.name}

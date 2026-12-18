@@ -26,7 +26,7 @@ export default function EventCardStatus({ startAt, endsAt, status }: EventCardSt
     return (
         <div className="flex items-center gap-2">
             <div className="h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
-            <span className="text-[10px] font-bold text-amber-700 uppercase tracking-widest italic">Preview Catalog</span>
+            <span className="text-[11px] font-bold text-amber-700 tracking-tight">Preview Catalog</span>
         </div>
     );
   }
@@ -35,7 +35,7 @@ export default function EventCardStatus({ startAt, endsAt, status }: EventCardSt
     return (
         <div className="flex items-center gap-2">
             <div className="h-2 w-2 rounded-full bg-zinc-300" />
-            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest italic">Auction Closed</span>
+            <span className="text-[11px] font-bold text-zinc-400 tracking-tight">Auction Closed</span>
         </div>
     );
   }
@@ -46,7 +46,7 @@ export default function EventCardStatus({ startAt, endsAt, status }: EventCardSt
           "h-2 w-2 rounded-full animate-pulse",
           isUpcoming ? "bg-blue-500" : "bg-emerald-500"
         )} />
-        <span className="text-[10px] font-bold text-zinc-900 uppercase tracking-widest italic">
+        <span className="text-[11px] font-bold text-zinc-900 tracking-tight">
             {isUpcoming ? 'Opening Soon' : 'Open for Bidding'}
         </span>
     </div>

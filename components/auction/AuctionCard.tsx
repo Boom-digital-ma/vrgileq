@@ -405,11 +405,11 @@ export default function AuctionCard({
   return (
     <>
       <div className={cn(
-          "group flex flex-col bg-white border rounded-[24px] transition-all duration-200 hover:shadow-[0_20px_50px_rgba(11,43,83,0.1)] overflow-hidden h-full relative italic",
-          isEnded ? "border-zinc-300 bg-zinc-50/60 shadow-sm shadow-zinc-200/40" :
-          isWinning ? "border-4 border-[#049da1] bg-[#049da1]/10 shadow-lg shadow-[#049da1]/10" :
-          isOutbid ? "border-4 border-rose-500 bg-rose-50/30 shadow-lg shadow-rose-500/10" :
-          "border-zinc-200/80 hover:border-primary/20"
+          "group flex flex-col bg-white border rounded-2xl transition-all duration-200 hover:shadow-[0_16px_40px_rgba(11,43,83,0.08)] overflow-hidden h-full relative",
+          isEnded ? "border-zinc-200 bg-zinc-50/60" :
+          isWinning ? "border-2 border-[#049da1] bg-[#049da1]/5 shadow-md shadow-[#049da1]/10" :
+          isOutbid ? "border-2 border-rose-500 bg-rose-50/30 shadow-md shadow-rose-500/10" :
+          "border-zinc-200/80 hover:border-primary/30"
       )}>
         {/* Media Container */}
         <div 
@@ -437,13 +437,13 @@ export default function AuctionCard({
                 <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex justify-between px-3 opacity-0 group-hover/media:opacity-100 transition-all duration-300 z-20 pointer-events-none">
                     <button 
                         onClick={(e) => { e.stopPropagation(); handlePrevImage(e); }} 
-                        className="bg-white/90 backdrop-blur-md p-2 rounded-full text-secondary hover:bg-primary hover:text-white transition-all shadow-lg shadow-black/5 border border-zinc-100 pointer-events-auto"
+                        className="bg-white/90 backdrop-blur-md p-2 rounded-full text-secondary hover:bg-primary hover:text-white transition-all shadow-md border border-zinc-200/80 pointer-events-auto"
                     >
                         <ArrowLeft size={14} />
                     </button>
                     <button 
                         onClick={(e) => { e.stopPropagation(); handleNextImage(e); }} 
-                        className="bg-white/90 backdrop-blur-md p-2 rounded-full text-secondary hover:bg-primary hover:text-white transition-all shadow-lg shadow-black/5 border border-zinc-100 pointer-events-auto"
+                        className="bg-white/90 backdrop-blur-md p-2 rounded-full text-secondary hover:bg-primary hover:text-white transition-all shadow-md border border-zinc-200/80 pointer-events-auto"
                     >
                         <ArrowRight size={14} />
                     </button>
@@ -453,16 +453,12 @@ export default function AuctionCard({
 
           {imageLoading && (
             <div className="absolute inset-0 flex items-center justify-center bg-zinc-50/50 backdrop-blur-sm">
-              <Loader2 className="h-8 w-8 text-primary animate-spin" />
+              <Loader2 className="h-7 w-7 text-primary animate-spin" />
             </div>
           )}
-          
-          <div className="absolute top-6 left-6 flex items-center gap-2 z-10 pointer-events-none">
-            {/* Status badges removed as requested */}
-          </div>
 
           {allImages.length > 1 && (
-            <div className="absolute bottom-4 left-1/2 -translate-y-1/2 -translate-x-1/2 flex gap-1.5 z-10 pointer-events-none">
+            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-10 pointer-events-none">
                 {allImages.map((_: any, i: number) => (
                     <div 
                     key={i} 
@@ -470,7 +466,7 @@ export default function AuctionCard({
                         "h-1 rounded-full transition-all duration-300",
                         i === currentImageIndex 
                         ? "w-4 bg-primary shadow-sm" 
-                        : "w-1 bg-white/60 shadow-sm"
+                        : "w-1 bg-zinc-400/60"
                     )} 
                     />
                 ))}
@@ -478,95 +474,95 @@ export default function AuctionCard({
           )}
 
           {/* ADMIN QUICK EDIT & DRAFT BADGE */}
-          <div className="absolute top-6 right-6 flex flex-col items-end gap-2 z-20">
+          <div className="absolute top-3.5 right-3.5 flex flex-col items-end gap-2 z-20">
               {isAdmin && (
                 <Link 
                     href={`/admin/auctions/edit/${product.id}`}
                     onClick={(e) => e.stopPropagation()}
-                    className="bg-secondary/90 backdrop-blur-md text-white p-3 rounded-2xl shadow-xl hover:bg-primary transition-all flex items-center gap-2"
+                    className="bg-secondary/90 backdrop-blur-md text-white px-3 py-2 rounded-xl shadow-lg hover:bg-primary transition-all flex items-center gap-1.5"
                 >
-                    <Edit3 size={16} />
-                    <span className="text-[10px] font-bold uppercase tracking-widest pr-1">Edit</span>
+                    <Edit3 size={13} />
+                    <span className="text-[10px] font-bold uppercase tracking-wider">Edit</span>
                 </Link>
               )}
               {isDraft && (
-                  <div className="bg-amber-500/90 backdrop-blur-md text-white px-4 py-2 rounded-2xl shadow-xl flex items-center gap-2 border border-amber-400">
-                      <FileText size={14} className="animate-pulse" />
-                      <span className="text-[10px] font-black uppercase tracking-widest">Draft Mode</span>
+                  <div className="bg-amber-500/95 backdrop-blur-md text-white px-3 py-1.5 rounded-xl shadow-md flex items-center gap-1.5 border border-amber-400">
+                      <FileText size={13} />
+                      <span className="text-[10px] font-bold uppercase tracking-wider">Draft</span>
                   </div>
               )}
           </div>
         </div>
 
         {/* Content Container */}
-        <div className="flex flex-1 flex-col p-6 border-t border-zinc-100">
-          <div className="flex justify-between items-start mb-4">
-            <div className="flex flex-col gap-2">
-                {/* Lot ID - Alone */}
-                <div className="w-fit bg-zinc-900 text-white px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest shadow-sm">
-                    #{product.lotNumber || product.id.slice(0,4)}
+        <div className="flex flex-1 flex-col p-5 border-t border-zinc-100">
+          <div className="flex justify-between items-start mb-3">
+            <div className="flex flex-col gap-1.5">
+                {/* Lot ID */}
+                <div className="w-fit bg-secondary text-white px-2.5 py-0.5 rounded-lg text-[11px] font-bold tracking-wide">
+                    Lot #{product.lotNumber || product.id.slice(0,4)}
                 </div>
                 
                 {product.supplier && (
-                    <div className="flex items-center gap-1.5 text-zinc-400">
-                        <Building2 className="h-3.5 w-3.5 text-primary" />
-                        <span className="text-[10px] font-bold uppercase tracking-widest truncate max-w-[150px]">{product.supplier}</span>
+                    <div className="flex items-center gap-1.5 text-zinc-500">
+                        <Building2 className="h-3.5 w-3.5 text-primary shrink-0" />
+                        <span className="text-[11px] font-medium truncate max-w-[155px]">{product.supplier}</span>
                     </div>
                 )}
             </div>
             
-            <div className="flex gap-1">
+            <div className="flex gap-1.5">
                 {!isEnded && (
                 <button 
                     onClick={handleToggleWatch} 
                     aria-label={isWatched ? "Remove from Watchlist" : "Add to Watchlist"}
                     className={cn(
                         "p-2 rounded-xl transition-all border",
-                        isWatched ? "bg-amber-50 border-amber-200 text-amber-500 shadow-sm shadow-amber-500/10" : "bg-zinc-50 border-zinc-100 text-zinc-400 hover:text-amber-500 hover:border-amber-200"
+                        isWatched ? "bg-amber-50 border-amber-200 text-amber-500" : "bg-zinc-50 border-zinc-200/80 text-zinc-400 hover:text-amber-500 hover:border-amber-200"
                     )}
                 >
                     <Star size={14} className={isWatched ? "fill-amber-500 text-amber-500" : ""} />
                 </button>
                 )}
-                <button onClick={handleShare} className="p-2 rounded-xl bg-zinc-50 border border-zinc-100 text-zinc-400 hover:text-primary hover:border-primary/20 transition-all">
+                <button onClick={handleShare} className="p-2 rounded-xl bg-zinc-50 border border-zinc-200/80 text-zinc-400 hover:text-primary hover:border-primary/30 transition-all">
                     <Share2 size={14} />
                 </button>
             </div>
           </div>
           
           <Link href={`/auctions/${product.slug || product.id}`} className="group/title">
-            <h2 className="mb-2 text-base font-bold leading-tight text-secondary group-hover/title:text-primary transition-colors line-clamp-2 min-h-[2.5rem] font-display uppercase italic">
+            <h2 className="mb-1.5 text-base font-bold leading-snug text-secondary group-hover/title:text-primary transition-colors line-clamp-2 min-h-[2.6rem] font-display">
               {product.title}
             </h2>
           </Link>
 
-          <div className="relative">
+          <div className="relative mb-4">
             <div className={cn(
-                "space-y-3 overflow-hidden transition-all duration-500",
-                isExpanded ? "max-h-96 opacity-100" : "max-h-6 opacity-60"
+                "space-y-2.5 overflow-hidden transition-all duration-300",
+                isExpanded ? "max-h-96 opacity-100" : "max-h-5 opacity-80"
             )}>
                 <p className={cn(
-                    "text-[11px] font-medium text-zinc-400 leading-relaxed uppercase italic",
+                    "text-xs font-normal text-zinc-500 leading-relaxed",
                     !isExpanded && "line-clamp-1"
                 )}>
-                    {product.description || "High-quality industrial asset. Physically verified by our technical assessment team."}
+                    {product.description || "Individually inspected liquidation item. View full details for condition and pickup info."}
                 </p>
 
                 {(product.manufacturer || product.model) && (
                     <div className={cn(
-                        "flex flex-wrap gap-x-4 gap-y-1 transition-opacity duration-300",
+                        "flex flex-wrap gap-x-4 gap-y-1 transition-opacity duration-200",
                         isExpanded ? "opacity-100" : "opacity-0"
                     )}>
                     {product.manufacturer && (
                         <div className="flex items-center gap-1.5">
-                        <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-tight">Mfr:</span>
-                        <span className="text-[10px] font-bold text-secondary uppercase truncate max-w-[100px]">{product.manufacturer}</span>
+                        <span className="text-[10px] font-semibold text-zinc-400 uppercase">Mfr:</span>
+                        <span className="text-xs font-semibold text-secondary truncate max-w-[110px]">{product.manufacturer}</span>
                         </div>
                     )}
                     {product.model && (
                         <div className="flex items-center gap-1.5">
-                        <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-tight">Model:</span>
-                        <span className="text-[10px] font-bold text-secondary uppercase truncate max-w-[100px]">{product.model}</span>
+                        <span className="text-[10px] font-semibold text-zinc-400 uppercase">Model:</span>
+                        <span className="text-xs font-semibold text-secondary truncate max-w-[110px]">{product.model}</span>
                         </div>
                     )}
                     </div>
@@ -575,18 +571,18 @@ export default function AuctionCard({
 
             <button 
                 onClick={(e) => { e.preventDefault(); e.stopPropagation(); setIsExpanded(!isExpanded); }}
-                className="mt-2 flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-primary hover:text-secondary transition-colors group/more"
+                className="mt-1.5 flex items-center gap-1 text-[11px] font-semibold text-primary hover:text-secondary transition-colors"
             >
                 {isExpanded ? "Show Less" : "Details"}
-                <ChevronDown size={12} className={cn("transition-transform duration-300", isExpanded ? "rotate-180" : "")} />
+                <ChevronDown size={13} className={cn("transition-transform duration-200", isExpanded ? "rotate-180" : "")} />
             </button>
           </div>
 
-          <div className="mt-auto pt-5 border-t border-zinc-100 flex items-center justify-between mb-4">
-            <div className="space-y-3">
+          <div className="mt-auto pt-4 border-t border-zinc-100 flex items-center justify-between mb-3.5">
+            <div className="space-y-1.5">
               <div>
-                <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1 italic leading-none">
-                  {isEnded ? 'Final Price' : (isComingSoon ? 'Starting Bid' : 'Current Price')}
+                <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-1 leading-none">
+                  {isEnded ? 'Final Price' : (isComingSoon ? 'Starting Bid' : 'Current Bid')}
                 </p>
                 <div className="text-2xl font-bold text-secondary tabular-nums font-display leading-none" suppressHydrationWarning>
                   ${mounted ? realtimePrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : realtimePrice.toFixed(2)}
@@ -595,14 +591,14 @@ export default function AuctionCard({
                 {/* Status Section */}
                 <div className="mt-1.5 space-y-1">
                     {isEnded && (
-                        <span className="inline-flex border border-secondary/15 bg-zinc-100 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.16em] text-secondary">
+                        <span className="inline-flex rounded-md border border-zinc-200 bg-zinc-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-secondary">
                             Sold
                         </span>
                     )}
 
                     {/* Winning Status */}
                     {isWinning && !isEnded && (
-                        <div className="flex items-center gap-1.5 text-emerald-600 font-bold text-[9px] uppercase tracking-widest animate-in fade-in duration-500">
+                        <div className="flex items-center gap-1.5 text-emerald-600 font-semibold text-[11px]">
                             <Trophy size={12} />
                             You are in the lead
                         </div>
@@ -610,40 +606,40 @@ export default function AuctionCard({
 
                     {/* Proxy Active */}
                     {userMaxBid && userMaxBid > realtimePrice && !isEnded && (
-                        <div className="flex items-center gap-1 text-[9px] font-bold text-emerald-600 uppercase tracking-widest" suppressHydrationWarning>
-                            <Zap size={10} className="fill-current" /> 
-                            Proxy Active: ${mounted ? userMaxBid.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : userMaxBid.toFixed(2)}
+                        <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald-600" suppressHydrationWarning>
+                            <Zap size={11} className="fill-current" /> 
+                            Max Bid: ${mounted ? userMaxBid.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : userMaxBid.toFixed(2)}
                         </div>
                     )}
 
-                    {/* Outbid Status - Positioned at the bottom */}
+                    {/* Outbid Status */}
                     {isOutbid && !isEnded && (
-                        <div className="flex items-center gap-1.5 text-rose-600 animate-pulse">
+                        <div className="flex items-center gap-1.5 text-rose-600">
                             <AlertCircle size={12} />
-                            <span className="text-[9px] font-black uppercase tracking-widest leading-none">Someone outbid you!</span>
+                            <span className="text-[11px] font-semibold leading-none">You&apos;ve been outbid</span>
                         </div>
-                    )}                </div>
+                    )}
+                </div>
               </div>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
                 <button 
                     onClick={(e) => { e.preventDefault(); e.stopPropagation(); setIsHistoryModalOpen(true); }}
                     className="flex flex-col items-end group/bids"
                 >
-                <span className="text-[10px] font-bold text-primary bg-primary/5 px-2 py-1 rounded-lg group-hover/bids:bg-primary group-hover/bids:text-white transition-all">{realtimeBidCount} Bids</span>
-                <span className="text-[8px] font-bold text-zinc-300 uppercase mt-1">History →</span>
+                  <span className="text-[11px] font-semibold text-primary bg-primary/10 px-2.5 py-1 rounded-lg group-hover/bids:bg-primary group-hover/bids:text-white transition-all">
+                    {realtimeBidCount} {realtimeBidCount === 1 ? "Bid" : "Bids"}
+                  </span>
+                  <span className="text-[10px] font-medium text-zinc-400 mt-1 group-hover/bids:text-primary transition-colors">History →</span>
                 </button>
             </div>
           </div>
 
           {/* Timer positioned above the action button */}
           {!isEnded && !isComingSoon && (
-          <div className="mb-4">
-              <div className={cn(
-                  "inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 font-black uppercase tracking-wider transition-all duration-500",
-                  "bg-rose-50 border-rose-200 text-rose-600 shadow-sm w-full justify-center"
-              )}>
-                <Timer size={16} />
+          <div className="mb-3">
+              <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-600 font-bold w-full justify-center">
+                <Timer size={15} />
                 <span className="text-xs tabular-nums">{mounted ? timeLeft : "---"}</span>
               </div>
           </div>
@@ -653,62 +649,62 @@ export default function AuctionCard({
           {!isEnded && (isComingSoon ? (
             <button
               disabled
-              className="w-full bg-amber-50 border-2 border-amber-200 text-amber-700 py-4 rounded-xl font-black uppercase tracking-widest flex items-center justify-center gap-2 cursor-default text-[10px]"
+              className="w-full bg-amber-50 border border-amber-200 text-amber-700 py-3 rounded-xl font-bold uppercase tracking-wider flex items-center justify-center gap-2 cursor-default text-[11px]"
             >
-                <Clock size={16} />
+                <Clock size={15} />
                 Coming Soon — Preview Only
             </button>
           ) : !user ? (
-            <Link href="/auth/signin" className="w-full bg-primary/10 border-2 border-primary/20 text-primary py-4 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-primary hover:text-white transition-all flex items-center justify-center gap-2 group shadow-sm">
-                <LogIn size={18} className="group-hover:translate-x-1 transition-transform" />
-                Login to Bid
+            <Link href="/auth/signin" className="w-full bg-primary/10 border border-primary/25 text-primary py-3 rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-primary hover:text-white transition-all flex items-center justify-center gap-2 group">
+                <LogIn size={16} className="group-hover:translate-x-0.5 transition-transform" />
+                Sign In to Bid
             </Link>
           ) : isDraft ? (
             <button 
               disabled
-              className="w-full bg-amber-50 border-2 border-amber-200 text-amber-500 py-4 rounded-xl text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2 cursor-default"
+              className="w-full bg-amber-50 border border-amber-200 text-amber-600 py-3 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 cursor-default"
             >
-                <FileText size={18} />
+                <FileText size={16} />
                 Draft Mode
             </button>
           ) : !isStarted ? (
             <button 
               disabled
-              className="w-full bg-zinc-50 border-2 border-zinc-100 text-zinc-400 py-4 rounded-xl font-black uppercase tracking-widest flex items-center justify-center gap-2 cursor-default text-[10px]"
+              className="w-full bg-zinc-100 border border-zinc-200 text-zinc-500 py-3 rounded-xl font-bold uppercase tracking-wider flex items-center justify-center gap-2 cursor-default text-[11px]"
             >
-                <Clock size={18} />
+                <Clock size={15} />
                 Starting Soon
             </button>
           ) : (
             <div className="flex flex-col gap-2">
                 {isAdmin && (
-                    <div className="flex items-center justify-center gap-2 py-4 bg-zinc-100 rounded-xl border-2 border-zinc-200 text-zinc-400 text-[10px] font-black uppercase tracking-widest">
-                        <Shield size={16} /> Admin Mode
+                    <div className="flex items-center justify-center gap-2 py-3 bg-zinc-100 rounded-xl border border-zinc-200 text-zinc-500 text-xs font-semibold">
+                        <Shield size={15} /> Admin Preview
                     </div>
                 )}
                 {!isAdmin && (
                     <form onSubmit={handleBid} className="flex gap-2" noValidate>
                         <div className="relative flex-1 group/input">
-                            <label className="absolute -top-2 left-3 bg-white px-1.5 text-[8px] font-bold uppercase tracking-widest text-zinc-400 z-10 group-focus-within/input:text-primary transition-colors">
-                                Bid / Max Bid
+                            <label className="absolute -top-2 left-3 bg-white px-1 text-[9px] font-bold uppercase tracking-wider text-zinc-400 z-10 group-focus-within/input:text-primary transition-colors">
+                                Bid / Max
                             </label>
-                            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 text-xs font-bold">$</span>
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 text-xs font-bold">$</span>
                             <input 
-                            type="number" 
-                            step="any"
-                            min={isWinning ? realtimePrice : minRequiredBid} 
-                            value={bidAmount} 
-                            onChange={(e) => setBidAmount(Number(e.target.value))} 
-                            className="w-full h-full bg-zinc-50 border-2 border-zinc-100/80 rounded-xl py-3 pl-7 pr-3 text-sm font-bold text-secondary focus:outline-none focus:border-primary/30 focus:bg-white transition-all outline-none" 
+                              type="number" 
+                              step="any"
+                              min={isWinning ? realtimePrice : minRequiredBid} 
+                              value={bidAmount} 
+                              onChange={(e) => setBidAmount(Number(e.target.value))} 
+                              className="w-full h-11 bg-zinc-50 border border-zinc-200 rounded-xl pl-6 pr-2.5 text-sm font-bold text-secondary focus:outline-none focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/10 transition-all" 
                             />
                         </div>
                         <button 
-                        type="submit" 
-                        disabled={loadingBid} 
-                        className="bg-secondary text-white px-6 py-4 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-primary transition-all active:scale-95 shadow-lg shadow-secondary/10 flex items-center gap-2"
+                          type="submit" 
+                          disabled={loadingBid} 
+                          className="bg-secondary text-white px-5 h-11 rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-primary transition-all active:scale-[0.98] shadow-sm flex items-center gap-1.5 shrink-0"
                         >
-                        {loadingBid ? <Loader2 size={16} className="animate-spin" /> : <Gavel size={16} />} 
-                        Bid
+                          {loadingBid ? <Loader2 size={15} className="animate-spin" /> : <Gavel size={15} />} 
+                          Bid
                         </button>
                     </form>
                 )}

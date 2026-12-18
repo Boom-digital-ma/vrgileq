@@ -194,48 +194,40 @@ export default function QuickViewModal({ product, isOpen, onClose, initialBid, o
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-secondary/40 backdrop-blur-md animate-in fade-in duration-500" onClick={onClose} />
+      <div className="absolute inset-0 bg-secondary/45 backdrop-blur-sm" onClick={onClose} />
       
       <div className={cn(
-        "relative bg-white rounded-[40px] shadow-2xl shadow-secondary/20 overflow-hidden max-h-[90vh] flex flex-col animate-in zoom-in-95 duration-300 border border-zinc-100",
+        "relative bg-white rounded-3xl shadow-2xl shadow-secondary/20 overflow-hidden max-h-[90vh] flex flex-col border border-zinc-200/80 font-sans text-secondary",
         onlyHistory ? "w-full max-w-md" : "w-full max-w-4xl md:flex-row"
       )}>
         {/* Close Button */}
-        <button onClick={onClose} className="absolute top-6 right-6 z-20 p-2.5 bg-white/80 backdrop-blur-md border border-zinc-100 rounded-full text-zinc-400 hover:text-secondary transition-all shadow-sm">
-          <X size={18} strokeWidth={2.5} />
+        <button onClick={onClose} className="absolute top-5 right-5 z-20 p-2 bg-white/90 border border-zinc-200 rounded-full text-zinc-500 hover:text-secondary transition-colors shadow-xs">
+          <X size={16} strokeWidth={2.5} />
         </button>
 
-        {/* Top Miniature Info (Always shown in History Only mode) */}
+        {/* Top Miniature Info */}
         <div className={cn(
-          "relative bg-zinc-50 border-zinc-100 flex items-center p-8 gap-6",
-          onlyHistory ? "border-b" : "w-full md:w-1/2 h-64 md:h-auto border-b-2 md:border-b-0 md:border-r-2"
+          "relative bg-zinc-50 border-zinc-100 flex items-center p-6 gap-4",
+          onlyHistory ? "border-b" : "w-full md:w-1/2 h-64 md:h-auto border-b md:border-b-0 md:border-r"
         )}>
           {onlyHistory ? (
             <>
-              <div className="relative h-20 w-20 shrink-0 rounded-2xl overflow-hidden border-2 border-white shadow-xl shadow-black/5">
-                <Image src={product.image} alt={product.title} fill className="object-cover" sizes="80px" />
+              <div className="relative h-16 w-16 shrink-0 rounded-xl overflow-hidden border border-zinc-200 bg-white">
+                <Image src={product.image} alt={product.title} fill className="object-cover" sizes="64px" />
               </div>
-              <div className="min-w-0 pr-10 italic">
-                <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                    <div className="flex items-center gap-1">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-primary">{product.category || 'Asset'}</span>
-                        <span className="text-[9px] font-bold uppercase tracking-widest text-zinc-300">#{product.id.slice(0,4)}</span>
-                    </div>
-                    {product.supplier && (
-                        <>
-                            <div className="h-1 w-1 bg-zinc-200 rounded-full" />
-                            <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">{product.supplier}</span>
-                        </>
-                    )}
+              <div className="min-w-0 pr-8">
+                <div className="flex items-center gap-2 mb-1 flex-wrap">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-primary">{product.category || 'Lot'}</span>
+                    <span className="text-xs font-medium text-zinc-400">#{product.id.slice(0,4)}</span>
                 </div>
-                <h2 className="text-base font-bold uppercase tracking-tight text-secondary line-clamp-2 leading-tight font-display">{product.title}</h2>
+                <h2 className="text-base font-bold text-secondary line-clamp-2 leading-snug font-display">{product.title}</h2>
               </div>
             </>
           ) : (
             <>
               <Image src={product.image} alt={product.title} fill className="object-cover" sizes="(max-width: 768px) 100vw, 400px" />
-              <div className="absolute top-6 left-6 bg-white/90 backdrop-blur-md text-secondary px-3 py-1.5 rounded-full text-[9px] font-bold uppercase tracking-widest border border-white/20 shadow-sm italic flex items-center gap-2">
-                <span className="text-primary font-black">{product.category || 'Asset'}</span>
+              <div className="absolute top-5 left-5 bg-white/95 backdrop-blur-md text-secondary px-3 py-1 rounded-full text-[11px] font-bold border border-zinc-200 shadow-xs flex items-center gap-1.5">
+                <span className="text-primary">{product.category || 'Lot'}</span>
                 <span className="text-zinc-300">•</span>
                 <span>#{product.id.slice(0,4)}</span>
               </div>
@@ -244,75 +236,75 @@ export default function QuickViewModal({ product, isOpen, onClose, initialBid, o
         </div>
 
         {/* Main Content Area */}
-        <div className={cn("p-8 overflow-y-auto flex-1", onlyHistory ? "bg-white" : "w-full md:w-1/2")}>
-          <div className="grid grid-cols-2 gap-8 mb-10 pb-8 border-b border-zinc-50 italic">
+        <div className={cn("p-6 overflow-y-auto flex-1", onlyHistory ? "bg-white" : "w-full md:w-1/2")}>
+          <div className="grid grid-cols-2 gap-6 mb-6 pb-5 border-b border-zinc-100">
             <div>
-              <p className="text-[9px] font-bold text-zinc-300 uppercase tracking-[0.2em] mb-1">Current Valuation</p>
-              <div className="text-3xl font-bold text-secondary font-display">${realtimePrice.toLocaleString()}</div>
+              <p className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider mb-1">Current Bid</p>
+              <div className="text-2xl font-bold text-secondary font-display tabular-nums">${realtimePrice.toLocaleString()}</div>
             </div>
             <div>
-              <p className="text-[9px] font-bold text-zinc-300 uppercase tracking-[0.2em] mb-1">Total Activity</p>
-              <div className="flex items-center gap-2">
-                <span className="text-3xl font-bold text-primary font-display">{realtimeBidCount}</span>
-                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mt-2">Offers</span>
+              <p className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider mb-1">Total Bids</p>
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-2xl font-bold text-primary font-display tabular-nums">{realtimeBidCount}</span>
+                <span className="text-xs font-medium text-zinc-400">offers</span>
               </div>
             </div>
           </div>
 
-          <div className="animate-in fade-in slide-in-from-top-2 duration-500">
-            <div className="flex items-center justify-between mb-6 px-2">
-                <div className="flex items-center gap-2 text-zinc-400">
+          <div>
+            <div className="flex items-center justify-between mb-4 px-1">
+                <div className="flex items-center gap-2 text-zinc-500">
                     <History size={14} className="text-primary" />
-                    <h3 className="text-[10px] font-bold uppercase tracking-[0.2em]">Transmission Log</h3>
+                    <h3 className="text-[11px] font-bold uppercase tracking-wider">Bid History</h3>
                 </div>
-                <div className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
             </div>
 
-            <div className="space-y-2.5 max-h-80 overflow-y-auto pr-2 mb-10">
+            <div className="space-y-2 max-h-72 overflow-y-auto pr-1 mb-6">
                 {realtimeBids.map((bid, i) => {
                     const isTopBid = i === 0;
                     return (
                         <div key={i} className={cn(
-                            "flex justify-between items-center p-4 rounded-2xl border transition-all group italic",
-                            isTopBid ? "bg-emerald-50/50 border-emerald-200" : "bg-zinc-50/50 border-zinc-100"
+                            "flex justify-between items-center p-3.5 rounded-xl border transition-all",
+                            isTopBid ? "bg-emerald-50/60 border-emerald-200" : "bg-zinc-50/60 border-zinc-200/60"
                         )}>
                             <div className="flex flex-col">
-                                <span className="text-[10px] font-bold text-secondary uppercase tracking-tight">Bidder #{bid.user_id?.slice(0,4) || 'UNK'}</span>
-                                <div className="flex items-center gap-2">
+                                <span className="text-xs font-semibold text-secondary">Bidder #{bid.user_id?.slice(0,4) || 'UNK'}</span>
+                                <div className="flex items-center gap-2 mt-0.5">
                                     <span className={cn(
-                                        "text-[9px] font-black uppercase tracking-widest",
+                                        "text-[10px] font-bold uppercase tracking-wider",
                                         isTopBid ? "text-emerald-600" : "text-zinc-400"
                                     )}>
-                                        {isTopBid ? "Winning!" : "Not high enough."}
+                                        {isTopBid ? "Winning" : "Outbid"}
                                     </span>
-                                    <span className="text-[8px] font-medium text-zinc-300 uppercase tracking-widest">• {new Date(bid.created_at).toLocaleTimeString()}</span>
+                                    <span className="text-[11px] text-zinc-400">• {new Date(bid.created_at).toLocaleTimeString()}</span>
                                 </div>
                             </div>
                             <div className="text-right">
                                 <span className={cn(
-                                    "text-lg font-bold font-display transition-colors tracking-tight",
-                                    isTopBid ? "text-emerald-700" : "text-secondary group-hover:text-primary"
+                                    "text-base font-bold font-display tabular-nums",
+                                    isTopBid ? "text-emerald-700" : "text-secondary"
                                 )}>${bid.amount.toLocaleString()}</span>
                             </div>
                         </div>
                     );
                 })}
                 {realtimeBids.length === 0 && (
-                    <div className="py-16 text-center border-2 border-dashed border-zinc-100 rounded-[32px]">
-                        <p className="text-[10px] font-bold text-zinc-300 uppercase tracking-widest italic">No activity recorded yet</p>
+                    <div className="py-12 text-center border border-dashed border-zinc-200 rounded-2xl">
+                        <p className="text-xs font-medium text-zinc-400">No bids recorded yet</p>
                     </div>
                 )}
             </div>
             
             {onlyHistory && (
-              <div className="pt-2">
+              <div className="pt-1">
                 <Link 
                   href={`/auctions/${product.slug || product.id}`} 
-                  className="w-full flex items-center justify-between bg-secondary text-white p-6 rounded-3xl font-bold uppercase text-[11px] tracking-widest hover:bg-primary transition-all shadow-xl shadow-secondary/10 group italic" 
+                  className="w-full flex items-center justify-between bg-secondary text-white px-5 py-4 rounded-xl font-bold uppercase text-xs tracking-wider hover:bg-primary transition-all shadow-md group" 
                   onClick={onClose}
                 >
-                  Place a Bid
-                  <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+                  View Lot &amp; Place a Bid
+                  <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
                 </Link>
               </div>
             )}

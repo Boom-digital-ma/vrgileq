@@ -48,73 +48,73 @@ export default function PickupScheduler({ saleId, eventId, currentSlotId, slots,
 
   return (
     <>
-      <div className="bg-white border border-zinc-200 rounded-[32px] overflow-hidden shadow-sm italic">
-        <div className="p-6 border-b border-zinc-100 bg-zinc-50/30 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-                <Calendar className={currentSlot ? "text-emerald-500" : "text-zinc-400"} size={18} />
-                <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-900">Pickup & Removal</h3>
+      <div className="bg-white border border-zinc-200/80 rounded-2xl overflow-hidden shadow-xs font-sans text-secondary">
+        <div className="px-6 py-4 border-b border-zinc-100 bg-zinc-50/50 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+                <Calendar className={currentSlot ? "text-emerald-600" : "text-primary"} size={17} />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-secondary">Pickup Scheduling</h3>
             </div>
             {isCollected ? (
-                <span className="bg-zinc-900 text-primary px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border border-white/10 flex items-center gap-1.5 shadow-xl">
-                    <CheckCircle2 size={12} /> Asset Collected
+                <span className="bg-secondary text-white px-3 py-1 rounded-full text-[11px] font-semibold flex items-center gap-1.5">
+                    <CheckCircle2 size={12} className="text-primary" /> Collected
                 </span>
             ) : currentSlot && (
-                <span className="bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded-lg text-[8px] font-black uppercase tracking-tighter border border-emerald-100">
+                <span className="bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-emerald-200">
                     Appointment Set
                 </span>
             )}
         </div>
 
-        <div className="p-8">
+        <div className="p-6">
             {isCollected ? (
-                 <div className="flex flex-col md:flex-row justify-between items-center gap-6">
-                    <div className="flex items-center gap-5">
-                        <div className="h-14 w-14 bg-zinc-900 rounded-2xl flex items-center justify-center text-primary shadow-xl">
-                            <Truck size={28} />
+                 <div className="flex flex-col md:flex-row justify-between items-center gap-5">
+                    <div className="flex items-center gap-4">
+                        <div className="h-12 w-12 bg-secondary rounded-xl flex items-center justify-center text-primary shrink-0">
+                            <Truck size={22} />
                         </div>
                         <div>
-                            <p className="text-xl font-bold text-zinc-900 font-display uppercase tracking-tight">
-                                Removal Completed
+                            <p className="text-lg font-bold text-secondary font-display">
+                                Pickup Completed
                             </p>
-                            <p className="text-sm font-medium text-zinc-400">
-                                This asset has been verified and released from the premises.
+                            <p className="text-sm text-zinc-500">
+                                Your lots have been verified and released from our warehouse.
                             </p>
                         </div>
                     </div>
                 </div>
             ) : currentSlot ? (
-                <div className="flex flex-col md:flex-row justify-between items-center gap-6">
-                    <div className="flex items-center gap-5">
-                        <div className="h-14 w-14 bg-emerald-500 rounded-2xl flex items-center justify-center text-white shadow-xl shadow-emerald-200">
-                            <Clock size={28} />
+                <div className="flex flex-col md:flex-row justify-between items-center gap-5">
+                    <div className="flex items-center gap-4">
+                        <div className="h-12 w-12 bg-emerald-600 rounded-xl flex items-center justify-center text-white shrink-0">
+                            <Clock size={22} />
                         </div>
                         <div>
-                            <p className="text-xl font-bold text-zinc-900 font-display uppercase tracking-tight">
+                            <p className="text-lg font-bold text-secondary font-display">
                                 {new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'long', month: 'long', day: '2-digit' }).format(new Date(currentSlot.start_at))}
                             </p>
-                            <p className="text-sm font-medium text-emerald-600 flex items-center gap-2">
+                            <p className="text-sm font-semibold text-emerald-600">
                                 {formatEventTime(currentSlot.start_at)} - {formatEventTime(currentSlot.end_at)}
                             </p>
                         </div>
                     </div>
                     <button 
                         onClick={() => setIsModalOpen(true)}
-                        className="bg-white border border-zinc-200 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-zinc-50 transition-all shadow-sm active:scale-95"
+                        className="bg-white border border-zinc-200 px-5 py-2.5 rounded-xl text-xs font-semibold text-secondary hover:border-primary hover:text-primary transition-all active:scale-[0.98]"
                     >
                         Change Appointment
                     </button>
                 </div>
             ) : (
-                <div className="flex flex-col items-center justify-center py-4 text-center">
-                    <div className="h-16 w-16 bg-zinc-50 rounded-full flex items-center justify-center text-zinc-200 mb-4 border border-dashed border-zinc-200">
-                        <MapPin size={32} strokeWidth={1} />
+                <div className="flex flex-col items-center justify-center py-3 text-center">
+                    <div className="h-14 w-14 bg-zinc-50 rounded-2xl flex items-center justify-center text-zinc-300 mb-3 border border-dashed border-zinc-200">
+                        <MapPin size={26} strokeWidth={1.5} />
                     </div>
-                    <p className="text-zinc-400 text-sm font-medium mb-6 uppercase tracking-tight">No removal appointment has been scheduled yet.</p>
+                    <p className="text-zinc-500 text-sm mb-5">No pickup appointment has been scheduled yet.</p>
                     <button 
                         onClick={() => setIsModalOpen(true)}
-                        className="bg-zinc-900 text-white px-10 py-4 rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl shadow-zinc-200 hover:bg-primary transition-all active:scale-95 flex items-center gap-2"
+                        className="bg-secondary text-white px-7 py-3 rounded-xl font-bold uppercase text-xs tracking-wider shadow-sm hover:bg-primary transition-all active:scale-[0.98] flex items-center gap-2"
                     >
-                        Schedule Pickup <ChevronRight size={14} />
+                        Schedule Pickup <ChevronRight size={15} />
                     </button>
                 </div>
             )}
@@ -124,28 +124,28 @@ export default function PickupScheduler({ saleId, eventId, currentSlotId, slots,
       <Modal 
         isOpen={isModalOpen} 
         onClose={() => setIsModalOpen(false)} 
-        title="Removal Process"
+        title="Schedule Pickup"
         maxWidth="max-w-3xl"
       >
-        <div className="p-8 sm:p-10 space-y-8 font-sans">
-            <div className="space-y-2">
-                <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Availability Matrix</h4>
-                <p className="text-sm text-zinc-400 font-medium leading-relaxed uppercase italic">
-                    Select a verified 15-minute window for asset extraction. Note: High-capacity slots may be restricted during peak hours.
+        <div className="p-6 sm:p-8 space-y-6 font-sans text-secondary">
+            <div className="space-y-1.5">
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-primary">Available Time Slots</h4>
+                <p className="text-sm text-zinc-500 leading-relaxed">
+                    Select a 15-minute window to pick up your items at our Beltsville warehouse.
                 </p>
             </div>
 
             {!isPaid && (
-                <div className="p-4 bg-amber-50 rounded-2xl border border-amber-100 flex gap-3 text-amber-800 text-xs italic font-medium uppercase">
-                    <AlertCircle className="shrink-0" size={16} />
-                    <p>Financial synchronization required. Appointment can only be finalized once invoice is fully settled.</p>
+                <div className="p-4 bg-amber-50 rounded-xl border border-amber-200 flex gap-3 text-amber-800 text-xs font-medium">
+                    <AlertCircle className="shrink-0 mt-0.5" size={16} />
+                    <p>Payment is required before pickup. Your appointment can be confirmed once your invoice is marked as paid.</p>
                 </div>
             )}
 
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                 {slots.length === 0 ? (
-                    <div className="col-span-full py-20 text-center bg-zinc-50 rounded-3xl border border-dashed border-zinc-200">
-                        <p className="text-zinc-300 font-bold uppercase text-[10px] tracking-widest">No slots generated for this event.</p>
+                    <div className="col-span-full py-16 text-center bg-zinc-50 rounded-2xl border border-dashed border-zinc-200">
+                        <p className="text-zinc-400 font-medium text-sm">No pickup slots available for this event yet.</p>
                     </div>
                 ) : (
                     slots.map((slot) => {
@@ -160,22 +160,22 @@ export default function PickupScheduler({ saleId, eventId, currentSlotId, slots,
                                 disabled={loading || isFull || !isValid || isSelected}
                                 onClick={() => handleBook(slot.id)}
                                 className={cn(
-                                    "p-5 rounded-2xl border-2 transition-all text-center flex flex-col gap-1 relative overflow-hidden",
-                                    isSelected ? "bg-emerald-50 border-emerald-500 text-emerald-700 shadow-lg" :
+                                    "p-4 rounded-xl border transition-all text-center flex flex-col gap-1",
+                                    isSelected ? "bg-emerald-50 border-emerald-500 text-emerald-700 shadow-xs" :
                                     isFull || !isValid 
-                                        ? "bg-neutral-50 border-neutral-100 text-neutral-300 cursor-not-allowed" 
-                                        : "bg-white border-zinc-100 hover:border-primary hover:shadow-md text-zinc-900 group"
+                                        ? "bg-zinc-50 border-zinc-100 text-zinc-300 cursor-not-allowed" 
+                                        : "bg-white border-zinc-200 hover:border-primary hover:shadow-sm text-secondary group"
                                 )}
                             >
-                                <span className="text-[9px] font-black uppercase tracking-widest opacity-40">
+                                <span className="text-[11px] font-semibold text-zinc-400">
                                     {isValid ? formatEventDateShort(slotDate) : '---'}
                                 </span>
-                                <span className="font-bold text-sm italic">{isValid ? formatEventTime(slotDate) : '--:--'}</span>
+                                <span className="font-bold text-sm font-display">{isValid ? formatEventTime(slotDate) : '--:--'}</span>
                                 <span className={cn(
-                                    "text-[8px] font-black uppercase mt-1",
-                                    isSelected ? "text-emerald-600" : "text-zinc-300 group-hover:text-primary"
+                                    "text-[10px] font-semibold mt-0.5",
+                                    isSelected ? "text-emerald-600" : "text-zinc-400 group-hover:text-primary"
                                 )}>
-                                    {isSelected ? 'Confirmed' : (isFull ? 'At Capacity' : `${slot.max_capacity - slot.booking_count} Available`)}
+                                    {isSelected ? 'Confirmed' : (isFull ? 'Full' : `${slot.max_capacity - slot.booking_count} spots left`)}
                                 </span>
                             </button>
                         )
@@ -184,9 +184,9 @@ export default function PickupScheduler({ saleId, eventId, currentSlotId, slots,
             </div>
 
             {loading && (
-                <div className="flex flex-col items-center justify-center gap-3 py-4">
-                    <Loader2 className="animate-spin text-primary" size={24} />
-                    <p className="text-[10px] font-black uppercase tracking-widest text-zinc-300">Loading Pickup Details...</p>
+                <div className="flex flex-col items-center justify-center gap-2.5 py-3">
+                    <Loader2 className="animate-spin text-primary" size={22} />
+                    <p className="text-xs font-medium text-zinc-400">Confirming pickup window...</p>
                 </div>
             )}
         </div>

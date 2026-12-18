@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Search, Loader2 } from 'lucide-react'
+import { Search, Loader2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 interface SearchBarProps {
@@ -35,20 +35,33 @@ export default function SearchBar({ className }: SearchBarProps) {
         className
       )}
     >
-      <div className="flex flex-1 items-center px-4">
-        <Search className="mr-3 h-5 w-5 text-zinc-400" />
+      <div className="flex flex-1 items-center px-3.5 min-w-0">
+        <Search className="mr-2.5 h-4 w-4 text-zinc-400 shrink-0" />
         <input 
           type="text" 
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search items, models, or manufacturers..." 
-          className="w-full py-3 text-sm md:text-base font-medium outline-none text-secondary placeholder:text-zinc-300 bg-transparent"
+          className="w-full py-2.5 text-sm font-medium outline-none text-secondary placeholder:text-zinc-400 bg-transparent"
         />
+        {query && (
+          <button
+            type="button"
+            onClick={() => {
+              setQuery('')
+              if (searchParams.get('q')) router.push('/')
+            }}
+            aria-label="Clear search"
+            className="p-1 text-zinc-400 hover:text-zinc-700 transition-colors shrink-0"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
       </div>
       <button 
         type="submit"
         disabled={isSearching}
-        className="bg-secondary text-white px-8 py-3 rounded-xl text-[11px] font-bold uppercase tracking-widest hover:bg-primary transition-all active:scale-95 flex items-center gap-2 shadow-lg shadow-secondary/10"
+        className="bg-secondary text-white px-6 py-2.5 rounded-xl text-xs font-bold tracking-wide hover:bg-primary transition-all active:scale-95 flex items-center gap-2 shadow-sm shrink-0"
       >
         {isSearching ? <Loader2 size={14} className="animate-spin" /> : "Search"}
       </button>

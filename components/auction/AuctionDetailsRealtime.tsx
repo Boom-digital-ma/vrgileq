@@ -182,20 +182,20 @@ export default function AuctionDetailsRealtime({ initialLot, initialBids, initia
   const isUpcoming = !isComingSoon && !isStarted && !isAuctionEnded;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-7xl px-6 py-8">
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
         
         {/* LEFT: Content & Media */}
         <div className="lg:col-span-7">
-          <div className="mb-5">
+          <div className="mb-6">
               <div className="flex items-center justify-between gap-4 mb-4">
                   <div className="flex items-center gap-3">
                       {isComingSoon ? (
-                        <div className="bg-amber-50 text-amber-700 border border-amber-200 px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest">
+                        <div className="bg-amber-50 text-amber-700 border border-amber-200 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider">
                             Coming Soon
                         </div>
                       ) : isLive ? (
-                        <div className="flex items-center gap-2 bg-rose-500 text-white px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest shadow-lg shadow-rose-500/20">
+                        <div className="flex items-center gap-2 bg-rose-500 text-white px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-sm">
                             <span className="relative flex h-2 w-2">
                                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
                                 <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
@@ -203,11 +203,11 @@ export default function AuctionDetailsRealtime({ initialLot, initialBids, initia
                             Live Bidding
                         </div>
                       ) : isUpcoming ? (
-                        <div className="bg-blue-500 text-white px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest shadow-lg shadow-blue-500/20 animate-in fade-in zoom-in">
+                        <div className="bg-blue-500 text-white px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-sm">
                             Upcoming
                         </div>
                       ) : (
-                        <div className="bg-zinc-500 text-white px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest shadow-lg shadow-zinc-500/20">
+                        <div className="bg-zinc-600 text-white px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider">
                             {isAuctionEnded ? 'Auction Ended' : `Auction ${lot.status}`}
                         </div>
                       )}
@@ -219,28 +219,28 @@ export default function AuctionDetailsRealtime({ initialLot, initialBids, initia
                       onClick={handleToggleWatch} 
                       disabled={loadingWatch}
                       className={cn(
-                          "flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest border transition-all active:scale-[0.98]",
+                          "flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all active:scale-[0.98]",
                           isWatched 
-                              ? "bg-amber-50 border-amber-200 text-amber-500 shadow-sm shadow-amber-500/10 animate-in zoom-in-95 duration-100" 
-                              : "bg-zinc-50 border-zinc-100 text-zinc-400 hover:text-amber-500 hover:border-amber-200"
+                              ? "bg-amber-50 border-amber-200 text-amber-600" 
+                              : "bg-zinc-50 border-zinc-200 text-zinc-500 hover:text-amber-600 hover:border-amber-200"
                       )}
                   >
                       {loadingWatch ? (
-                          <Loader2 size={12} className="animate-spin" />
+                          <Loader2 size={13} className="animate-spin" />
                       ) : (
-                          <Star size={12} className={isWatched ? "fill-amber-500 text-amber-500" : ""} />
+                          <Star size={13} className={isWatched ? "fill-amber-500 text-amber-500" : ""} />
                       )}
                       {isWatched ? "In Watchlist" : "Add to Watchlist"}
                   </button>
                   )}
               </div>
               
-              <h1 className="text-3xl md:text-5xl font-bold tracking-tight text-secondary leading-tight mb-4 font-display">
+              <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-secondary leading-tight mb-3 font-display">
                   {lot.title}
               </h1>
               
-              <p className="text-zinc-500 text-base md:text-lg font-medium leading-relaxed max-w-3xl">
-                  {lot.description || "Physically verified industrial asset. Complete technical documentation and physical assessment reports available for registered bidders."}
+              <p className="text-zinc-600 text-sm md:text-base leading-relaxed max-w-3xl">
+                  {lot.description || "Individually inspected liquidation lot. Please review photos carefully and contact our team with any questions prior to bidding."}
               </p>
           </div>
 
@@ -248,33 +248,33 @@ export default function AuctionDetailsRealtime({ initialLot, initialBids, initia
               <ImageGallery images={finalGallery.length > 0 ? finalGallery : ["/images/placeholder.jpg"]} title={lot.title} />
           </div>
 
-          <dl className="grid grid-cols-1 gap-x-8 gap-y-5 border-t border-zinc-100 py-7 sm:grid-cols-2">
+          <dl className="grid grid-cols-1 gap-x-8 gap-y-5 border-t border-zinc-200 py-7 sm:grid-cols-2">
               {[
                   { label: "Manufacturer", value: lot.manufacturer || "Certified OEM", icon: Package },
-                  { label: "Model Reference", value: lot.model || "Industrial Standard", icon: Info },
+                  { label: "Model Reference", value: lot.model || "Standard", icon: Info },
                   { label: "Bidding Increment", value: `$${mounted ? calculateNextIncrement(lot.current_price, minBidIncrement).toLocaleString() : calculateNextIncrement(lot.current_price, minBidIncrement).toFixed(2).replace('.00', '')}`, icon: Gavel },
-                  { label: "Condition", value: "Verified / In-situ", icon: ShieldCheck },
+                  { label: "Condition", value: "Individually Inspected", icon: ShieldCheck },
               ].map((spec, i) => (
-                  <div key={i} className="flex items-start gap-4">
-                      <div className="p-2 bg-zinc-50 rounded-xl text-zinc-400 border border-zinc-100"><spec.icon size={18} /></div>
+                  <div key={i} className="flex items-start gap-3.5">
+                      <div className="p-2.5 bg-zinc-50 rounded-xl text-primary border border-zinc-200/80"><spec.icon size={17} /></div>
                       <div>
-                          <dt className="text-[10px] font-bold text-zinc-400 uppercase tracking-[0.1em] mb-1">{spec.label}</dt>
-                          <dd className="text-base font-bold text-secondary">{spec.value}</dd>
+                          <dt className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider mb-0.5">{spec.label}</dt>
+                          <dd className="text-sm font-semibold text-secondary">{spec.value}</dd>
                       </div>
                   </div>
               ))}
           </dl>
 
-          <dl className="grid grid-cols-1 gap-x-8 gap-y-5 border-t border-zinc-100 py-7 sm:grid-cols-2">
+          <dl className="grid grid-cols-1 gap-x-8 gap-y-5 border-t border-zinc-200 py-7 sm:grid-cols-2">
               {[
-                  { label: "Pickup Information", value: "Pickup at the event location. Removal assistance is available upon request.", icon: MapPin },
+                  { label: "Pickup Information", value: "Local pickup at the event location. Staff assistance is available on site.", icon: MapPin },
                   { label: "Pickup Location", value: lot.auction_events?.location || "6415 Virginia Manor Rd, Beltsville, MD 20705", icon: Clock },
               ].map((item, i) => (
-                  <div key={i} className="flex items-start gap-4">
-                      <div className="p-2 bg-zinc-50 rounded-xl text-zinc-400 border border-zinc-100"><item.icon size={18} /></div>
+                  <div key={i} className="flex items-start gap-3.5">
+                      <div className="p-2.5 bg-zinc-50 rounded-xl text-primary border border-zinc-200/80"><item.icon size={17} /></div>
                       <div>
-                          <dt className="text-[10px] font-bold text-zinc-400 uppercase tracking-[0.1em] mb-1">{item.label}</dt>
-                          <dd className="text-base font-bold text-secondary uppercase italic">{item.value}</dd>
+                          <dt className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider mb-0.5">{item.label}</dt>
+                          <dd className="text-sm font-semibold text-secondary leading-relaxed">{item.value}</dd>
                       </div>
                   </div>
               ))}
@@ -282,7 +282,7 @@ export default function AuctionDetailsRealtime({ initialLot, initialBids, initia
         </div>
 
         {/* RIGHT: Action Widget */}
-        <div className="lg:col-span-5 lg:sticky lg:top-32">
+        <div className="lg:col-span-5 lg:sticky lg:top-28">
           <BiddingWidget 
             auctionId={lot.id}
             eventId={lot.event_id}
@@ -297,10 +297,10 @@ export default function AuctionDetailsRealtime({ initialLot, initialBids, initia
             minBidIncrement={minBidIncrement}
           />
           
-          <div className="mt-6 flex items-center justify-center gap-3 px-6 py-4 bg-zinc-50 border border-zinc-100 rounded-2xl">
-              <ShieldCheck size={16} className="text-emerald-500" />
-              <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest leading-none">
-                  Secure payment active • Stripe Verified
+          <div className="mt-4 flex items-center justify-center gap-2.5 px-5 py-3.5 bg-zinc-50 border border-zinc-200/80 rounded-2xl">
+              <ShieldCheck size={16} className="text-emerald-600" />
+              <p className="text-xs font-medium text-zinc-500">
+                  Secure payment processing • Stripe Verified
               </p>
           </div>
         </div>

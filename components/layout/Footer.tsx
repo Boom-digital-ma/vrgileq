@@ -26,8 +26,8 @@ interface FooterProps {
 export default function Footer({ hideBanner = false, minimal = false }: FooterProps) {
   if (minimal) {
     return (
-      <footer className="border-t border-zinc-100 bg-white px-6 py-6 print:hidden">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 text-center md:flex-row md:text-left">
+      <footer className="border-t border-zinc-100 bg-white py-6 print:hidden">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-6 text-center md:flex-row md:text-left">
           <p className="text-[9px] font-bold uppercase tracking-widest text-zinc-400">
             © 2026 Virginia Liquidation
           </p>
@@ -42,7 +42,7 @@ export default function Footer({ hideBanner = false, minimal = false }: FooterPr
   }
 
   return (
-    <footer className="mt-8 print:hidden">
+    <footer className="print:hidden">
       {!hideBanner && (
         <>
       {/* SaaS Premium High-Contrast Banner */}
@@ -53,7 +53,7 @@ export default function Footer({ hideBanner = false, minimal = false }: FooterPr
                     <ShieldCheck size={28} className="text-primary" suppressHydrationWarning />
                 </div>
                 <div>
-                    <h3 className="text-xl md:text-2xl font-bold font-display uppercase italic leading-tight tracking-tight">
+                    <h3 className="text-xl md:text-2xl font-bold font-display leading-snug tracking-tight">
                         Maryland&apos;s trusted <br className="hidden md:block"/> liquidation auction <span className="text-primary">partner.</span>
                     </h3>
                 </div>
@@ -74,8 +74,8 @@ export default function Footer({ hideBanner = false, minimal = false }: FooterPr
       )}
 
       {/* Main Footer Links */}
-      <div className="border-t border-zinc-100 bg-white px-6 py-12">
-        <div className="mx-auto max-w-7xl">
+      <div className="border-t border-zinc-200 bg-white py-12">
+        <div className="mx-auto max-w-7xl px-6">
             <div className="grid grid-cols-1 gap-10 md:grid-cols-[1.5fr_1fr_1fr_1.2fr]">
                 {/* Brand */}
                 <div className="space-y-5">
@@ -84,17 +84,17 @@ export default function Footer({ hideBanner = false, minimal = false }: FooterPr
                             src="/images/logo-virginia-transparent.png"
                             alt="Virginia Liquidation"
                             fill
-                            className="object-contain object-left opacity-90"
+                            className="object-contain object-left opacity-95"
                             suppressHydrationWarning
                         />
                     </div>
-                    <p className="text-sm font-medium leading-relaxed text-zinc-400 italic max-w-xs uppercase">
+                    <p className="text-sm font-normal leading-relaxed text-zinc-500 max-w-xs">
                         Maryland&apos;s premier marketplace for inspected Home Depot returns, appliances, and overstock liquidation.
                     </p>
-                    <div className="flex gap-3">
+                    <div className="flex gap-2.5">
                         {socialLinks.map(({ Icon, href, label }) => (
-                            <a key={label} href={href} target="_blank" rel="noreferrer" aria-label={label} className="p-2.5 bg-zinc-50 rounded-xl text-zinc-400 hover:text-primary hover:bg-primary/10 transition-all border border-zinc-100" suppressHydrationWarning>
-                                <Icon size={18} suppressHydrationWarning />
+                            <a key={label} href={href} target="_blank" rel="noreferrer" aria-label={label} className="p-2.5 bg-zinc-50 rounded-xl text-zinc-400 hover:text-primary hover:bg-primary/10 transition-all border border-zinc-200/70" suppressHydrationWarning>
+                                <Icon size={17} suppressHydrationWarning />
                             </a>
                         ))}
                     </div>
@@ -102,42 +102,42 @@ export default function Footer({ hideBanner = false, minimal = false }: FooterPr
 
                 {/* Navigation */}
                 <div>
-                    <h4 className="mb-4 text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-900 italic">Auction Guide</h4>
-                    <nav className="flex flex-col gap-3 text-[13px] font-bold text-zinc-50">
-                        {!hideBanner && <Link href="/how-it-works" className="text-zinc-500 hover:text-primary transition-colors uppercase">How it works</Link>}
-                        <Link href="/pickup-information" className="text-zinc-500 hover:text-primary transition-colors uppercase">Local Pickup</Link>
-                        <Link href="/blog" className="text-zinc-500 hover:text-primary transition-colors uppercase">Blog</Link>
-                        <Link href="/contact" className="text-zinc-500 hover:text-primary transition-colors uppercase">Contact Us</Link>
+                    <h4 className="mb-4 text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-900">Auction Guide</h4>
+                    <nav className="flex flex-col gap-2.5 text-sm font-medium">
+                        <Link href="/how-it-works" className="text-zinc-500 hover:text-primary transition-colors">How it works</Link>
+                        <Link href="/pickup-information" className="text-zinc-500 hover:text-primary transition-colors">Local Pickup</Link>
+                        <Link href="/blog" className="text-zinc-500 hover:text-primary transition-colors">Blog</Link>
+                        <Link href="/contact" className="text-zinc-500 hover:text-primary transition-colors">Contact Us</Link>
                     </nav>
                 </div>
 
                 {/* Support */}
                 <div>
-                    <h4 className="mb-4 text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-900 italic">Institutional</h4>
-                    <nav className="flex flex-col gap-3 text-[13px] font-bold text-zinc-50">
-                        <Link href="/about" className="text-zinc-500 hover:text-primary transition-colors uppercase">Our Mission</Link>
-                        <Link href="/engage" className="text-zinc-500 hover:text-primary transition-colors uppercase">Enterprise Services</Link>
-                        <Link href="/terms" className="text-zinc-500 hover:text-primary transition-colors uppercase">General Terms</Link>
-                        <Link href="/bid-terms" className="text-zinc-500 hover:text-primary transition-colors uppercase">Bid Terms</Link>
-                        <Link href="/privacy" className="text-zinc-500 hover:text-primary transition-colors uppercase">Privacy Policy</Link>
+                    <h4 className="mb-4 text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-900">Company &amp; Legal</h4>
+                    <nav className="flex flex-col gap-2.5 text-sm font-medium">
+                        <Link href="/about" className="text-zinc-500 hover:text-primary transition-colors">Our Mission</Link>
+                        <Link href="/engage" className="text-zinc-500 hover:text-primary transition-colors">Business Services</Link>
+                        <Link href="/terms" className="text-zinc-500 hover:text-primary transition-colors">General Terms</Link>
+                        <Link href="/bid-terms" className="text-zinc-500 hover:text-primary transition-colors">Bid Terms</Link>
+                        <Link href="/privacy" className="text-zinc-500 hover:text-primary transition-colors">Privacy Policy</Link>
                     </nav>
                 </div>
 
                 {/* Contact */}
                 <div>
-                    <h4 className="mb-4 text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-900 italic">Customer Support</h4>
-                    <div className="space-y-4">
-                        <a href="tel:+17038691965" className="flex items-center gap-4 group">
-                            <div className="bg-zinc-50 p-2.5 rounded-xl border border-zinc-100 group-hover:bg-primary/10 transition-all">
-                                <Phone className="w-4 h-4 text-zinc-400 group-hover:text-primary" />
+                    <h4 className="mb-4 text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-900">Customer Support</h4>
+                    <div className="space-y-3.5">
+                        <a href="tel:+17038691965" className="flex items-center gap-3.5 group">
+                            <div className="bg-zinc-50 p-2.5 rounded-xl border border-zinc-200/70 group-hover:bg-primary/10 transition-all">
+                                <Phone className="w-4 h-4 text-zinc-400 group-hover:text-primary transition-colors" />
                             </div>
-                            <span className="text-[13px] font-bold text-zinc-500 tracking-wider italic">+1 (703) 869-1965</span>
+                            <span className="text-sm font-semibold text-zinc-600 group-hover:text-primary transition-colors">+1 (703) 869-1965</span>
                         </a>
-                        <a href="mailto:support@virginialiquidation.com" className="flex items-center gap-4 group">
-                            <div className="bg-zinc-50 p-2.5 rounded-xl border border-zinc-100 group-hover:bg-primary/10 transition-all">
-                                <Mail className="w-4 h-4 text-zinc-400 group-hover:text-primary" />
+                        <a href="mailto:support@virginialiquidation.com" className="flex items-center gap-3.5 group">
+                            <div className="bg-zinc-50 p-2.5 rounded-xl border border-zinc-200/70 group-hover:bg-primary/10 transition-all">
+                                <Mail className="w-4 h-4 text-zinc-400 group-hover:text-primary transition-colors" />
                             </div>
-                            <span className="text-[13px] font-bold text-zinc-500 lowercase italic">support@virginialiquidation.com</span>
+                            <span className="text-sm font-semibold text-zinc-600 group-hover:text-primary transition-colors">support@virginialiquidation.com</span>
                         </a>
                     </div>
                 </div>
@@ -146,25 +146,25 @@ export default function Footer({ hideBanner = false, minimal = false }: FooterPr
             {/* Bottom Bar */}
             <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-zinc-100 pt-5 md:flex-row">
                 <div className="flex flex-col items-center gap-1.5 text-center md:flex-row md:gap-2.5 md:text-left">
-                    <p className="text-[11px] font-medium text-zinc-400 italic uppercase">
-                        © 2026 Virginia Liquidation. Serving Maryland, DC & Northern Virginia.
+                    <p className="text-xs font-medium text-zinc-400">
+                        © 2026 Virginia Liquidation. Serving Maryland, DC &amp; Northern Virginia.
                     </p>
                     <span className="hidden text-zinc-200 md:inline">•</span>
-                    <p className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-400 italic">
+                    <p className="inline-flex items-center gap-1 text-xs font-medium text-zinc-400">
                         Made with <Heart size={12} className="fill-rose-500 text-rose-500 inline-block" aria-hidden="true" /> by{" "}
                         <a
                             href="https://boomstudio.ma/?utm_source=virginialiquidation&utm_medium=referral&utm_campaign=footer_credit"
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="font-bold text-zinc-600 hover:text-primary transition-colors"
+                            className="font-semibold text-zinc-600 hover:text-primary transition-colors"
                         >
                             Boom Studio
                         </a>
                     </p>
                 </div>
-                <div className="flex items-center gap-2 bg-emerald-50 px-4 py-1.5 rounded-full border border-emerald-100">
+                <div className="flex items-center gap-2 bg-emerald-50 px-3.5 py-1.5 rounded-full border border-emerald-100">
                     <div className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
-                    <span className="text-[9px] font-bold uppercase text-emerald-700 tracking-wider italic">Live</span>
+                    <span className="text-[10px] font-bold uppercase text-emerald-700 tracking-wider">Live</span>
                 </div>
             </div>
         </div>
