@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import { useList } from "@refinedev/core"
 import {
   Users,
@@ -12,7 +12,7 @@ import {
   TrendingUp,
   ArrowUpRight,
   Clock,
-  CreditCard,
+  FileText,
   Target,
   ChevronRight,
   UserCheck,
@@ -33,7 +33,27 @@ import {
   BarChart,
   Bar,
 } from "recharts"
-import { format, subDays, startOfDay, startOfMonth, subMonths, isSameDay } from "date-fns"
+import {
+  format,
+  subDays,
+  startOfDay,
+  startOfMonth,
+  subMonths,
+  isSameDay,
+  isSameMonth,
+  eachDayOfInterval,
+  eachMonthOfInterval,
+  differenceInCalendarDays,
+} from "date-fns"
+
+type DateRangeKey = "7d" | "30d" | "6m" | "all"
+
+const RANGE_OPTIONS: Array<{ key: DateRangeKey; shortLabel: string; label: string }> = [
+  { key: "7d", shortLabel: "7D", label: "Last 7 Days" },
+  { key: "30d", shortLabel: "30D", label: "Last 30 Days" },
+  { key: "6m", shortLabel: "6M", label: "Last 6 Months" },
+  { key: "all", shortLabel: "All", label: "All Time" },
+]
 
 const STATUS_PRIORITY: Record<string, number> = {
   live: 0,
@@ -52,14 +72,10 @@ function getEventBadgeStyle(status: string) {
 }
 
 export const Dashboard = () => {
-  // Stable date filters so TanStack Query does not abort & refetch on every render
-  const { sevenDaysAgoIso, todayStartMs } = useMemo(() => {
-    const now = new Date()
-    return {
-      sevenDaysAgoIso: startOfDay(subDays(now, 7)).toISOString(),
-      todayStartMs: startOfDay(now).getTime(),
-    }
-  }, [])
+  const [range, setRange] = useState<DateRangeKey>("all")
+
+  // Stable reference date so TanStack Query does not abort & refetch on every render
+  const todayStartMs = useMemo(() => startOfDay(new Date()).getTime(), [])
 
   // Fetching resources with minimal selects
   const eventsResult = useList({
@@ -93,27 +109,19 @@ export const Dashboard = () => {
     pagination: { mode: "off" },
   })
 
-  // Trend Data Query (Last 7 days — only fields needed for chart)
-  const trendBidsResult = useList({
+  // All bids (minimal fields) so any date range (7D / 30D / 6M / All) computes instantly
+  const allBidsResult = useList({
     resource: "bids",
-    meta: { select: "id, user_id, amount, created_at" },
-    filters: [
-      {
-        field: "created_at",
-        operator: "gte",
-        value: sevenDaysAgoIso,
-      },
-    ],
+    meta: { select: "id, auction_id, user_id, amount, created_at" },
     pagination: { mode: "off" },
   })
 
-  // Live Activity Feed (Recent Bids)
+  // Recent Bids table (latest 8 — real-time live bidding lives on /admin/bids)
   const recentBidsResult = useList({
     resource: "bids",
     meta: { select: "id, auction_id, user_id, amount, created_at, auctions(id, title, lot_number), profiles:user_id(full_name, id)" },
     pagination: { pageSize: 8 },
     sorters: [{ field: "created_at", order: "desc" }],
-    liveMode: "auto",
   })
 
   // Data Extraction
@@ -123,50 +131,61 @@ export const Dashboard = () => {
   const sales = (salesResult as any).query?.data?.data || []
   const registrations = (registrationsResult as any).query?.data?.data || []
   const pickupSlots = (pickupSlotsResult as any).query?.data?.data || []
-  const trendBids = (trendBidsResult as any).query?.data?.data || []
+  const allBids = (allBidsResult as any).query?.data?.data || []
   const recentBids = (recentBidsResult as any).query?.data?.data || []
 
   const isLoading =
     (eventsResult as any).query?.isLoading ||
     (auctionsResult as any).query?.isLoading ||
-    (salesResult as any).query?.isLoading
+    (salesResult as any).query?.isLoading ||
+    (allBidsResult as any).query?.isLoading
 
-  // --- KPI CALCULATIONS ---
+  // --- DATE RANGE FILTERING ---
+  const activeRangeMeta = RANGE_OPTIONS.find((r) => r.key === range) || RANGE_OPTIONS[3]
+  const now = new Date()
+  const rangeStartMs =
+    range === "7d"
+      ? startOfDay(subDays(now, 6)).getTime()
+      : range === "30d"
+        ? startOfDay(subDays(now, 29)).getTime()
+        : range === "6m"
+          ? startOfMonth(subMonths(now, 5)).getTime()
+          : 0
 
-  // 1. Financial Performance (Net collected deducts partial refunds; pending tracked separately)
-  const paidSales = sales.filter((s: any) => s.status === "paid")
-  const pendingSales = sales.filter((s: any) => s.status === "pending")
+  const inRange = (iso?: string | null) => {
+    if (range === "all") return true
+    if (!iso) return false
+    return new Date(iso).getTime() >= rangeStartMs
+  }
+
+  // --- KPI CALCULATIONS (Date-Range Based) ---
+  const rangeSales = sales.filter((s: any) => inRange(s.created_at))
+  const paidSales = rangeSales.filter((s: any) => s.status === "paid")
+  const allPendingSales = sales.filter((s: any) => s.status === "pending")
   const totalNetRevenue = paidSales.reduce(
     (acc: number, s: any) => acc + Math.max(0, (Number(s.total_amount) || 0) - (Number(s.refunded_amount) || 0)),
     0
   )
-  const pendingRevenue = pendingSales.reduce((acc: number, s: any) => acc + (Number(s.total_amount) || 0), 0)
+  const pendingRevenue = allPendingSales.reduce((acc: number, s: any) => acc + (Number(s.total_amount) || 0), 0)
 
-  // 2. Velocity & Engagement (only count live lots inside truly live events)
-  const liveEventIds = new Set(events.filter((e: any) => e.status === "live").map((e: any) => e.id))
-  const liveLots = auctions.filter((a: any) => a.status === "live" && liveEventIds.has(a.event_id))
-  const activeBidLots = liveLots.filter((a: any) => Boolean(a.winner_id) || (a.bids?.[0]?.count || 0) > 0)
-  const liveWinningTotal = activeBidLots.reduce((acc: number, a: any) => acc + (Number(a.current_price) || 0), 0)
-  const liveWinningCount = activeBidLots.length
-
-  const totalBidsCount = auctions.reduce((acc: number, a: any) => acc + (a.bids?.[0]?.count || 0), 0)
-  const biddedOrClosedLots = auctions.filter(
-    (a: any) => a.status === "sold" || a.status === "ended" || (a.bids?.[0]?.count || 0) > 0 || liveEventIds.has(a.event_id)
-  )
+  const rangeBids = allBids.filter((b: any) => inRange(b.created_at))
+  const uniqueBiddersInRange = new Set(rangeBids.map((b: any) => b.user_id).filter(Boolean)).size
+  const uniqueLotsInRange = new Set(rangeBids.map((b: any) => b.auction_id).filter(Boolean)).size
   const avgBidsPerLot =
-    biddedOrClosedLots.length > 0 ? (totalBidsCount / biddedOrClosedLots.length).toFixed(1) : "0.0"
+    uniqueLotsInRange > 0 ? (rangeBids.length / uniqueLotsInRange).toFixed(1) : "0.0"
 
-  // 3. Users & Registrations (Card on File = bidding-ready clients; Active Holds = uncaptured authorized holds)
+  // Customers
   const activeHolds = registrations.filter(
     (r: any) => r.status === "authorized" && !r.deposit_captured
   ).length
   const clientProfiles = profiles.filter((profile: any) => profile.role === "client")
+  const rangeClients = clientProfiles.filter((profile: any) => inRange(profile.created_at))
   const cardOnFileProfiles = clientProfiles.filter(
     (profile: any) => Boolean(profile.default_payment_method_id)
   ).length
 
-  // 4. Logistics (Exclude refunded & cancelled invoices from pickup denominator)
-  const fulfillableSales = sales.filter((s: any) => s.status === "paid" || s.status === "pending")
+  // Fulfillment (Exclude refunded & cancelled invoices from pickup denominator)
+  const fulfillableSales = rangeSales.filter((s: any) => s.status === "paid" || s.status === "pending")
   const collectedLotsCount = fulfillableSales.filter((s: any) => Boolean(s.collected_at)).length
   const pickupRate =
     fulfillableSales.length > 0 ? Math.round((collectedLotsCount / fulfillableSales.length) * 100) : 0
@@ -203,48 +222,144 @@ export const Dashboard = () => {
     .slice(0, 4)
 
   const liveEventCount = events.filter((e: any) => e.status === "live").length
-  const comingSoonCount = events.filter((e: any) => e.status === "coming_soon").length
   const eventsMissingPickups = events.filter(
     (e: any) => (e.status === "live" || e.status === "scheduled") && (pickupSlotsByEvent.get(e.id) || 0) === 0
   ).length
 
-  // --- DATA TRANSFORMATION FOR CHARTS ---
+  // --- DATA TRANSFORMATION FOR CHARTS (Synced to Date Range) ---
 
-  // 1. 7-Day Trend Series (Bids, Paid Revenue, New Clients)
-  const last7Days = Array.from({ length: 7 }, (_, i) => {
-    const d = subDays(new Date(), 6 - i)
-    const bidsDay = trendBids.filter((b: any) => isSameDay(new Date(b.created_at), d)).length
-    const signupsDay = clientProfiles.filter(
-      (p: any) => p.created_at && isSameDay(new Date(p.created_at), d)
-    ).length
-    const revDay = paidSales
-      .filter((s: any) => s.created_at && isSameDay(new Date(s.created_at), d))
-      .reduce(
-        (acc: number, s: any) =>
-          acc + Math.max(0, (Number(s.total_amount) || 0) - (Number(s.refunded_amount) || 0)),
-        0
-      )
-    return {
-      date: format(d, "MMM dd"),
-      count: bidsDay,
-      signups: signupsDay,
-      revenue: Math.round(revDay * 100) / 100,
+  // 1. Bidding Activity & KPI Sparklines Series
+  const activitySeries = (() => {
+    if (range === "7d" || range === "30d") {
+      const daysCount = range === "7d" ? 7 : 30
+      return Array.from({ length: daysCount }, (_, i) => {
+        const d = subDays(now, daysCount - 1 - i)
+        const count = rangeBids.filter((b: any) => isSameDay(new Date(b.created_at), d)).length
+        const signups = rangeClients.filter((p: any) => p.created_at && isSameDay(new Date(p.created_at), d)).length
+        const invoices = paidSales.filter((s: any) => s.created_at && isSameDay(new Date(s.created_at), d)).length
+        const revenue = paidSales
+          .filter((s: any) => s.created_at && isSameDay(new Date(s.created_at), d))
+          .reduce(
+            (acc: number, s: any) =>
+              acc + Math.max(0, (Number(s.total_amount) || 0) - (Number(s.refunded_amount) || 0)),
+            0
+          )
+        return {
+          date: format(d, "MMM dd"),
+          count,
+          signups,
+          invoices,
+          revenue: Math.round(revenue * 100) / 100,
+        }
+      })
     }
-  })
 
-  // 2. Client registrations grouped by calendar month (Last 6 months)
-  const monthlyRegistrationTrend = Array.from({ length: 6 }, (_, i) => {
-    const monthStart = startOfMonth(subMonths(new Date(), 5 - i))
-    const nextMonthStart = startOfMonth(subMonths(new Date(), 4 - i))
-
-    return {
-      date: format(monthStart, "MMM"),
-      count: clientProfiles.filter((profile: any) => {
-        const createdAt = profile.created_at ? new Date(profile.created_at) : null
-        return createdAt && createdAt >= monthStart && createdAt < nextMonthStart
-      }).length,
+    if (range === "6m") {
+      return Array.from({ length: 6 }, (_, i) => {
+        const m = startOfMonth(subMonths(now, 5 - i))
+        const count = rangeBids.filter((b: any) => isSameMonth(new Date(b.created_at), m)).length
+        const signups = rangeClients.filter((p: any) => p.created_at && isSameMonth(new Date(p.created_at), m)).length
+        const invoices = paidSales.filter((s: any) => s.created_at && isSameMonth(new Date(s.created_at), m)).length
+        const revenue = paidSales
+          .filter((s: any) => s.created_at && isSameMonth(new Date(s.created_at), m))
+          .reduce(
+            (acc: number, s: any) =>
+              acc + Math.max(0, (Number(s.total_amount) || 0) - (Number(s.refunded_amount) || 0)),
+            0
+          )
+        return {
+          date: format(m, "MMM yy"),
+          count,
+          signups,
+          invoices,
+          revenue: Math.round(revenue * 100) / 100,
+        }
+      })
     }
-  })
+
+    // "all": Auto-bucket by day if all bids span <= 35 days, otherwise by month
+    const bidTimestamps = allBids
+      .map((b: any) => (b.created_at ? new Date(b.created_at).getTime() : NaN))
+      .filter((t: number) => Number.isFinite(t))
+
+    if (bidTimestamps.length === 0) {
+      return Array.from({ length: 7 }, (_, i) => ({
+        date: format(subDays(now, 6 - i), "MMM dd"),
+        count: 0,
+        signups: 0,
+        invoices: 0,
+        revenue: 0,
+      }))
+    }
+
+    const minDate = startOfDay(new Date(Math.min(...bidTimestamps)))
+    const maxDate = startOfDay(new Date(Math.max(...bidTimestamps)))
+    const spanDays = differenceInCalendarDays(maxDate, minDate)
+
+    if (spanDays <= 35) {
+      // Pad to at least 7 days so the area chart renders smoothly
+      const start = spanDays < 6 ? subDays(maxDate, 6) : minDate
+      return eachDayOfInterval({ start, end: maxDate }).map((d) => {
+        const count = allBids.filter((b: any) => isSameDay(new Date(b.created_at), d)).length
+        const signups = clientProfiles.filter((p: any) => p.created_at && isSameDay(new Date(p.created_at), d)).length
+        const invoices = paidSales.filter((s: any) => s.created_at && isSameDay(new Date(s.created_at), d)).length
+        const revenue = paidSales
+          .filter((s: any) => s.created_at && isSameDay(new Date(s.created_at), d))
+          .reduce(
+            (acc: number, s: any) =>
+              acc + Math.max(0, (Number(s.total_amount) || 0) - (Number(s.refunded_amount) || 0)),
+            0
+          )
+        return {
+          date: format(d, "MMM dd"),
+          count,
+          signups,
+          invoices,
+          revenue: Math.round(revenue * 100) / 100,
+        }
+      })
+    }
+
+    const startM = startOfMonth(minDate)
+    const endM = startOfMonth(maxDate)
+    return eachMonthOfInterval({ start: startM, end: endM }).map((m) => {
+      const count = allBids.filter((b: any) => isSameMonth(new Date(b.created_at), m)).length
+      const signups = clientProfiles.filter((p: any) => p.created_at && isSameMonth(new Date(p.created_at), m)).length
+      const invoices = paidSales.filter((s: any) => s.created_at && isSameMonth(new Date(s.created_at), m)).length
+      const revenue = paidSales
+        .filter((s: any) => s.created_at && isSameMonth(new Date(s.created_at), m))
+        .reduce(
+          (acc: number, s: any) =>
+            acc + Math.max(0, (Number(s.total_amount) || 0) - (Number(s.refunded_amount) || 0)),
+          0
+        )
+      return {
+        date: format(m, "MMM yy"),
+        count,
+        signups,
+        invoices,
+        revenue: Math.round(revenue * 100) / 100,
+      }
+    })
+  })()
+
+  // 2. Customer Signups Chart (always shows 6 months or daily for 7D/30D)
+  const customerRegistrationSeries = (() => {
+    if (range === "7d" || range === "30d") {
+      return activitySeries.map((pt) => ({ date: pt.date, count: pt.signups }))
+    }
+    return Array.from({ length: 6 }, (_, i) => {
+      const monthStart = startOfMonth(subMonths(now, 5 - i))
+      const nextMonthStart = startOfMonth(subMonths(now, 4 - i))
+      return {
+        date: format(monthStart, "MMM"),
+        count: clientProfiles.filter((profile: any) => {
+          const createdAt = profile.created_at ? new Date(profile.created_at) : null
+          return createdAt && createdAt >= monthStart && createdAt < nextMonthStart
+        }).length,
+      }
+    })
+  })()
 
   // 3. Upcoming Pickup Slots (only today/future, sorted earliest first)
   const upcomingPickupSlots = [...pickupSlots]
@@ -252,88 +367,63 @@ export const Dashboard = () => {
     .sort((a: any, b: any) => new Date(a.start_at).getTime() - new Date(b.start_at).getTime())
     .slice(0, 5)
 
-  // 4. Top Participants — live winners first, fallback to top paid buyers / recent bidders
+  // 4. Top Bidders (Ranked across selected date range — NOT live-only)
   const profileById = new Map<string, any>(profiles.map((p: any) => [p.id, p]))
+  const bidderStats: Record<
+    string,
+    { id: string; name: string; bidCount: number; maxBid: number; paidTotal: number; invoiceCount: number }
+  > = {}
 
-  const liveWinnerStats: Record<string, { id: string; name: string; count: number; total: number; mode: "live" | "paid" | "recent" }> = {}
-  for (const a of activeBidLots) {
-    if (!a.winner_id) continue
-    const userId = a.winner_id
-    if (!liveWinnerStats[userId]) {
-      const profile = profileById.get(userId)
-      liveWinnerStats[userId] = {
-        id: userId,
-        name: profile?.full_name || "User " + userId.substring(0, 4),
-        count: 0,
-        total: 0,
-        mode: "live",
+  for (const b of rangeBids) {
+    if (!b.user_id) continue
+    if (!bidderStats[b.user_id]) {
+      const profile = profileById.get(b.user_id)
+      bidderStats[b.user_id] = {
+        id: b.user_id,
+        name: profile?.full_name || "Customer " + b.user_id.substring(0, 4),
+        bidCount: 0,
+        maxBid: 0,
+        paidTotal: 0,
+        invoiceCount: 0,
       }
     }
-    liveWinnerStats[userId].count += 1
-    liveWinnerStats[userId].total += Number(a.current_price) || 0
+    bidderStats[b.user_id].bidCount += 1
+    bidderStats[b.user_id].maxBid = Math.max(bidderStats[b.user_id].maxBid, Number(b.amount) || 0)
   }
 
-  let topBidders = Object.values(liveWinnerStats)
-    .sort((a, b) => b.total - a.total)
+  for (const s of paidSales) {
+    if (!s.winner_id) continue
+    const net = Math.max(0, (Number(s.total_amount) || 0) - (Number(s.refunded_amount) || 0))
+    if (!bidderStats[s.winner_id]) {
+      const profile = profileById.get(s.winner_id)
+      bidderStats[s.winner_id] = {
+        id: s.winner_id,
+        name: profile?.full_name || "Customer " + s.winner_id.substring(0, 4),
+        bidCount: 0,
+        maxBid: 0,
+        paidTotal: 0,
+        invoiceCount: 0,
+      }
+    }
+    bidderStats[s.winner_id].paidTotal += net
+    bidderStats[s.winner_id].invoiceCount += 1
+  }
+
+  const topBidders = Object.values(bidderStats)
+    .sort((a, b) => {
+      if (b.bidCount !== a.bidCount) return b.bidCount - a.bidCount
+      return b.paidTotal - a.paidTotal
+    })
     .slice(0, 5)
-  let topBiddersSubtitle = "Live Leaders"
-
-  if (topBidders.length === 0 && paidSales.length > 0) {
-    const paidBuyerStats: Record<string, { id: string; name: string; count: number; total: number; mode: "live" | "paid" | "recent" }> = {}
-    for (const s of paidSales) {
-      if (!s.winner_id) continue
-      const net = Math.max(0, (Number(s.total_amount) || 0) - (Number(s.refunded_amount) || 0))
-      if (net <= 0) continue
-      if (!paidBuyerStats[s.winner_id]) {
-        const profile = profileById.get(s.winner_id)
-        paidBuyerStats[s.winner_id] = {
-          id: s.winner_id,
-          name: profile?.full_name || "User " + s.winner_id.substring(0, 4),
-          count: 0,
-          total: 0,
-          mode: "paid",
-        }
-      }
-      paidBuyerStats[s.winner_id].count += 1
-      paidBuyerStats[s.winner_id].total += net
-    }
-    topBidders = Object.values(paidBuyerStats)
-      .sort((a, b) => b.total - a.total)
-      .slice(0, 5)
-    topBiddersSubtitle = "Top Buyers"
-  }
-
-  if (topBidders.length === 0 && trendBids.length > 0) {
-    const recentBidderStats: Record<string, { id: string; name: string; count: number; total: number; mode: "live" | "paid" | "recent" }> = {}
-    for (const b of trendBids) {
-      if (!b.user_id) continue
-      if (!recentBidderStats[b.user_id]) {
-        const profile = profileById.get(b.user_id)
-        recentBidderStats[b.user_id] = {
-          id: b.user_id,
-          name: profile?.full_name || "User " + b.user_id.substring(0, 4),
-          count: 0,
-          total: 0,
-          mode: "recent",
-        }
-      }
-      recentBidderStats[b.user_id].count += 1
-      recentBidderStats[b.user_id].total = Math.max(recentBidderStats[b.user_id].total, Number(b.amount) || 0)
-    }
-    topBidders = Object.values(recentBidderStats)
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 5)
-    topBiddersSubtitle = "Active (7d)"
-  }
 
   const primaryStats = [
     {
-      label: "Net Revenue (Paid)",
+      label: "Net Revenue",
       href: "/admin/sales",
       value: `$${totalNetRevenue.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
       subValue:
-        pendingSales.length > 0
-          ? `+$${pendingRevenue.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} pending (${pendingSales.length})`
+        allPendingSales.length > 0
+          ? `+$${pendingRevenue.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} pending (${allPendingSales.length})`
           : `${paidSales.length} paid invoice${paidSales.length === 1 ? "" : "s"}`,
       icon: DollarSign,
       color: "text-emerald-600",
@@ -343,25 +433,28 @@ export const Dashboard = () => {
       sparkKey: "revenue" as const,
     },
     {
-      label: "Live Bids Total",
-      href: "/admin/events",
-      value: `$${liveWinningTotal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+      label: "Paid Invoices",
+      href: "/admin/sales",
+      value: paidSales.length.toLocaleString("en-US"),
       subValue:
-        liveWinningCount > 0
-          ? `${liveWinningCount} lot${liveWinningCount === 1 ? "" : "s"} with active bids`
-          : `${liveEventCount} live • ${comingSoonCount} coming soon`,
-      icon: CreditCard,
+        rangeSales.length > 0
+          ? `${rangeSales.length} total • ${pickupRate}% collected`
+          : `No invoices in ${activeRangeMeta.label.toLowerCase()}`,
+      icon: FileText,
       color: "text-rose-600",
       hex: "#e11d48",
       bg: "bg-rose-50",
       border: "border-rose-100",
-      sparkKey: "count" as const,
+      sparkKey: "invoices" as const,
     },
     {
-      label: "Total Bids Placed",
+      label: "Bids Placed",
       href: "/admin/bids",
-      value: totalBidsCount.toLocaleString("en-US"),
-      subValue: `${avgBidsPerLot} avg bids / active lot`,
+      value: rangeBids.length.toLocaleString("en-US"),
+      subValue:
+        rangeBids.length > 0
+          ? `${uniqueBiddersInRange} bidder${uniqueBiddersInRange === 1 ? "" : "s"} • ${avgBidsPerLot} avg / lot`
+          : `No bids in ${activeRangeMeta.label.toLowerCase()}`,
       icon: Gavel,
       color: "text-amber-600",
       hex: "#d97706",
@@ -370,10 +463,10 @@ export const Dashboard = () => {
       sparkKey: "count" as const,
     },
     {
-      label: "Client Registrations",
+      label: range === "all" ? "Total Customers" : "New Customers",
       href: "/admin/users",
-      value: clientProfiles.length.toLocaleString("en-US"),
-      subValue: `${cardOnFileProfiles} with card on file`,
+      value: rangeClients.length.toLocaleString("en-US"),
+      subValue: `${clientProfiles.length} total • ${cardOnFileProfiles} card on file`,
       icon: UserCheck,
       color: "text-violet-600",
       hex: "#7c3aed",
@@ -406,13 +499,13 @@ export const Dashboard = () => {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          {pendingSales.length > 0 && (
+          {allPendingSales.length > 0 && (
             <Link
               href="/admin/sales"
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-xl text-[10px] font-black uppercase tracking-wider hover:bg-amber-100 transition-colors"
             >
               <AlertTriangle size={12} />
-              {pendingSales.length} Pending Invoice{pendingSales.length === 1 ? "" : "s"}
+              {allPendingSales.length} Pending Invoice{allPendingSales.length === 1 ? "" : "s"}
             </Link>
           )}
           {eventsMissingPickups > 0 && (
@@ -424,9 +517,22 @@ export const Dashboard = () => {
               {eventsMissingPickups} Missing Pickups
             </Link>
           )}
-          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-zinc-900 text-white rounded-xl shadow-sm shrink-0">
-            <Activity size={13} className="text-primary animate-pulse" />
-            <span className="text-[10px] font-black uppercase tracking-wider">Online</span>
+          <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-zinc-200 shadow-sm">
+            {RANGE_OPTIONS.map((opt) => (
+              <button
+                key={opt.key}
+                type="button"
+                onClick={() => setRange(opt.key)}
+                className={cn(
+                  "px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all",
+                  range === opt.key
+                    ? "bg-zinc-900 text-white shadow-sm"
+                    : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50"
+                )}
+              >
+                {opt.shortLabel}
+              </button>
+            ))}
           </div>
         </div>
       </div>
@@ -445,7 +551,7 @@ export const Dashboard = () => {
               </div>
               <div className="h-8 w-16 min-w-0 opacity-60 group-hover:opacity-100 transition-opacity">
                 <ResponsiveContainer width="100%" height={32} minWidth={0}>
-                  <AreaChart data={last7Days}>
+                  <AreaChart data={activitySeries}>
                     <Area
                       type="monotone"
                       dataKey={stat.sparkKey}
@@ -539,16 +645,28 @@ export const Dashboard = () => {
               <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-400 flex items-center gap-1.5">
                 <TrendingUp size={13} className="text-primary" /> Bidding Activity
               </h3>
-              <p className="text-xs font-bold text-zinc-800 mt-0.5">Bids Placed (Last 7 Days)</p>
+              <p className="text-xs font-bold text-zinc-800 mt-0.5">
+                Bids Placed ({activeRangeMeta.label})
+              </p>
             </div>
-            <div className="flex items-center gap-1.5">
-              <div className="h-2.5 w-2.5 rounded-full bg-primary/20 border border-primary" />
-              <span className="text-[10px] font-bold text-zinc-500">Daily Bids</span>
+            <div className="flex items-center gap-2">
+              <span className="px-2 py-0.5 bg-primary/10 text-primary text-[10px] font-black rounded-md tabular-nums">
+                {rangeBids.length.toLocaleString("en-US")} bids
+              </span>
+              {liveEventCount > 0 && (
+                <Link
+                  href="/admin/bids"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-black uppercase rounded-md hover:bg-emerald-100 transition-colors"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  Live Bids
+                </Link>
+              )}
             </div>
           </div>
           <div className="h-[220px] w-full min-w-0">
             <ResponsiveContainer width="100%" height={220} minWidth={0}>
-              <AreaChart data={last7Days}>
+              <AreaChart data={activitySeries}>
                 <defs>
                   <linearGradient id="colorBids" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#049A9E" stopOpacity={0.3} />
@@ -574,11 +692,13 @@ export const Dashboard = () => {
             <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-400 flex items-center gap-1.5">
               <Users size={13} className="text-primary" /> New Customers
             </h3>
-            <p className="text-xs font-bold text-zinc-800 mt-0.5">Signups (Last 6 Months)</p>
+            <p className="text-xs font-bold text-zinc-800 mt-0.5">
+              Signups ({range === "7d" || range === "30d" ? activeRangeMeta.label : "Last 6 Months"})
+            </p>
           </div>
           <div className="h-[220px] w-full min-w-0">
             <ResponsiveContainer width="100%" height={220} minWidth={0}>
-              <BarChart data={monthlyRegistrationTrend}>
+              <BarChart data={customerRegistrationSeries}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
                 <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: "#A1A1AA" }} dy={6} />
                 <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: "#A1A1AA" }} />
@@ -664,7 +784,7 @@ export const Dashboard = () => {
               <Target size={13} className="text-amber-500" /> Top Bidders
             </h3>
             <span className="px-2 py-0.5 bg-zinc-100 text-zinc-600 text-[9px] font-black rounded-md uppercase">
-              {topBiddersSubtitle}
+              {activeRangeMeta.label}
             </span>
           </div>
           <div className="space-y-2 flex-1">
@@ -683,26 +803,22 @@ export const Dashboard = () => {
                       {bidder.name}
                     </span>
                     <span className="text-[10px] font-semibold text-zinc-400">
-                      {bidder.mode === "live"
-                        ? `${bidder.count} winning`
-                        : bidder.mode === "paid"
-                          ? `${bidder.count} invoice${bidder.count === 1 ? "" : "s"}`
-                          : `${bidder.count} bid${bidder.count === 1 ? "" : "s"}`}
+                      {bidder.bidCount} bid{bidder.bidCount === 1 ? "" : "s"}
+                      {bidder.invoiceCount > 0 && ` • ${bidder.invoiceCount} paid`}
                     </span>
                   </div>
                 </div>
                 <div className="text-right shrink-0">
                   <span className="text-xs font-black text-secondary tabular-nums">
-                    ${bidder.total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    $
+                    {(bidder.paidTotal > 0 ? bidder.paidTotal : bidder.maxBid).toLocaleString("en-US", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
                   </span>
-                  <div
-                    className={cn(
-                      "flex items-center justify-end text-[9px] font-bold",
-                      bidder.mode === "live" ? "text-emerald-600" : "text-zinc-400"
-                    )}
-                  >
+                  <div className="flex items-center justify-end text-[9px] font-bold text-zinc-400">
                     <ArrowUpRight size={10} />
-                    {bidder.mode === "live" ? "Live" : bidder.mode === "paid" ? "Paid" : "Top Bid"}
+                    {bidder.paidTotal > 0 ? "Paid" : "Top Bid"}
                   </div>
                 </div>
               </Link>
@@ -710,7 +826,9 @@ export const Dashboard = () => {
             {topBidders.length === 0 && (
               <div className="flex flex-col items-center justify-center py-8 text-zinc-300 gap-1.5">
                 <Users size={28} className="opacity-30" />
-                <p className="text-[10px] font-black uppercase tracking-widest">No Active Bidders Yet</p>
+                <p className="text-[10px] font-black uppercase tracking-widest">
+                  No Bidders in {activeRangeMeta.label}
+                </p>
               </div>
             )}
           </div>
@@ -781,21 +899,10 @@ export const Dashboard = () => {
           <div className="flex items-center gap-2">
             <Link
               href="/admin/bids"
-              className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 hover:text-zinc-900 transition-colors"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-zinc-200 rounded-lg text-[10px] font-bold uppercase tracking-wider text-zinc-600 hover:text-zinc-900 hover:border-zinc-300 transition-colors"
             >
-              All Bids →
+              Open Live Bids →
             </Link>
-            <div className="flex items-center gap-1.5 px-2.5 py-0.5 bg-white border border-zinc-200 rounded-full">
-              <div
-                className={cn(
-                  "h-1.5 w-1.5 rounded-full",
-                  liveEventCount > 0 ? "bg-emerald-500 animate-pulse" : "bg-zinc-300"
-                )}
-              />
-              <span className="text-[9px] font-bold uppercase text-zinc-600 tracking-wider">
-                {liveEventCount > 0 ? "Live" : "Real-time"}
-              </span>
-            </div>
           </div>
         </div>
         <div className="overflow-x-auto">
