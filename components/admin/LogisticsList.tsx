@@ -1,16 +1,20 @@
 'use client'
 
 import { useTable } from "@refinedev/core"
-import { Loader2, Truck, Calendar, Clock, CheckCircle2, ExternalLink, ArrowLeft, ArrowRight } from "lucide-react"
+import { Loader2, Truck, Calendar, Clock, CheckCircle2, ExternalLink, ArrowLeft, ArrowRight, Search, X } from "lucide-react"
 import { isToday, isTomorrow } from "date-fns"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { markAsCollected } from "@/app/actions/sales"
 import { toast } from "sonner"
 import Link from "next/link"
 import { cn, formatEventDate } from "@/lib/utils"
 
+type PickupFilterTab = "all" | "awaiting" | "today" | "collected"
+
 export const LogisticsList = () => {
   const [processingId, setProcessingId] = useState<string | null>(null)
+  const [activeTab, setActiveTab] = useState<PickupFilterTab>("awaiting")
+  const [searchQuery, setSearchQuery] = useState("")
 
   const result = useTable({
     resource: "sales",
@@ -24,7 +28,8 @@ export const LogisticsList = () => {
     sorters: {
       initial: [{ field: "created_at", order: "desc" }],
     },
-    pagination: { pageSize: 25 },
+    pagination: { pageSize: 50 },
+    liveMode: "auto",
   })
 
   const {
@@ -72,16 +77,72 @@ export const LogisticsList = () => {
   const todayCount = sales.filter((s: any) => s.pickup_slot?.start_at && isToday(new Date(s.pickup_slot.start_at))).length
   const tomorrowCount = sales.filter((s: any) => s.pickup_slot?.start_at && isTomorrow(new Date(s.pickup_slot.start_at))).length
   const awaitingCount = sales.filter((s: any) => !s.collected_at).length
+  const collectedCount = sales.filter((s: any) => !!s.collected_at).length
+
+  const filteredSales = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    return sales.filter((s: any) => {
+      if (activeTab === "awaiting" && s.collected_at) return false
+      if (activeTab === "collected" && !s.collected_at) return false
+      if (activeTab === "today" && !(s.pickup_slot?.start_at && isToday(new Date(s.pickup_slot.start_at)))) {
+        return false
+      }
+      if (!q) return true
+
+      const name = (s.winner?.full_name || "").toLowerCase()
+      const phone = (s.winner?.phone || "").toLowerCase()
+      const inv = (s.invoice_number || "").toLowerCase()
+      const activeItems = (s.sale_items || []).filter((i: any) => i.status !== "refunded")
+      const lotMatch = activeItems.some(
+        (i: any) =>
+          String(i.auction?.lot_number ?? "").toLowerCase().includes(q) ||
+          (i.auction?.title || "").toLowerCase().includes(q)
+      )
+      const legacyMatch =
+        String(s.auction?.lot_number ?? "").toLowerCase().includes(q) ||
+        (s.auction?.title || "").toLowerCase().includes(q)
+
+      return name.includes(q) || phone.includes(q) || inv.includes(q) || lotMatch || legacyMatch
+    })
+  }, [sales, activeTab, searchQuery])
+
   const showingFrom = totalSales === 0 ? 0 : (activePage - 1) * pageSize + 1
   const showingTo = Math.min(activePage * pageSize, totalSales)
 
   return (
     <div className="space-y-4 text-zinc-900 pb-10">
-      <div className="flex items-baseline gap-3">
-        <h1 className="text-2xl font-black uppercase tracking-tight">Pickups</h1>
-        <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
-          Warehouse Removal &amp; Gate Pass • {totalSales} paid orders
-        </span>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-baseline gap-3">
+          <h1 className="text-2xl font-black uppercase tracking-tight">Pickups</h1>
+          <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
+            Warehouse Removal &amp; Gate Pass • {totalSales} paid orders
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-zinc-200 shadow-sm self-start sm:self-auto overflow-x-auto">
+          {(
+            [
+              ["awaiting", `Awaiting (${awaitingCount})`],
+              ["today", `Today (${todayCount})`],
+              ["collected", `Collected (${collectedCount})`],
+              ["all", `All (${sales.length})`],
+            ] as const
+          ).map(([tabId, label]) => (
+            <button
+              key={tabId}
+              type="button"
+              onClick={() => setActiveTab(tabId)}
+              className={cn(
+                "px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap",
+                activeTab === tabId
+                  ? "bg-zinc-900 text-white shadow-sm"
+                  : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50"
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Compact KPI Strip */}
@@ -109,6 +170,27 @@ export const LogisticsList = () => {
         </div>
       </div>
 
+      {/* Counter Quick Search Bar */}
+      <div className="bg-white px-3 py-2 rounded-2xl border border-zinc-200 shadow-sm flex items-center gap-2">
+        <Search className="text-zinc-400 shrink-0" size={14} />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Quick search customer name, phone, invoice # or lot #..."
+          className="flex-1 bg-transparent text-xs font-medium text-zinc-900 outline-none placeholder:text-zinc-400"
+        />
+        {searchQuery && (
+          <button
+            type="button"
+            onClick={() => setSearchQuery("")}
+            className="p-1 text-zinc-400 hover:text-zinc-700"
+          >
+            <X size={13} />
+          </button>
+        )}
+      </div>
+
       <div className="bg-white border border-zinc-200 rounded-2xl shadow-sm overflow-hidden text-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left min-w-[700px]">
@@ -121,7 +203,7 @@ export const LogisticsList = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
-              {sales.map((sale: any) => {
+              {filteredSales.map((sale: any) => {
                 const isCollected = !!sale.collected_at
                 const slotDate = sale.pickup_slot?.start_at ? new Date(sale.pickup_slot.start_at) : null
                 const isValidDate = slotDate && !isNaN(slotDate.getTime())
@@ -226,10 +308,14 @@ export const LogisticsList = () => {
                   </tr>
                 )
               })}
-              {sales.length === 0 && (
+              {filteredSales.length === 0 && (
                 <tr>
                   <td colSpan={4} className="py-12 text-center text-zinc-400 font-semibold">
-                    No pickup appointments scheduled.
+                    {searchQuery
+                      ? `No pickup orders match "${searchQuery}".`
+                      : activeTab === "awaiting"
+                        ? "All paid orders have been collected."
+                        : "No pickup appointments in this view."}
                   </td>
                 </tr>
               )}
