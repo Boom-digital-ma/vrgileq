@@ -2,22 +2,33 @@
 
 import { useTable, useInvalidate } from "@refinedev/core"
 import { cn, formatEventDate } from "@/lib/utils"
-import { Search, Loader2, ArrowLeft, ArrowRight, User, Clock, Layers, CalendarDays, Package, Users, Ban, X } from "lucide-react"
+import { Search, Loader2, ArrowLeft, ArrowRight, User, Clock, Layers, CalendarDays, Package, Users, Ban, X, Lock, Radio, Archive } from "lucide-react"
 import Link from "next/link"
 import { useState, useMemo } from "react"
 import { adminCancelBid } from "@/app/actions/bids"
 import { toast } from "sonner"
 
 type GroupMode = 'none' | 'event' | 'lot' | 'bidder'
+type ScopeTab = 'live' | 'history'
+
+function isBidOnLiveLot(bid: any): boolean {
+  const auction = bid.auctions
+  if (!auction) return false
+  const event = Array.isArray(auction.auction_events) ? auction.auction_events[0] : auction.auction_events
+  if (auction.status !== 'live') return false
+  if (event && event.status !== 'live') return false
+  if (auction.ends_at && new Date(auction.ends_at) <= new Date()) return false
+  return true
+}
 
 export const BidList = () => {
   const invalidate = useInvalidate()
   const result = useTable({
     resource: "bids",
     meta: {
-      select: "*, auctions(title, id, lot_number, event_id, auction_events(title)), profiles:user_id(full_name, email)"
+      select: "*, auctions(title, id, lot_number, event_id, status, ends_at, auction_events(title, status)), profiles:user_id(full_name, email)"
     },
-    pagination: { pageSize: 50 },
+    pagination: { pageSize: 100 },
     sorters: { initial: [{ field: "created_at", order: "desc" }] },
     liveMode: "auto",
   })
@@ -41,6 +52,7 @@ export const BidList = () => {
   const goToPage = setCurrentPage || setCurrent;
 
   const [searchQuery, setSearchQuery] = useState("")
+  const [scopeTab, setScopeTab] = useState<ScopeTab>('live')
   const [groupMode, setGroupMode] = useState<GroupMode>('none')
   const [cancellingId, setCancellingId] = useState<string | null>(null)
   const [confirmId, setConfirmId] = useState<string | null>(null)
@@ -49,10 +61,14 @@ export const BidList = () => {
     setSearchQuery(val)
   }
 
+  const liveBids = useMemo(() => bids.filter((b: any) => isBidOnLiveLot(b)), [bids])
+  const historyBids = useMemo(() => bids.filter((b: any) => !isBidOnLiveLot(b)), [bids])
+  const scopedBids = scopeTab === 'live' ? liveBids : historyBids
+
   const filteredBids = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
-    if (!q) return bids
-    return bids.filter((bid: any) => {
+    if (!q) return scopedBids
+    return scopedBids.filter((bid: any) => {
       const lotTitle = (bid.auctions?.title || "").toLowerCase()
       const lotNum = bid.auctions?.lot_number != null ? String(bid.auctions.lot_number) : ""
       const eventTitle = (bid.auctions?.auction_events?.title || "").toLowerCase()
@@ -66,7 +82,7 @@ export const BidList = () => {
         bidderEmail.includes(q)
       )
     })
-  }, [bids, searchQuery])
+  }, [scopedBids, searchQuery])
 
   const handleStatusFilter = (status: string) => {
     setFilters([
@@ -145,7 +161,7 @@ export const BidList = () => {
 
   return (
     <div className="space-y-4 text-zinc-900 pb-10">
-      {/* Compact Header + Status Quick Filters */}
+      {/* Compact Header + Live vs History Tabs */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 flex-wrap">
           <h1 className="text-2xl font-black uppercase tracking-tight">Live Bids</h1>
@@ -156,26 +172,71 @@ export const BidList = () => {
           </span>
         </div>
 
-        <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-zinc-200 shadow-sm self-start md:self-auto overflow-x-auto">
-          {['all', 'active', 'outbid', 'won', 'cancelled'].map((s) => {
-            const isActive =
-              filters.find((f: any) => f.field === "status")?.value === s ||
-              (s === 'all' && !filters.find((f: any) => f.field === "status")?.value)
-            return (
-              <button
-                key={s}
-                onClick={() => handleStatusFilter(s)}
-                className={cn(
-                  "px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap",
-                  isActive ? "bg-zinc-900 text-white shadow-sm" : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50"
-                )}
-              >
-                {s}
-              </button>
-            )
-          })}
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* Primary Scope Switcher: Live Now vs History/Closed */}
+          <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-zinc-200 shadow-sm">
+            <button
+              type="button"
+              onClick={() => setScopeTab('live')}
+              className={cn(
+                "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all",
+                scopeTab === 'live'
+                  ? "bg-emerald-600 text-white shadow-sm"
+                  : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50"
+              )}
+            >
+              <Radio size={12} />
+              Live Now
+              <span className={cn("px-1.5 py-0.2 rounded text-[9px]", scopeTab === 'live' ? "bg-white/20 text-white" : "bg-zinc-100 text-zinc-600")}>
+                {liveBids.length}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setScopeTab('history')}
+              className={cn(
+                "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all",
+                scopeTab === 'history'
+                  ? "bg-zinc-900 text-white shadow-sm"
+                  : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50"
+              )}
+            >
+              <Archive size={12} />
+              History / Closed
+              <span className={cn("px-1.5 py-0.2 rounded text-[9px]", scopeTab === 'history' ? "bg-white/20 text-white" : "bg-zinc-100 text-zinc-600")}>
+                {historyBids.length}
+              </span>
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-zinc-200 shadow-sm overflow-x-auto">
+            {['all', 'active', 'outbid', 'won', 'cancelled'].map((s) => {
+              const isActive =
+                filters.find((f: any) => f.field === "status")?.value === s ||
+                (s === 'all' && !filters.find((f: any) => f.field === "status")?.value)
+              return (
+                <button
+                  key={s}
+                  onClick={() => handleStatusFilter(s)}
+                  className={cn(
+                    "px-2.5 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap",
+                    isActive ? "bg-zinc-900 text-white shadow-sm" : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50"
+                  )}
+                >
+                  {s}
+                </button>
+              )
+            })}
+          </div>
         </div>
       </div>
+
+      {scopeTab === 'history' && (
+        <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-100 border border-zinc-200/80 text-[11px] font-semibold text-zinc-600">
+          <Lock size={13} className="text-zinc-400 shrink-0" />
+          <span>Read-only archive: bids on closed or sold lots cannot be cancelled to preserve invoicing integrity.</span>
+        </div>
+      )}
 
       {/* Compact Search + Group Mode Bar */}
       <div className="bg-white px-3 py-2.5 rounded-2xl border border-zinc-200 shadow-sm flex flex-col md:flex-row items-stretch md:items-center gap-2">
@@ -228,7 +289,26 @@ export const BidList = () => {
       </div>
 
       {/* Content: Grouped or Flat */}
-      {groupMode === 'none' ? (
+      {scopeTab === 'live' && liveBids.length === 0 ? (
+        <div className="bg-white border border-zinc-200 rounded-2xl p-10 text-center space-y-3 shadow-sm">
+          <Radio size={26} className="mx-auto text-zinc-300" />
+          <div>
+            <p className="text-xs font-black uppercase tracking-wider text-zinc-700">No Live Bids Right Now</p>
+            <p className="text-[11px] text-zinc-400 mt-0.5">
+              Active bids will stream here automatically once an event is live.
+            </p>
+          </div>
+          {historyBids.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setScopeTab('history')}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-zinc-900 hover:bg-primary text-white text-[10px] font-black uppercase tracking-wider transition-all"
+            >
+              <Archive size={12} /> View History / Closed ({historyBids.length})
+            </button>
+          )}
+        </div>
+      ) : groupMode === 'none' ? (
         <div className="bg-white border border-zinc-200 rounded-2xl shadow-sm overflow-hidden">
           <FlatTable bids={filteredBids} confirmId={confirmId} cancellingId={cancellingId} onConfirm={setConfirmId} onCancel={handleCancelBid} />
         </div>
@@ -298,7 +378,8 @@ function FlatTable({ bids, hideColumn, confirmId, cancellingId, onConfirm, onCan
   onConfirm: (id: string | null) => void;
   onCancel: (id: string) => void;
 }) {
-  const canCancel = (status: string) => status === 'active' || status === 'outbid'
+  const canCancel = (bid: any) =>
+    isBidOnLiveLot(bid) && (bid.status === 'active' || bid.status === 'outbid')
 
   return (
     <div className="text-xs font-sans overflow-x-auto">
@@ -400,7 +481,7 @@ function FlatTable({ bids, hideColumn, confirmId, cancellingId, onConfirm, onCan
                   </span>
                 </td>
                 <td className="px-3.5 py-2 text-right whitespace-nowrap">
-                  {canCancel(bid.status) && (
+                  {canCancel(bid) ? (
                     isConfirming ? (
                       <div className="flex items-center justify-end gap-1">
                         <button
@@ -427,7 +508,11 @@ function FlatTable({ bids, hideColumn, confirmId, cancellingId, onConfirm, onCan
                         <Ban size={14} />
                       </button>
                     )
-                  )}
+                  ) : !isBidOnLiveLot(bid) ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-400 text-[9px] font-bold uppercase tracking-wider">
+                      <Lock size={10} /> Closed
+                    </span>
+                  ) : null}
                 </td>
               </tr>
             )

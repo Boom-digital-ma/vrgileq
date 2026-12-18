@@ -255,7 +255,7 @@ export async function adminCancelBid(bidId: string) {
     const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
     if (profile?.role !== 'admin') throw new Error('Admin only')
 
-    // Get the bid
+    // Get the bid & verify its auction + event are still live
     const { data: bid, error: bidError } = await adminSupabase
       .from('bids')
       .select('id, auction_id, user_id, amount, status')
@@ -265,47 +265,67 @@ export async function adminCancelBid(bidId: string) {
     if (bidError || !bid) throw new Error('Bid not found')
     if (bid.status === 'cancelled') throw new Error('Bid already cancelled')
 
+    const { data: auction, error: auctionErr } = await adminSupabase
+      .from('auctions')
+      .select('id, start_price, winner_id, status, ends_at, event_id, auction_events(status)')
+      .eq('id', bid.auction_id)
+      .single()
+
+    if (auctionErr || !auction) throw new Error('Auction not found')
+    const parentEvent = Array.isArray(auction.auction_events) ? auction.auction_events[0] : auction.auction_events
+    if (
+      auction.status !== 'live' ||
+      (parentEvent && parentEvent.status !== 'live') ||
+      (auction.ends_at && new Date(auction.ends_at) <= new Date())
+    ) {
+      throw new Error('Cannot cancel a bid on a closed or ended auction.')
+    }
+
     const wasActive = bid.status === 'active'
 
     // 1. Cancel the bid
-    await adminSupabase.from('bids').update({ status: 'cancelled' }).eq('id', bidId)
+    const { error: cancelErr } = await adminSupabase
+      .from('bids')
+      .update({ status: 'cancelled' })
+      .eq('id', bidId)
+    if (cancelErr) throw cancelErr
 
-    // 2. If it was the winning (active) bid, recalculate auction winner
-    if (wasActive) {
-      const { data: auction } = await adminSupabase
-        .from('auctions')
-        .select('id, start_price, winner_id, status')
-        .eq('id', bid.auction_id)
-        .single()
+    // 2. If it was the winning (active) bid, promote the highest remaining valid bid (active or outbid)
+    if (wasActive && auction.winner_id === bid.user_id) {
+      const { data: nextBid } = await adminSupabase
+        .from('bids')
+        .select('id, user_id, amount')
+        .eq('auction_id', bid.auction_id)
+        .in('status', ['active', 'outbid'])
+        .neq('id', bidId)
+        .order('amount', { ascending: false })
+        .order('created_at', { ascending: true })
+        .limit(1)
+        .maybeSingle()
 
-      if (auction && auction.winner_id === bid.user_id) {
-        // Find the next highest active bid
-        const { data: nextBid } = await adminSupabase
+      if (nextBid) {
+        // Promote runner-up bid back to active winner
+        await adminSupabase
           .from('bids')
-          .select('id, user_id, amount')
-          .eq('auction_id', bid.auction_id)
-          .eq('status', 'active')
-          .order('amount', { ascending: false })
-          .limit(1)
-          .maybeSingle()
+          .update({ status: 'active' })
+          .eq('id', nextBid.id)
 
-        if (nextBid) {
-          // Promote next bid as winner
-          await adminSupabase.from('auctions').update({
-            current_price: nextBid.amount,
-            winner_id: nextBid.user_id
-          }).eq('id', bid.auction_id)
-        } else {
-          // No more bids — reset to start price
-          await adminSupabase.from('auctions').update({
-            current_price: auction.start_price || 0,
-            winner_id: null
-          }).eq('id', bid.auction_id)
-        }
+        await adminSupabase.from('auctions').update({
+          current_price: nextBid.amount,
+          winner_id: nextBid.user_id,
+        }).eq('id', bid.auction_id)
+      } else {
+        // No valid bids left — reset to start price
+        await adminSupabase.from('auctions').update({
+          current_price: auction.start_price || 0,
+          winner_id: null,
+        }).eq('id', bid.auction_id)
       }
     }
 
     revalidatePath('/admin/bids')
+    if (auction.event_id) revalidatePath(`/events/${auction.event_id}`)
+    revalidatePath(`/auctions/${bid.auction_id}`)
     return { success: true }
   } catch (err: any) {
     console.error('Cancel bid error:', err.message)
