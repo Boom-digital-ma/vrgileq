@@ -59,13 +59,23 @@ export default function HeroSlider() {
                 </span>
               </div>
               
-              <h1 className="mb-3 text-2xl font-bold leading-[0.9] tracking-tight text-white font-display italic uppercase md:mb-4 md:text-4xl lg:text-5xl">
-                {slide.title.split(' ').map((word, i, words) => (
-                    <span key={i} className={i === 1 ? "text-primary" : ""}>
-                      {word}{i < words.length - 1 && " "}
-                    </span>
-                ))}
-              </h1>
+              {index === 0 ? (
+                <h1 className="mb-3 text-2xl font-bold leading-[0.9] tracking-tight text-white font-display italic uppercase md:mb-4 md:text-4xl lg:text-5xl">
+                  {slide.title.split(' ').map((word, i, words) => (
+                      <span key={i} className={i === 1 ? "text-primary" : ""}>
+                        {word}{i < words.length - 1 && " "}
+                      </span>
+                  ))}
+                </h1>
+              ) : (
+                <h2 className="mb-3 text-2xl font-bold leading-[0.9] tracking-tight text-white font-display italic uppercase md:mb-4 md:text-4xl lg:text-5xl">
+                  {slide.title.split(' ').map((word, i, words) => (
+                      <span key={i} className={i === 1 ? "text-primary" : ""}>
+                        {word}{i < words.length - 1 && " "}
+                      </span>
+                  ))}
+                </h2>
+              )}
               
               <p className="mb-4 max-w-xl text-sm font-medium leading-relaxed text-white/60 italic md:mb-6 md:text-base">
                 {slide.description}

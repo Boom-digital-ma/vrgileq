@@ -287,12 +287,12 @@ export default function ProfilePage({ targetUserId }: { targetUserId?: string })
           <aside className="lg:w-64 shrink-0">
             <nav className="flex flex-col gap-1.5 sticky top-32">
               {[
-                { id: 'bids', label: 'Live Bids', icon: Gavel },
-                { id: 'won', label: 'Won Items', icon: Trophy },
-                { id: 'invoices', label: 'My Invoices', icon: FileText },
+                { id: 'bids', label: 'My Bids', icon: Gavel },
+                { id: 'won', label: 'Won Lots', icon: Trophy },
+                { id: 'invoices', label: 'Invoices', icon: FileText },
                 { id: 'watchlist', label: 'Watchlist', icon: Star },
-                { id: 'payment', label: 'Secure Wallet', icon: CreditCard },
-                { id: 'info', label: 'Identity', icon: User },
+                { id: 'payment', label: 'Payment Methods', icon: CreditCard },
+                { id: 'info', label: 'Profile Info', icon: User },
                 { id: 'security', label: 'Security', icon: Lock },
               ].filter(t => isAdminViewing ? !['payment', 'security'].includes(t.id) : true).map((tab) => (
                 <button
@@ -320,7 +320,7 @@ export default function ProfilePage({ targetUserId }: { targetUserId?: string })
             {loading ? (
                 <div className="py-14 text-center">
                     <Loader2 size={32} className="mx-auto text-primary animate-spin mb-4" />
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-300">Synchronizing records...</p>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-300">Loading your account...</p>
                 </div>
             ) : (
                 <div className="space-y-5 animate-in fade-in duration-700">
@@ -329,8 +329,8 @@ export default function ProfilePage({ targetUserId }: { targetUserId?: string })
                     <div className="space-y-5">
                       <div className="flex items-end justify-between border-b border-zinc-100 pb-4">
                           <div>
-                              <h2 className="text-2xl font-bold uppercase tracking-tight font-display text-secondary">Secure Wallet</h2>
-                              <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mt-1">Manage verified payment protocols</p>
+                              <h2 className="text-2xl font-bold uppercase tracking-tight font-display text-secondary">Payment Methods</h2>
+                              <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mt-1">Manage your saved cards</p>
                           </div>
                           {!showAddCard && (
                               <button 
@@ -397,24 +397,24 @@ export default function ProfilePage({ targetUserId }: { targetUserId?: string })
                   {activeTab === 'info' && (
                     <div className="space-y-5">
                       <div className="border-b border-zinc-100 pb-4">
-                          <h2 className="text-2xl font-bold uppercase tracking-tight font-display text-secondary">Identity Registry</h2>
-                          <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mt-1">Official contact & location data</p>
+                          <h2 className="text-2xl font-bold uppercase tracking-tight font-display text-secondary">Profile Information</h2>
+                          <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mt-1">Your contact details &amp; address</p>
                       </div>
 
                       <form onSubmit={handleProfileUpdate} className="space-y-5">
                           <div className="space-y-5 rounded-[32px] border border-zinc-100 bg-white p-6 shadow-sm">
                               <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                                   <div className="space-y-2">
-                                      <label className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 ml-4">Full Legal Name</label>
+                                      <label className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 ml-4">Full Name</label>
                                       <input disabled={isAdminViewing} name="fullName" type="text" defaultValue={data.profile?.full_name} className="w-full bg-zinc-50 border-2 border-zinc-100 rounded-2xl py-4 px-6 text-sm font-bold text-secondary focus:outline-none focus:border-primary/20 focus:bg-white transition-all italic outline-none disabled:opacity-50" />
                                   </div>
                                   <div className="space-y-2">
-                                      <label className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 ml-4">Mobile Hub</label>
+                                      <label className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 ml-4">Phone Number</label>
                                       <input disabled={isAdminViewing} name="phone" type="tel" defaultValue={data.profile?.phone} className="w-full bg-zinc-50 border-2 border-zinc-100 rounded-2xl py-4 px-6 text-sm font-bold text-secondary focus:outline-none focus:border-primary/20 focus:bg-white transition-all italic outline-none disabled:opacity-50" />
                                   </div>
                               </div>
                               <div className="space-y-2">
-                                  <label className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 ml-4">Physical Address</label>
+                                  <label className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 ml-4">Street Address</label>
                                   <input disabled={isAdminViewing} name="address" type="text" defaultValue={data.profile?.address_line} className="w-full bg-zinc-50 border-2 border-zinc-100 rounded-2xl py-4 px-6 text-sm font-bold text-secondary focus:outline-none focus:border-primary/20 focus:bg-white transition-all italic outline-none disabled:opacity-50" />
                               </div>
                               <div className="grid grid-cols-2 gap-5 md:grid-cols-3">
@@ -434,7 +434,7 @@ export default function ProfilePage({ targetUserId }: { targetUserId?: string })
                           </div>
                           {!isAdminViewing && (
                             <button disabled={profileLoading} className="flex w-full items-center justify-center gap-3 rounded-2xl bg-secondary py-4 text-sm font-bold uppercase tracking-widest text-white italic shadow-2xl shadow-secondary/10 transition-all hover:bg-primary active:scale-[0.98] disabled:opacity-50">
-                                {profileLoading ? <Loader2 size={18} className="animate-spin" /> : <Settings size={18} />} Save Registry Update
+                                {profileLoading ? <Loader2 size={18} className="animate-spin" /> : <Settings size={18} />} Save Changes
                             </button>
                           )}
                       </form>
@@ -445,10 +445,10 @@ export default function ProfilePage({ targetUserId }: { targetUserId?: string })
                     <div className="space-y-4">
                       <div className="mb-5 flex items-center gap-3 border-b border-zinc-100 pb-4">
                         <Gavel size={20} className="text-primary" />
-                        <h2 className="text-2xl font-bold uppercase font-display text-secondary italic">Active Participations</h2>
+                        <h2 className="text-2xl font-bold uppercase font-display text-secondary italic">My Live Bids</h2>
                       </div>
                       {data.bids.length === 0 ? (
-                        <EmptyState message="No active participations detected" link="/auctions" linkText="Explore Catalog" />
+                        <EmptyState message="No active bids right now" link="/" linkText="Browse Auctions" />
                       ) : (
                         data.bids.map((bid) => (
                           <AuctionRow key={bid.id} auction={bid.auctions} bidAmount={bid.amount} maxBid={bid.max_amount} status={bid.status} currentUserId={data.profile?.id} />
@@ -461,10 +461,10 @@ export default function ProfilePage({ targetUserId }: { targetUserId?: string })
                     <div className="space-y-4">
                       <div className="mb-5 flex items-center gap-3 border-b border-zinc-100 pb-4">
                         <Trophy size={20} className="text-primary" />
-                        <h2 className="text-2xl font-bold uppercase font-display text-secondary italic">Won Assets</h2>
+                        <h2 className="text-2xl font-bold uppercase font-display text-secondary italic">Won Lots</h2>
                       </div>
                       {data.wonLots.length === 0 ? (
-                        <EmptyState message="No won assets in record" link="/auctions" linkText="Start Bidding" />
+                        <EmptyState message="No won lots yet" link="/" linkText="Start Bidding" />
                       ) : (
                         data.wonLots.map((lot) => (
                           <AuctionRow 
@@ -486,7 +486,7 @@ export default function ProfilePage({ targetUserId }: { targetUserId?: string })
                         <h2 className="text-2xl font-bold uppercase font-display text-secondary italic">Billing</h2>
                       </div>
                       {data.invoices.length === 0 ? (
-                        <EmptyState message="No invoices generated yet" link="/auctions" linkText="Participate in Events" />
+                        <EmptyState message="No invoices yet" link="/" linkText="Browse Auctions" />
                       ) : (
                         data.invoices.map((sale) => (
                           <AcquisitionRow 
@@ -506,12 +506,12 @@ export default function ProfilePage({ targetUserId }: { targetUserId?: string })
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {data.watchlist.length === 0 ? (
-                          <div className="col-span-full"><EmptyState message="Watchlist is currently clear" link="/auctions" linkText="Add Industrial Assets" /></div>
+                          <div className="col-span-full"><EmptyState message="Your watchlist is empty" link="/" linkText="Browse Auctions" /></div>
                         ) : (
                           data.watchlist.map((auction) => (
                             <div key={auction.id} className="bg-white border border-zinc-100 p-5 rounded-[32px] group hover:border-primary/20 transition-all hover:shadow-xl hover:shadow-secondary/5 italic">
                                 <div className="relative aspect-video mb-6 overflow-hidden rounded-2xl border border-zinc-50">
-                                    <Image src={getOptimizedImageUrl(auction.auction_images?.[0]?.url || "https://images.unsplash.com/photo-1537462715879-360eeb61a0ad", { width: 400 })} alt={auction.title} fill className="object-cover group-hover:scale-110 transition-transform duration-700" sizes="400px" />
+                                    <Image src={getOptimizedImageUrl(auction.image_url || auction.auction_images?.[0]?.url || "/images/placeholder.jpg", { width: 400 })} alt={auction.title} fill className="object-cover group-hover:scale-110 transition-transform duration-700" sizes="400px" />
                                 </div>
                                 <Link href={`/auctions/${auction.id}`}>
                                     <h3 className="font-bold uppercase text-sm mb-4 line-clamp-1 text-secondary group-hover:text-primary transition-colors">{auction.title}</h3>
@@ -582,16 +582,25 @@ export default function ProfilePage({ targetUserId }: { targetUserId?: string })
 }
 
 function AcquisitionRow({ sale }: { sale: any }) {
-  const lotCount = sale.sale_items?.length || 0;
-  const firstItem = sale.sale_items?.[0]?.auction;
-  const imgUrl = firstItem?.auction_images?.[0]?.url || firstItem?.image_url || "https://images.unsplash.com/photo-1537462715879-360eeb61a0ad";
+  const activeItems = (sale.sale_items || []).filter((i: any) => i.status !== 'refunded');
+  const lotCount = activeItems.length || sale.sale_items?.length || 0;
+  const firstItem = activeItems[0]?.auction || sale.sale_items?.[0]?.auction;
+  const imgUrl = firstItem?.image_url || firstItem?.auction_images?.[0]?.url || "/images/placeholder.jpg";
+  const totalAmount = Number(sale.total_amount || 0);
+  const refundedAmount = Number(sale.refunded_amount || 0);
+  const isVoid = sale.status === 'refunded' || sale.status === 'cancelled';
+  const netAmount = isVoid ? 0 : Math.max(0, totalAmount - refundedAmount);
+  const canShowPass = sale.status === 'paid' && netAmount > 0;
 
   return (
-    <div className="group flex flex-col items-center gap-5 rounded-[28px] border border-zinc-100 bg-white p-5 italic transition-all hover:border-primary/20 hover:shadow-xl hover:shadow-secondary/5 md:flex-row">
+    <div className={cn(
+      "group flex flex-col items-center gap-5 rounded-[28px] border border-zinc-100 bg-white p-5 italic transition-all hover:border-primary/20 hover:shadow-xl hover:shadow-secondary/5 md:flex-row",
+      isVoid && "opacity-75"
+    )}>
       <div className="relative h-24 w-full md:w-40 shrink-0 overflow-hidden rounded-2xl border border-zinc-50 bg-zinc-50 flex items-center justify-center">
         {lotCount > 0 ? (
             <>
-                <Image src={getOptimizedImageUrl(imgUrl, { width: 200 })} alt="Acquisition" fill className="object-cover group-hover:scale-110 transition-transform duration-700" sizes="200px" />
+                <Image src={getOptimizedImageUrl(imgUrl, { width: 200 })} alt="Invoice lot" fill className="object-cover group-hover:scale-110 transition-transform duration-700" sizes="200px" />
                 <div className="absolute inset-0 bg-zinc-900/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                     <span className="text-white text-[10px] font-black uppercase tracking-widest">{lotCount} Items</span>
                 </div>
@@ -603,10 +612,16 @@ function AcquisitionRow({ sale }: { sale: any }) {
       
       <div className="flex-1 min-w-0 text-center md:text-left">
         <div className="flex items-center justify-center md:justify-start gap-2 mb-1">
-          <span className="text-[9px] font-bold text-zinc-300 uppercase tracking-widest">Consolidated Invoice #{sale.invoice_number}</span>
+          <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest">Invoice #{sale.invoice_number}</span>
           <span className={cn(
               "text-[8px] font-black uppercase px-2 py-0.5 rounded border",
-              sale.status === 'paid' ? "bg-emerald-50 text-emerald-600 border-emerald-100" : "bg-amber-50 text-amber-600 border-amber-100"
+              sale.status === 'paid'
+                ? "bg-emerald-50 text-emerald-600 border-emerald-100"
+                : sale.status === 'refunded'
+                  ? "bg-rose-50 text-rose-600 border-rose-100"
+                  : sale.status === 'cancelled'
+                    ? "bg-zinc-100 text-zinc-500 border-zinc-200"
+                    : "bg-amber-50 text-amber-600 border-amber-100"
           )}>{sale.status}</span>
         </div>
         <h3 className="text-xl font-bold text-secondary uppercase truncate group-hover:text-primary transition-colors font-display leading-tight">
@@ -623,8 +638,27 @@ function AcquisitionRow({ sale }: { sale: any }) {
       </div>
 
       <div className="flex flex-col items-center md:items-end gap-2 shrink-0">
-        <p className="text-[9px] font-bold text-zinc-300 uppercase tracking-widest">Invoice Total</p>
-        <div className="text-2xl font-bold text-secondary font-display tabular-nums italic leading-none">${Number(sale.total_amount).toLocaleString()}</div>
+        <p className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest">
+          {isVoid ? (sale.status === 'refunded' ? 'Refunded' : 'Cancelled') : refundedAmount > 0 ? 'Net Paid' : 'Invoice Total'}
+        </p>
+        <div className="flex items-baseline gap-2">
+          {isVoid && totalAmount > 0 && (
+            <span className="text-sm font-bold text-zinc-300 line-through tabular-nums">
+              ${totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </span>
+          )}
+          <div className={cn(
+            "text-2xl font-bold font-display tabular-nums italic leading-none",
+            isVoid ? "text-zinc-400" : "text-secondary"
+          )}>
+            ${netAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </div>
+        </div>
+        {!isVoid && refundedAmount > 0 && (
+          <span className="text-[9px] font-bold text-rose-500 uppercase tracking-wider">
+            -${refundedAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} refunded
+          </span>
+        )}
         
         <div className="mt-2 flex gap-2">
             <Link 
@@ -633,7 +667,7 @@ function AcquisitionRow({ sale }: { sale: any }) {
             >
             <FileText size={12} /> Details
             </Link>
-            {sale.status === 'paid' && (
+            {canShowPass && (
             <Link 
                 href={`/gate-pass/${sale.id}`}
                 target="_blank"
@@ -654,7 +688,7 @@ function AcquisitionRow({ sale }: { sale: any }) {
 
 function AuctionRow({ auction, bidAmount, maxBid, status, isWon, saleId, currentUserId }: { auction: any, bidAmount: number, maxBid?: number, status?: string, isWon?: boolean, saleId?: string, currentUserId?: string }) {
   const isWinning = currentUserId ? (auction.winner_id === currentUserId) : (status === 'active');
-  const imgUrl = auction.auction_images?.[0]?.url || auction.image_url || "https://images.unsplash.com/photo-1537462715879-360eeb61a0ad";
+  const imgUrl = auction.image_url || auction.auction_images?.[0]?.url || "/images/placeholder.jpg";
 
   return (
     <div className="group flex flex-col items-center gap-5 rounded-[28px] border border-zinc-100 bg-white p-5 italic transition-all hover:border-primary/20 hover:shadow-xl hover:shadow-secondary/5 md:flex-row">
@@ -664,7 +698,7 @@ function AuctionRow({ auction, bidAmount, maxBid, status, isWon, saleId, current
       
       <div className="flex-1 min-w-0 text-center md:text-left">
         <div className="flex items-center justify-center md:justify-start gap-2 mb-1">
-          <span className="text-[9px] font-bold text-zinc-300 uppercase tracking-widest">Asset Ref #{auction.id.slice(0,8)}</span>
+          <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest">Lot #{auction.lot_number ?? auction.id.slice(0,8)}</span>
           {auction.auction_events?.title && (
             <>
               <span className="h-1 w-1 rounded-full bg-zinc-200" />
@@ -686,7 +720,7 @@ function AuctionRow({ auction, bidAmount, maxBid, status, isWon, saleId, current
       </div>
 
       <div className="flex flex-col items-center md:items-end gap-2 shrink-0">
-        <p className="text-[9px] font-bold text-zinc-300 uppercase tracking-widest">Valuation</p>
+        <p className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest">{isWon ? 'Winning Bid' : 'Current Bid'}</p>
         <div className="text-2xl font-bold text-secondary font-display tabular-nums italic leading-none">${bidAmount?.toLocaleString()}</div>
         
         {/* Proxy Bid Indicator */}

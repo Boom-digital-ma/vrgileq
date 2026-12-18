@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Mail, Phone, MapPin, Send, MessageSquare, Clock, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
+import { submitContactMessage } from "@/app/actions/contact";
 
 type ContactField = "name" | "email" | "subject" | "message";
 
@@ -37,13 +38,22 @@ export default function ContactPage() {
     }
 
     setLoading(true);
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    toast.success("Message transmitted successfully", {
-        description: "Our technical support team will contact you within 24 business hours.",
-    });
-    setLoading(false);
-    form.reset();
+    try {
+      const website = String(formData.get("website") || "");
+      const res = await submitContactMessage({ name, email, subject, message, website });
+      if (!res.success) {
+        toast.error(res.error || "Unable to send your message. Please try again.");
+      } else {
+        toast.success("Message sent!", {
+          description: "Our support team will reply within 24 business hours.",
+        });
+        form.reset();
+      }
+    } catch {
+      toast.error("Unable to send your message. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const clearError = (field: ContactField) => {
@@ -92,6 +102,15 @@ export default function ContactPage() {
                     </div>
 
                     <form noValidate onSubmit={handleSubmit} className="space-y-5">
+                        {/* Honeypot field for spam bots */}
+                        <input
+                          type="text"
+                          name="website"
+                          tabIndex={-1}
+                          autoComplete="off"
+                          className="hidden"
+                          aria-hidden="true"
+                        />
                         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                             <div className="space-y-2">
                                 <label className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 ml-4">Full Name</label>

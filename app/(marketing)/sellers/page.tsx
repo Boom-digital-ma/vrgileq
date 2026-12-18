@@ -58,7 +58,7 @@ export default function SellersPage() {
                             <div className="h-12 w-12 bg-zinc-50 rounded-xl flex items-center justify-center text-zinc-400 group-hover:bg-primary/10 group-hover:text-primary transition-all border border-zinc-100 group-hover:border-primary/20">
                                 <step.icon size={22} strokeWidth={1.5} />
                             </div>
-                            <span className="text-[9px] font-bold text-zinc-200 tabular-nums">STEP 0{i+1 > 9 ? '' : '0'}{i+1}</span>
+                            <span className="text-[9px] font-bold text-zinc-200 tabular-nums">STEP {String(i + 1).padStart(2, '0')}</span>
                         </div>
                         <h3 className="text-lg font-bold text-secondary font-display uppercase mb-3 leading-tight">{step.title}</h3>
                         <p className="text-zinc-400 text-[11px] font-medium leading-relaxed uppercase">

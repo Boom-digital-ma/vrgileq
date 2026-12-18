@@ -69,9 +69,13 @@ export default async function HomePage({
     }
 
     if (trimmedQ) {
-      const isNumeric = /^\d+$/.test(trimmedQ)
-      const lotNumberCondition = isNumeric ? `,lot_number.eq.${trimmedQ}` : ''
-      auctionQuery = auctionQuery.or(`title.ilike.%${trimmedQ}%,description.ilike.%${trimmedQ}%${lotNumberCondition}`)
+      // Sanitize PostgREST .or() delimiter characters (commas, parens, quotes)
+      const safeQ = trimmedQ.replace(/[,()"']/g, ' ').replace(/\s+/g, ' ').trim()
+      if (safeQ) {
+        const isNumeric = /^\d+$/.test(safeQ)
+        const lotNumberCondition = isNumeric ? `,lot_number.eq.${safeQ}` : ''
+        auctionQuery = auctionQuery.or(`title.ilike.%${safeQ}%,description.ilike.%${safeQ}%${lotNumberCondition}`)
+      }
     }
 
     const { data: matchingAuctions } = await auctionQuery
@@ -284,7 +288,7 @@ export default async function HomePage({
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-6 pt-8 pb-1 md:pt-10 md:pb-1">
+      <div id="events" className="max-w-7xl mx-auto px-6 pt-8 pb-1 md:pt-10 md:pb-1 scroll-mt-24">
         {/* Tab Selection & Header */}
         <div className="mb-10 pb-1">
             <div className="flex w-full flex-col items-end gap-1 lg:flex-row lg:items-center">
