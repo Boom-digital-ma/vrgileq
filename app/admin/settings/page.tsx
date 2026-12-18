@@ -2,13 +2,14 @@
 
 import React from "react"
 import { useForm } from "@refinedev/core"
-import { Save, Loader2, Shield, Globe, Percent, Zap, Layers, RefreshCw } from "lucide-react"
+import { Save, Loader2, Shield, Globe, Percent, Zap, Layers, RefreshCw, Users } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { toast } from "sonner"
 import { CategoryList } from "@/components/admin/CategoryList"
+import { UserList } from "@/components/admin/UserList"
 import { applyBiddingDefaultsToUnbidLots } from "@/app/actions/lots"
 
-type SettingsTabId = "financials" | "bidding" | "security" | "communications" | "categories"
+type SettingsTabId = "financials" | "bidding" | "security" | "communications" | "categories" | "team"
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = React.useState<SettingsTabId>("financials")
@@ -31,7 +32,7 @@ export default function SettingsPage() {
   const labelClasses = "text-[10px] font-black uppercase tracking-widest text-zinc-400 ml-1 mb-1 block font-sans"
 
   const sections: Array<{
-    id: Exclude<SettingsTabId, "categories">
+    id: Exclude<SettingsTabId, "categories" | "team">
     title: string
     icon: any
     description: string
@@ -138,7 +139,7 @@ export default function SettingsPage() {
         <div className="flex items-baseline gap-3">
           <h1 className="text-2xl font-black uppercase tracking-tight">System Settings</h1>
           <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
-            Configuration, Policy & Categories
+            Configuration, Policy, Categories & Team
           </span>
         </div>
         <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
@@ -188,12 +189,30 @@ export default function SettingsPage() {
           <Layers size={14} className={cn(activeTab === "categories" ? "text-primary" : "text-zinc-400")} />
           Categories
         </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("team")}
+          className={cn(
+            "flex items-center gap-2 px-3.5 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap",
+            activeTab === "team"
+              ? "bg-zinc-900 text-white shadow-sm"
+              : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50"
+          )}
+        >
+          <Users size={14} className={cn(activeTab === "team" ? "text-primary" : "text-zinc-400")} />
+          Team
+        </button>
       </div>
 
       {/* Tab Body */}
       {activeTab === "categories" ? (
         <div className="bg-white border border-zinc-200 rounded-2xl p-5 shadow-sm">
           <CategoryList embedded />
+        </div>
+      ) : activeTab === "team" ? (
+        <div className="bg-white border border-zinc-200 rounded-2xl p-5 shadow-sm">
+          <UserList audience="team" embedded />
         </div>
       ) : (
         currentSection && (

@@ -65,32 +65,52 @@ function getInitials(name?: string | null, email?: string | null) {
   return source.slice(0, 2).toUpperCase()
 }
 
-export const UserList = () => {
+export const UserList = ({
+  audience = "customers",
+  embedded = false,
+}: {
+  audience?: "customers" | "team"
+  embedded?: boolean
+} = {}) => {
+  const isTeam = audience === "team"
   const [registrationPeriod, setRegistrationPeriod] = useState<RegistrationPeriod>("thisMonth")
   const [sortOption, setSortOption] = useState<SortOption>("created_desc")
   const [searchQuery, setSearchQuery] = useState("")
   const [roleFilter, setRoleFilter] = useState("")
   const [statusFilter, setStatusFilter] = useState("")
 
+  const permanentFilters = useMemo(
+    () =>
+      isTeam
+        ? [{ field: "role", operator: "ne" as const, value: "client" }]
+        : [{ field: "role", operator: "eq" as const, value: "client" }],
+    [isTeam]
+  )
+
   const result = useTable({
     resource: "profiles",
-    pagination: { pageSize: 25 },
+    filters: {
+      permanent: permanentFilters,
+    },
+    pagination: { pageSize: isTeam ? 25 : 25 },
     sorters: {
       initial: [{ field: "created_at", order: "desc" }],
     },
+    syncWithLocation: !embedded,
     meta: {
       select: "*, bids(count), sales(count)",
     },
     liveMode: "auto",
   })
 
-  // Lightweight full directory metrics for accurate KPI cards
+  // Lightweight full directory metrics for accurate KPI cards (customers only)
   const metricsResult = useList({
     resource: "profiles",
     meta: {
       select: "id, role, is_verified, default_payment_method_id, created_at, last_sign_in_at",
     },
     pagination: { mode: "off" },
+    queryOptions: { enabled: !isTeam },
     liveMode: "auto",
   })
 
@@ -183,11 +203,11 @@ export const UserList = () => {
       email: formData.get("email") as string,
       password: formData.get("password") as string,
       full_name: formData.get("full_name") as string,
-      role: formData.get("role") as string,
+      role: (formData.get("role") as string) || (isTeam ? "admin" : "client"),
     }
     const res = await adminCreateUser(data)
     if (res.success) {
-      toast.success("User provisioned successfully")
+      toast.success(isTeam ? "Team member provisioned successfully" : "Customer account created successfully")
       setIsCreateOpen(false)
       tableQuery?.refetch?.()
       ;(metricsResult as any)?.query?.refetch?.()
@@ -309,13 +329,19 @@ export const UserList = () => {
   }
 
   return (
-    <div className="space-y-4 text-zinc-900 font-sans pb-12">
+    <div className={cn("space-y-4 text-zinc-900 font-sans", !embedded && "pb-12")}>
       {/* Compact Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-          <h1 className="text-2xl font-black uppercase tracking-tight">User Registry</h1>
+          {embedded ? (
+            <h2 className="text-base font-black uppercase tracking-tight">Team & Staff Access</h2>
+          ) : (
+            <h1 className="text-2xl font-black uppercase tracking-tight">
+              {isTeam ? "Team & Staff" : "Customers"}
+            </h1>
+          )}
           <span className="text-[11px] text-zinc-400 font-bold uppercase tracking-wider">
-            {totalRecords.toLocaleString()} {hasActiveFilters ? "matching" : "total"} •{" "}
+            {totalRecords.toLocaleString()} {hasActiveFilters ? "matching" : isTeam ? "staff" : "customers"} •{" "}
             {sortOption === "created_desc"
               ? "Newest First"
               : sortOption === "created_asc"
@@ -329,11 +355,12 @@ export const UserList = () => {
           onClick={() => setIsCreateOpen(true)}
           className="bg-zinc-900 hover:bg-zinc-800 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-sm active:scale-95 transition-all flex items-center gap-1.5 self-start sm:self-auto"
         >
-          <Plus size={15} /> Provision Account
+          <Plus size={15} /> {isTeam ? "Add Team Member" : "Add Customer"}
         </button>
       </div>
 
-      {/* Compact KPI Strip */}
+      {/* Compact KPI Strip (Customers only) */}
+      {!isTeam && (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
         {/* Registrations with period toggle */}
         <div className="lg:col-span-6 bg-white border border-teal-100 rounded-2xl px-4 py-3 shadow-sm flex flex-col sm:flex-row sm:items-center gap-3">
@@ -420,6 +447,7 @@ export const UserList = () => {
           </div>
         </div>
       </div>
+      )}
 
       {/* Compact Filters & Sorting Bar */}
       <div className="bg-white px-3 py-2.5 rounded-2xl border border-zinc-200 shadow-sm flex flex-col xl:flex-row items-stretch xl:items-center gap-2">
@@ -444,30 +472,33 @@ export const UserList = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <select
-            value={roleFilter}
-            onChange={(e) => handleRoleChange(e.target.value)}
-            aria-label="Filter by role"
-            className="h-9 bg-white border border-zinc-200 rounded-xl px-2.5 text-[11px] font-bold text-zinc-700 outline-none focus:ring-2 focus:ring-zinc-900/5 transition-all"
-          >
-            <option value="">All Roles</option>
-            <option value="client">Client</option>
-            <option value="admin">Admin</option>
-            <option value="logistics">Logistics</option>
-            <option value="moderator">Moderator</option>
-          </select>
+          {isTeam && (
+            <select
+              value={roleFilter}
+              onChange={(e) => handleRoleChange(e.target.value)}
+              aria-label="Filter by role"
+              className="h-9 bg-white border border-zinc-200 rounded-xl px-2.5 text-[11px] font-bold text-zinc-700 outline-none focus:ring-2 focus:ring-zinc-900/5 transition-all"
+            >
+              <option value="">All Staff Roles</option>
+              <option value="admin">Admin</option>
+              <option value="logistics">Logistics</option>
+              <option value="moderator">Moderator</option>
+            </select>
+          )}
 
-          <select
-            value={statusFilter}
-            onChange={(e) => handleStatusChange(e.target.value)}
-            aria-label="Filter by verification status"
-            className="h-9 bg-white border border-zinc-200 rounded-xl px-2.5 text-[11px] font-bold text-zinc-700 outline-none focus:ring-2 focus:ring-zinc-900/5 transition-all"
-          >
-            <option value="">All Statuses</option>
-            <option value="verified">Verified</option>
-            <option value="unverified">Setup Needed</option>
-            <option value="has_card">Card On File</option>
-          </select>
+          {!isTeam && (
+            <select
+              value={statusFilter}
+              onChange={(e) => handleStatusChange(e.target.value)}
+              aria-label="Filter by verification status"
+              className="h-9 bg-white border border-zinc-200 rounded-xl px-2.5 text-[11px] font-bold text-zinc-700 outline-none focus:ring-2 focus:ring-zinc-900/5 transition-all"
+            >
+              <option value="">All Statuses</option>
+              <option value="verified">Verified</option>
+              <option value="unverified">Setup Needed</option>
+              <option value="has_card">Card On File</option>
+            </select>
+          )}
 
           <div className="relative flex items-center">
             <ArrowUpDown size={12} className="absolute left-2.5 text-zinc-400 pointer-events-none" />
@@ -508,7 +539,7 @@ export const UserList = () => {
           <table className="w-full text-left min-w-[820px]">
             <thead>
               <tr className="text-zinc-400 font-bold border-b border-zinc-100 bg-zinc-50/70 text-[10px] uppercase tracking-widest">
-                <th className="px-3.5 py-2.5">User & Role</th>
+                <th className="px-3.5 py-2.5">{isTeam ? "Team Member & Role" : "Customer"}</th>
                 <th className="px-3.5 py-2.5">Contact</th>
                 <th className="px-3.5 py-2.5">Status</th>
                 <th className="px-3.5 py-2.5">Activity</th>
@@ -803,7 +834,7 @@ export const UserList = () => {
           <div className="flex items-center gap-2.5 text-[11px] text-zinc-500">
             <span>
               Showing <strong className="text-zinc-900">{showingFrom}–{showingTo}</strong> of{" "}
-              <strong className="text-zinc-900">{totalRecords}</strong> users
+              <strong className="text-zinc-900">{totalRecords}</strong> {isTeam ? "team members" : "customers"}
             </span>
             {setPageSize && (
               <select
@@ -847,7 +878,12 @@ export const UserList = () => {
       </div>
 
       {/* CREATE MODAL */}
-      <Modal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} title="Provision New User" maxWidth="max-w-md">
+      <Modal
+        isOpen={isCreateOpen}
+        onClose={() => setIsCreateOpen(false)}
+        title={isTeam ? "Add Team Member" : "Add Customer Account"}
+        maxWidth="max-w-md"
+      >
         <form onSubmit={handleCreateSubmit} className="p-8 space-y-6 font-sans not-italic">
           {createError && (
             <div className="p-4 bg-rose-50 border border-rose-100 rounded-xl text-rose-600 text-xs font-bold flex items-center gap-2">
@@ -894,12 +930,17 @@ export const UserList = () => {
               </div>
               <div>
                 <label className={labelClasses}>Access Role</label>
-                <select name="role" required className={inputClasses}>
-                  <option value="client">Client</option>
-                  <option value="logistics">Logistics</option>
-                  <option value="moderator">Moderator</option>
-                  <option value="admin">Administrator</option>
-                </select>
+                {isTeam ? (
+                  <select name="role" defaultValue="admin" required className={inputClasses}>
+                    <option value="admin">Administrator</option>
+                    <option value="logistics">Logistics</option>
+                    <option value="moderator">Moderator</option>
+                  </select>
+                ) : (
+                  <select name="role" defaultValue="client" required className={inputClasses}>
+                    <option value="client">Customer (Client)</option>
+                  </select>
+                )}
               </div>
             </div>
           </div>

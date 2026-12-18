@@ -90,7 +90,7 @@ export const AdminSider = ({ isOpen, onClose }: { isOpen?: boolean, onClose?: ()
       roles: ["admin"],
       items: [
         { label: "Live Bids", route: "/admin/bids", icon: Gavel, roles: ["admin"] },
-        { label: "Users", route: "/admin/users", icon: UsersIcon, roles: ["admin"] },
+        { label: "Customers", route: "/admin/users", icon: UsersIcon, roles: ["admin"] },
       ]
     }
   ]

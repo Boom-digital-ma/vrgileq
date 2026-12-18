@@ -3,6 +3,7 @@
 import { useTable, useInvalidate } from "@refinedev/core"
 import { cn, formatEventDate } from "@/lib/utils"
 import { Search, Loader2, ArrowLeft, ArrowRight, User, Clock, Layers, CalendarDays, Package, Users, Ban, X } from "lucide-react"
+import Link from "next/link"
 import { useState, useMemo } from "react"
 import { adminCancelBid } from "@/app/actions/bids"
 import { toast } from "sonner"
@@ -17,7 +18,8 @@ export const BidList = () => {
       select: "*, auctions(title, id, lot_number, event_id, auction_events(title)), profiles:user_id(full_name, email)"
     },
     pagination: { pageSize: 50 },
-    sorters: { initial: [{ field: "created_at", order: "desc" }] }
+    sorters: { initial: [{ field: "created_at", order: "desc" }] },
+    liveMode: "auto",
   })
 
   const tableQuery = (result as any).tableQuery;
@@ -45,17 +47,26 @@ export const BidList = () => {
 
   const handleSearch = (val: string) => {
     setSearchQuery(val)
-    setFilters([
-      {
-        operator: "or" as const,
-        value: [
-          { field: "auctions.title", operator: "contains", value: val },
-          { field: "profiles.full_name", operator: "contains", value: val },
-          { field: "profiles.email", operator: "contains", value: val },
-        ]
-      }
-    ])
   }
+
+  const filteredBids = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return bids
+    return bids.filter((bid: any) => {
+      const lotTitle = (bid.auctions?.title || "").toLowerCase()
+      const lotNum = bid.auctions?.lot_number != null ? String(bid.auctions.lot_number) : ""
+      const eventTitle = (bid.auctions?.auction_events?.title || "").toLowerCase()
+      const bidderName = (bid.profiles?.full_name || "").toLowerCase()
+      const bidderEmail = (bid.profiles?.email || "").toLowerCase()
+      return (
+        lotTitle.includes(q) ||
+        lotNum === q ||
+        eventTitle.includes(q) ||
+        bidderName.includes(q) ||
+        bidderEmail.includes(q)
+      )
+    })
+  }, [bids, searchQuery])
 
   const handleStatusFilter = (status: string) => {
     setFilters([
@@ -84,7 +95,7 @@ export const BidList = () => {
 
     const groups: Record<string, { label: string; sublabel?: string; bids: any[]; totalAmount: number; count: number }> = {}
 
-    for (const bid of bids) {
+    for (const bid of filteredBids) {
       let key = ''
       let label = ''
       let sublabel = ''
@@ -112,7 +123,7 @@ export const BidList = () => {
     }
 
     return Object.entries(groups).sort((a, b) => b[1].totalAmount - a[1].totalAmount)
-  }, [bids, groupMode])
+  }, [filteredBids, groupMode])
 
   if (isLoading) {
     return (
@@ -136,9 +147,13 @@ export const BidList = () => {
     <div className="space-y-4 text-zinc-900 pb-10">
       {/* Compact Header + Status Quick Filters */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex items-baseline gap-3">
+        <div className="flex items-center gap-2.5 flex-wrap">
           <h1 className="text-2xl font-black uppercase tracking-tight">Live Bids</h1>
           <span className="text-[11px] text-zinc-400 font-bold uppercase tracking-wider">{totalBidCount.toLocaleString()} total</span>
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-white border border-zinc-200 rounded-full">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="text-[9px] font-bold uppercase text-zinc-600 tracking-wider">Real-time</span>
+          </span>
         </div>
 
         <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-zinc-200 shadow-sm self-start md:self-auto overflow-x-auto">
@@ -215,7 +230,7 @@ export const BidList = () => {
       {/* Content: Grouped or Flat */}
       {groupMode === 'none' ? (
         <div className="bg-white border border-zinc-200 rounded-2xl shadow-sm overflow-hidden">
-          <FlatTable bids={bids} confirmId={confirmId} cancellingId={cancellingId} onConfirm={setConfirmId} onCancel={handleCancelBid} />
+          <FlatTable bids={filteredBids} confirmId={confirmId} cancellingId={cancellingId} onConfirm={setConfirmId} onCancel={handleCancelBid} />
         </div>
       ) : (
         <div className="space-y-3">
@@ -310,31 +325,50 @@ function FlatTable({ bids, hideColumn, confirmId, cancellingId, onConfirm, onCan
               )}>
                 {hideColumn !== 'lot' && (
                   <td className="px-3.5 py-2">
-                    <div className="flex items-center gap-2 min-w-0">
+                    <Link
+                      href={bid.auction_id ? `/admin/auctions/${bid.auction_id}` : '#'}
+                      className="flex items-center gap-2 min-w-0 hover:text-primary transition-colors"
+                    >
                       {bid.auctions?.lot_number && (
                         <span className="px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-600 text-[10px] font-mono font-bold shrink-0">
                           #{bid.auctions.lot_number}
                         </span>
                       )}
-                      <span className="font-bold text-zinc-900 text-xs truncate max-w-[200px]">
+                      <span className="font-bold text-zinc-900 group-hover:text-primary text-xs truncate max-w-[200px]">
                         {bid.auctions?.title || 'Unknown'}
                       </span>
-                    </div>
+                    </Link>
                   </td>
                 )}
                 {hideColumn !== 'event' && (
                   <td className="px-3.5 py-2">
-                    <span className="text-[11px] font-medium text-zinc-500 truncate block max-w-[150px]">
-                      {bid.auctions?.auction_events?.title || '—'}
-                    </span>
+                    {bid.auctions?.event_id ? (
+                      <Link
+                        href={`/admin/events/${bid.auctions.event_id}`}
+                        className="text-[11px] font-medium text-zinc-500 hover:text-primary truncate block max-w-[150px] transition-colors"
+                      >
+                        {bid.auctions?.auction_events?.title || '—'}
+                      </Link>
+                    ) : (
+                      <span className="text-[11px] font-medium text-zinc-500 truncate block max-w-[150px]">
+                        {bid.auctions?.auction_events?.title || '—'}
+                      </span>
+                    )}
                   </td>
                 )}
                 {hideColumn !== 'bidder' && (
                   <td className="px-3.5 py-2">
-                    <div className="min-w-0">
-                      <span className="font-bold text-zinc-900 text-xs block truncate max-w-[160px]">{bid.profiles?.full_name || 'Anonymous'}</span>
-                      <span className="text-[10px] text-zinc-400 block truncate max-w-[160px]">{bid.profiles?.email || '—'}</span>
-                    </div>
+                    <Link
+                      href={bid.user_id ? `/admin/users/${bid.user_id}` : '/admin/users'}
+                      className="min-w-0 block group/bidder"
+                    >
+                      <span className="font-bold text-zinc-900 group-hover/bidder:text-primary text-xs block truncate max-w-[160px] transition-colors">
+                        {bid.profiles?.full_name || 'Anonymous'}
+                      </span>
+                      <span className="text-[10px] text-zinc-400 block truncate max-w-[160px]">
+                        {bid.profiles?.email || '—'}
+                      </span>
+                    </Link>
                   </td>
                 )}
                 <td className="px-3.5 py-2 whitespace-nowrap">
