@@ -2,7 +2,7 @@
 
 import { useTable, useInvalidate } from "@refinedev/core"
 import { cn, formatEventDate } from "@/lib/utils"
-import { Search, Loader2, ArrowLeft, ArrowRight, User, Clock, Layers, CalendarDays, Package, Users, Ban, X, Lock, Radio, Archive } from "lucide-react"
+import { Search, Loader2, ArrowLeft, ArrowRight, User, Clock, Layers, CalendarDays, Package, Users, Ban, X, Lock, Radio, Archive, DollarSign, Gavel, Flame } from "lucide-react"
 import Link from "next/link"
 import { useState, useMemo } from "react"
 import { adminCancelBid } from "@/app/actions/bids"
@@ -26,7 +26,7 @@ export const BidList = () => {
   const result = useTable({
     resource: "bids",
     meta: {
-      select: "*, auctions(title, id, lot_number, event_id, status, ends_at, auction_events(title, status)), profiles:user_id(full_name, email)"
+      select: "*, auctions(title, id, lot_number, event_id, status, ends_at, current_price, auction_events(title, status)), profiles:user_id(full_name, email)"
     },
     pagination: { pageSize: 100 },
     sorters: { initial: [{ field: "created_at", order: "desc" }] },
@@ -64,6 +64,62 @@ export const BidList = () => {
   const liveBids = useMemo(() => bids.filter((b: any) => isBidOnLiveLot(b)), [bids])
   const historyBids = useMemo(() => bids.filter((b: any) => !isBidOnLiveLot(b)), [bids])
   const scopedBids = scopeTab === 'live' ? liveBids : historyBids
+
+  // Compact Live / Scope KPIs (updates automatically via liveMode: "auto")
+  const scopeKpis = useMemo(() => {
+    const lotMap = new Map<
+      string,
+      { id: string; lotNumber: any; title: string; count: number; maxAmount: number; currentPrice: number }
+    >()
+    const bidderIds = new Set<string>()
+    const eventIds = new Set<string>()
+    let activeCount = 0
+    let outbidCount = 0
+    let wonCount = 0
+    let cancelledCount = 0
+
+    for (const bid of scopedBids) {
+      if (bid.user_id) bidderIds.add(bid.user_id)
+      if (bid.auctions?.event_id) eventIds.add(bid.auctions.event_id)
+      if (bid.status === 'active') activeCount += 1
+      else if (bid.status === 'outbid') outbidCount += 1
+      else if (bid.status === 'won') wonCount += 1
+      else if (bid.status === 'cancelled') cancelledCount += 1
+
+      if (!bid.auction_id) continue
+      const existing = lotMap.get(bid.auction_id) || {
+        id: bid.auction_id,
+        lotNumber: bid.auctions?.lot_number,
+        title: bid.auctions?.title || 'Unknown Lot',
+        count: 0,
+        maxAmount: 0,
+        currentPrice: Number(bid.auctions?.current_price) || 0,
+      }
+      existing.count += 1
+      if (bid.status !== 'cancelled') {
+        existing.maxAmount = Math.max(existing.maxAmount, Number(bid.amount) || 0)
+      }
+      lotMap.set(bid.auction_id, existing)
+    }
+
+    const lots = Array.from(lotMap.values())
+    const winningVolume = lots.reduce((acc, l) => acc + (l.maxAmount > 0 ? l.maxAmount : l.currentPrice), 0)
+    const hottestLot = lots.sort((a, b) => b.count - a.count || b.maxAmount - a.maxAmount)[0] || null
+    const avgBidsPerBidder = bidderIds.size > 0 ? (scopedBids.length / bidderIds.size).toFixed(1) : "0.0"
+
+    return {
+      winningVolume,
+      uniqueLots: lots.length,
+      uniqueEvents: eventIds.size,
+      uniqueBidders: bidderIds.size,
+      avgBidsPerBidder,
+      activeCount,
+      outbidCount,
+      wonCount,
+      cancelledCount,
+      hottestLot,
+    }
+  }, [scopedBids])
 
   const filteredBids = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
@@ -229,6 +285,88 @@ export const BidList = () => {
             })}
           </div>
         </div>
+      </div>
+
+      {/* Compact Live / Scoped KPI Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="bg-white border border-zinc-200 px-4 py-3 rounded-2xl shadow-sm flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[9px] font-black uppercase tracking-widest text-zinc-400">
+              {scopeTab === 'live' ? 'Live Bid Volume' : 'Hammer Volume'}
+            </p>
+            <p className="text-xl font-black text-zinc-900 tabular-nums leading-tight mt-0.5">
+              ${scopeKpis.winningVolume.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </p>
+            <p className="text-[10px] font-semibold text-zinc-400 truncate mt-0.5">
+              {scopeKpis.uniqueLots} lot{scopeKpis.uniqueLots === 1 ? '' : 's'}
+              {scopeKpis.uniqueEvents > 0 && ` • ${scopeKpis.uniqueEvents} event${scopeKpis.uniqueEvents === 1 ? '' : 's'}`}
+            </p>
+          </div>
+          <DollarSign size={18} className="text-emerald-500/70 shrink-0" />
+        </div>
+
+        <div className="bg-white border border-zinc-200 px-4 py-3 rounded-2xl shadow-sm flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[9px] font-black uppercase tracking-widest text-zinc-400">
+              {scopeTab === 'live' ? 'Live Bids' : 'Archived Bids'}
+            </p>
+            <p className="text-xl font-black text-zinc-900 tabular-nums leading-tight mt-0.5">
+              {scopedBids.length.toLocaleString('en-US')}
+            </p>
+            <p className="text-[10px] font-semibold text-zinc-400 truncate mt-0.5">
+              {scopeTab === 'live'
+                ? `${scopeKpis.activeCount} active • ${scopeKpis.outbidCount} outbid`
+                : `${scopeKpis.wonCount} won • ${scopeKpis.cancelledCount} cancelled`}
+            </p>
+          </div>
+          <Gavel size={18} className="text-amber-500/70 shrink-0" />
+        </div>
+
+        <div className="bg-white border border-zinc-200 px-4 py-3 rounded-2xl shadow-sm flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[9px] font-black uppercase tracking-widest text-zinc-400">
+              {scopeTab === 'live' ? 'Active Bidders' : 'Unique Bidders'}
+            </p>
+            <p className="text-xl font-black text-zinc-900 tabular-nums leading-tight mt-0.5">
+              {scopeKpis.uniqueBidders.toLocaleString('en-US')}
+            </p>
+            <p className="text-[10px] font-semibold text-zinc-400 truncate mt-0.5">
+              {scopeKpis.avgBidsPerBidder} avg bids / bidder
+            </p>
+          </div>
+          <Users size={18} className="text-violet-500/70 shrink-0" />
+        </div>
+
+        {scopeKpis.hottestLot ? (
+          <Link
+            href={`/admin/auctions/${scopeKpis.hottestLot.id}`}
+            className="bg-zinc-900 px-4 py-3 rounded-2xl shadow-sm text-white flex items-center justify-between gap-2 border border-white/5 hover:bg-zinc-800 transition-colors group"
+          >
+            <div className="min-w-0">
+              <p className="text-[9px] font-black uppercase tracking-widest text-primary">
+                Most Active Lot
+              </p>
+              <p className="text-xs font-black text-white truncate mt-1 group-hover:text-primary transition-colors">
+                {scopeKpis.hottestLot.lotNumber ? `#${scopeKpis.hottestLot.lotNumber} ` : ''}
+                {scopeKpis.hottestLot.title}
+              </p>
+              <p className="text-[10px] font-semibold text-zinc-400 mt-0.5 tabular-nums">
+                {scopeKpis.hottestLot.count} bids • ${scopeKpis.hottestLot.maxAmount.toFixed(2)}
+              </p>
+            </div>
+            <Flame size={18} className="text-primary shrink-0" />
+          </Link>
+        ) : (
+          <div className="bg-zinc-900 px-4 py-3 rounded-2xl shadow-sm text-white flex items-center justify-between gap-2 border border-white/5">
+            <div className="min-w-0">
+              <p className="text-[9px] font-black uppercase tracking-widest text-primary">
+                Most Active Lot
+              </p>
+              <p className="text-xs font-bold text-zinc-400 mt-1">Waiting for bids…</p>
+            </div>
+            <Flame size={18} className="text-zinc-600 shrink-0" />
+          </div>
+        )}
       </div>
 
       {scopeTab === 'history' && (
