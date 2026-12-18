@@ -96,6 +96,95 @@ async function verifyAdminUser() {
   return { user }
 }
 
+async function refundAcrossSalePaymentIntents(
+  adminSupabase: ReturnType<typeof createAdminClient>,
+  sale: {
+    id?: string
+    event_id?: string | null
+    winner_id?: string | null
+    stripe_payment_intent_id?: string | null
+    invoice_number?: string | null
+  },
+  amountCents: number,
+  metadata?: Record<string, string>
+) {
+  if (amountCents <= 0) return
+
+  const Stripe = (await import('stripe')).default
+  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
+    apiVersion: '2026-01-28.clover',
+  })
+
+  const candidatePiIds: string[] = []
+  if (sale.stripe_payment_intent_id) {
+    candidatePiIds.push(sale.stripe_payment_intent_id)
+  }
+
+  // Also include any separately captured deposit hold PaymentIntent for this event/winner
+  let capturedHoldRegId: string | null = null
+  if (sale.event_id && sale.winner_id) {
+    const { data: reg } = await adminSupabase
+      .from('event_registrations')
+      .select('id, stripe_payment_intent_id, deposit_captured')
+      .eq('event_id', sale.event_id)
+      .eq('user_id', sale.winner_id)
+      .maybeSingle()
+
+    if (reg?.stripe_payment_intent_id && reg.deposit_captured) {
+      capturedHoldRegId = reg.id
+      if (!candidatePiIds.includes(reg.stripe_payment_intent_id)) {
+        candidatePiIds.push(reg.stripe_payment_intent_id)
+      }
+    }
+  }
+
+  if (candidatePiIds.length === 0) {
+    throw new Error('No Stripe transaction linked to this sale')
+  }
+
+  let leftCents = amountCents
+  let refundedHoldFully = false
+
+  for (const piId of candidatePiIds) {
+    if (leftCents <= 0) break
+
+    const pi = await stripe.paymentIntents.retrieve(piId, { expand: ['latest_charge'] })
+    const latestCharge = pi.latest_charge && typeof pi.latest_charge !== 'string' ? pi.latest_charge : null
+    const refundableCents = latestCharge
+      ? Math.max(0, (latestCharge.amount || 0) - (latestCharge.amount_refunded || 0))
+      : Math.max(0, pi.amount_received || 0)
+
+    if (refundableCents <= 0) continue
+
+    const toRefund = Math.min(leftCents, refundableCents)
+    await stripe.refunds.create({
+      payment_intent: piId,
+      amount: toRefund,
+      reason: 'requested_by_customer',
+      ...(metadata ? { metadata } : {}),
+    })
+
+    if (capturedHoldRegId && piId !== sale.stripe_payment_intent_id && toRefund >= refundableCents) {
+      refundedHoldFully = true
+    }
+
+    leftCents -= toRefund
+  }
+
+  if (refundedHoldFully && capturedHoldRegId) {
+    await adminSupabase
+      .from('event_registrations')
+      .update({ status: 'refunded' })
+      .eq('id', capturedHoldRegId)
+  }
+
+  if (leftCents > 0) {
+    throw new Error(
+      `Stripe refundable balance was $${((amountCents - leftCents) / 100).toFixed(2)}, short by $${(leftCents / 100).toFixed(2)}.`
+    )
+  }
+}
+
 export async function refundSale(saleId: string) {
   try {
     const authCheck = await verifyAdminUser()
@@ -109,7 +198,7 @@ export async function refundSale(saleId: string) {
         .update({ status: 'refunding', updated_at: new Date().toISOString() })
         .eq('id', saleId)
         .eq('status', 'paid')
-        .select('stripe_payment_intent_id, total_amount, refunded_amount')
+        .select('id, event_id, winner_id, invoice_number, stripe_payment_intent_id, total_amount, refunded_amount')
         .single()
 
     if (claimError || !sale) {
@@ -124,18 +213,12 @@ export async function refundSale(saleId: string) {
     const alreadyRefunded = Number(sale.refunded_amount || 0)
     const remainingCents = Math.max(0, Math.round((totalAmount - alreadyRefunded) * 100))
 
-    // 2. Initialize Stripe & refund remaining balance (if any)
+    // 2. Refund remaining balance across the sale PaymentIntent (and any captured deposit hold)
     if (remainingCents > 0) {
-      const Stripe = (await import('stripe')).default
-      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-          apiVersion: '2026-01-28.clover',
-      })
-
-      // 3. Create Refund on Stripe for the remaining unrefunded balance
       try {
-        await stripe.refunds.create({
-            payment_intent: sale.stripe_payment_intent_id,
-            amount: remainingCents,
+        await refundAcrossSalePaymentIntents(supabase, sale, remainingCents, {
+          sale_id: saleId,
+          invoice: sale.invoice_number || '',
         })
       } catch (stripeErr: any) {
         // Stripe failed — revert status
@@ -216,19 +299,11 @@ export async function refundSaleItem(saleItemId: string) {
     const taxAmount = Math.round((hammer + bpAmount) * taxRate * 100) / 100
     const totalRefundCents = Math.round((hammer + bpAmount + taxAmount) * 100)
 
-    // 3. Initialize Stripe
-    const Stripe = (await import('stripe')).default
-    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-        apiVersion: '2026-01-28.clover',
-    })
-
-    // 4. Create Partial Refund on Stripe
+    // 3. Refund across sale PaymentIntent (and any captured deposit hold if needed)
     try {
-      await stripe.refunds.create({
-          payment_intent: sale.stripe_payment_intent_id,
-          amount: totalRefundCents,
-          reason: 'requested_by_customer',
-          metadata: { sale_item_id: saleItemId, invoice: sale.invoice_number }
+      await refundAcrossSalePaymentIntents(supabase, sale, totalRefundCents, {
+        sale_item_id: saleItemId,
+        invoice: sale.invoice_number || '',
       })
     } catch (stripeErr: any) {
       // Stripe failed — revert the claim

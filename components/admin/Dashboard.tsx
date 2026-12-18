@@ -84,7 +84,7 @@ export const Dashboard = () => {
   })
   const registrationsResult = useList({
     resource: "event_registrations",
-    meta: { select: "id, event_id, status" },
+    meta: { select: "id, event_id, status, deposit_captured" },
     pagination: { mode: "off" },
   })
   const pickupSlotsResult = useList({
@@ -156,8 +156,10 @@ export const Dashboard = () => {
   const avgBidsPerLot =
     biddedOrClosedLots.length > 0 ? (totalBidsCount / biddedOrClosedLots.length).toFixed(1) : "0.0"
 
-  // 3. Users & Registrations (Card on File = bidding-ready clients)
-  const activeHolds = registrations.filter((r: any) => r.status === "authorized").length
+  // 3. Users & Registrations (Card on File = bidding-ready clients; Active Holds = uncaptured authorized holds)
+  const activeHolds = registrations.filter(
+    (r: any) => r.status === "authorized" && !r.deposit_captured
+  ).length
   const clientProfiles = profiles.filter((profile: any) => profile.role === "client")
   const cardOnFileProfiles = clientProfiles.filter(
     (profile: any) => Boolean(profile.stripe_customer_id || profile.default_payment_method_id)

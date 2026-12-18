@@ -390,9 +390,10 @@ export const EventShow = () => {
   const isCaptureDone =
     invoiceCount > 0 &&
     eventSales.every((s: any) => s.status === 'paid' || s.status === 'refunded')
-  const isReleaseDone =
-    registrations.length > 0 &&
-    registrations.every((r: any) => r.status === 'released' || r.deposit_captured === true)
+  const activeHoldCount = registrations.filter(
+    (r: any) => r.status === 'authorized' && !r.deposit_captured
+  ).length
+  const isReleaseDone = registrations.length > 0 && activeHoldCount === 0
 
   const currentStatusFilter = filters?.find((f: any) => f.field === "status")?.value || 'all'
   const showingFrom = total === 0 ? 0 : (activePage - 1) * pageSize + 1
@@ -702,7 +703,7 @@ export const EventShow = () => {
                 2. Payments
               </h3>
               <p className="text-[11px] text-zinc-500 truncate">
-                {isCaptureDone ? "All funds cleared" : "Capture holds & charge"}
+                {isCaptureDone ? "All funds cleared" : "Charge invoices & release holds"}
               </p>
             </div>
           </div>
@@ -710,7 +711,7 @@ export const EventShow = () => {
           <button
             onClick={async () => {
               if (paymentLoading || isCaptureDone || event?.status !== 'closed') return
-              if (!confirm("This will CAPTURE deposits and CHARGE balances globally. Proceed?"))
+              if (!confirm("This will CHARGE winning invoices and automatically RELEASE deposit holds. Proceed?"))
                 return
               setPaymentLoading(true)
               try {
@@ -755,7 +756,7 @@ export const EventShow = () => {
             "px-4 py-3.5 rounded-2xl border transition-all flex items-center justify-between gap-3",
             isReleaseDone
               ? "bg-zinc-900 text-white border-zinc-900"
-              : !isCaptureDone
+              : event?.status !== 'closed'
                 ? "bg-zinc-50/70 border-zinc-200/60 opacity-70"
                 : "bg-white border-zinc-200"
           )}
@@ -784,15 +785,19 @@ export const EventShow = () => {
                   isReleaseDone ? "text-white/60" : "text-zinc-500"
                 )}
               >
-                {isReleaseDone ? "All holds handled" : "Unblock non-winners"}
+                {isReleaseDone
+                  ? "All holds released"
+                  : activeHoldCount > 0
+                    ? `${activeHoldCount} active hold${activeHoldCount === 1 ? "" : "s"}`
+                    : "No holds to release"}
               </p>
             </div>
           </div>
 
           <button
             onClick={async () => {
-              if (formLoading || isReleaseDone || event?.status !== 'closed') return
-              if (!confirm("Release all remaining authorized deposits for this event?")) return
+              if (formLoading || isReleaseDone || activeHoldCount === 0 || event?.status !== 'closed') return
+              if (!confirm(`Release ${activeHoldCount} remaining authorized hold(s) for this event?`)) return
               setFormLoading(true)
               try {
                 const res = await releaseEventDeposits(eventId)
@@ -807,12 +812,12 @@ export const EventShow = () => {
                 setFormLoading(false)
               }
             }}
-            disabled={formLoading || !isCaptureDone || isReleaseDone || event?.status !== 'closed'}
+            disabled={formLoading || isReleaseDone || activeHoldCount === 0 || event?.status !== 'closed'}
             className={cn(
               "px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all shrink-0",
               isReleaseDone
                 ? "bg-white/10 text-primary cursor-default"
-                : event?.status !== 'closed' || !isCaptureDone
+                : event?.status !== 'closed' || activeHoldCount === 0
                   ? "bg-zinc-100 text-zinc-400 cursor-not-allowed"
                   : "bg-zinc-900 text-white hover:bg-rose-500 active:scale-95"
             )}
@@ -822,7 +827,7 @@ export const EventShow = () => {
             ) : event?.status !== 'closed' ? (
               "Pending"
             ) : isReleaseDone ? (
-              "Secured"
+              "Cleared"
             ) : (
               "Release"
             )}
