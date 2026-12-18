@@ -25,9 +25,10 @@ interface BiddingWidgetProps {
   winnerId?: string;
   initialIsEnded: boolean;
   eventStatus?: string;
+  minBidIncrement?: number;
 }
 
-export default function BiddingWidget({ auctionId, eventId, initialPrice, endsAt, startAt, bids, minIncrement, winnerId, initialIsEnded, eventStatus }: BiddingWidgetProps) {
+export default function BiddingWidget({ auctionId, eventId, initialPrice, endsAt, startAt, bids, minIncrement, winnerId, initialIsEnded, eventStatus, minBidIncrement = 0.50 }: BiddingWidgetProps) {
   const isComingSoon = eventStatus === 'coming_soon';
   const isScheduledEvent = eventStatus === 'scheduled';
   const [timeLeft, setTimeLeft] = useState("");
@@ -35,7 +36,7 @@ export default function BiddingWidget({ auctionId, eventId, initialPrice, endsAt
   const [realtimePrice, setRealtimePrice] = useState(initialPrice);
   const [realtimeBids, setRealtimeBids] = useState(bids);
   const [realtimeEndsAt, setRealtimeEndsAt] = useState(endsAt);
-  const [bidAmount, setBidAmount] = useState<number>(Math.round((initialPrice + calculateNextIncrement(initialPrice)) * 100) / 100);
+  const [bidAmount, setBidAmount] = useState<number>(Math.round((initialPrice + calculateNextIncrement(initialPrice, minBidIncrement)) * 100) / 100);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [userProfile, setUserProfile] = useState<any>(null);
@@ -59,10 +60,11 @@ export default function BiddingWidget({ auctionId, eventId, initialPrice, endsAt
   const userProxyAmount = userWinningBid?.max_amount;
   const isProxyActive = isWinning && userProxyAmount && userProxyAmount > realtimePrice;
 
+  const effectiveMinIncrement = settings?.min_bid_increment != null ? Number(settings.min_bid_increment) : minBidIncrement;
   const referencePrice = (isWinning && userProxyAmount && userProxyAmount > realtimePrice) 
     ? Number(userProxyAmount) 
     : realtimePrice;
-  const nextRequiredInc = calculateNextIncrement(referencePrice);
+  const nextRequiredInc = calculateNextIncrement(referencePrice, effectiveMinIncrement);
   const minBid = Math.round((referencePrice + nextRequiredInc) * 100) / 100;
 
   useEffect(() => {
@@ -72,9 +74,9 @@ export default function BiddingWidget({ auctionId, eventId, initialPrice, endsAt
     const activeBid = userProfile ? sorted.find(b => b.user_id === userProfile.id && b.status === 'active') : null;
     const proxy = activeBid?.max_amount;
     
-    const nextInc = calculateNextIncrement(initialPrice);
+    const nextInc = calculateNextIncrement(initialPrice, effectiveMinIncrement);
     setBidAmount(Math.round((initialPrice + nextInc) * 100) / 100);
-  }, [initialPrice, bids, userProfile]);
+  }, [initialPrice, bids, userProfile, effectiveMinIncrement]);
 
   useEffect(() => {
     setRealtimeBids(bids);
@@ -173,7 +175,7 @@ export default function BiddingWidget({ auctionId, eventId, initialPrice, endsAt
       const newPrice = Number(payload.current_price);
       setRealtimePrice(newPrice);
       setRealtimeEndsAt(new Date(payload.ends_at));
-      setBidAmount(Math.round((newPrice + calculateNextIncrement(newPrice)) * 100) / 100);
+      setBidAmount(Math.round((newPrice + calculateNextIncrement(newPrice, effectiveMinIncrement)) * 100) / 100);
     };
 
     const onBidNew = (e: Event) => {

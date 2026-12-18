@@ -31,9 +31,10 @@ interface QuickViewModalProps {
   onClose: () => void;
   initialBid?: number;
   onlyHistory?: boolean;
+  minBidIncrement?: number;
 }
 
-export default function QuickViewModal({ product, isOpen, onClose, initialBid, onlyHistory }: QuickViewModalProps) {
+export default function QuickViewModal({ product, isOpen, onClose, initialBid, onlyHistory, minBidIncrement = 0.50 }: QuickViewModalProps) {
   const [mounted, setMounted] = useState(false);
   const [bidAmount, setBidAmount] = useState<number>(initialBid || product.price + 100);
   const [showShareTooltip, setShowShareTooltip] = useState(false);
@@ -151,9 +152,9 @@ export default function QuickViewModal({ product, isOpen, onClose, initialBid, o
   }, [product.price, product.bidCount]);
 
   useEffect(() => {
-    const rawAmount = realtimePrice + calculateNextIncrement(realtimePrice);
+    const rawAmount = realtimePrice + calculateNextIncrement(realtimePrice, minBidIncrement);
     setBidAmount(Math.round(rawAmount * 100) / 100);
-  }, [realtimePrice]);
+  }, [realtimePrice, minBidIncrement]);
 
   const handleBid = async (e: React.FormEvent) => {
     e.preventDefault();

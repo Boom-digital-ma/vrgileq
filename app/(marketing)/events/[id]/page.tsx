@@ -59,12 +59,20 @@ export default async function EventPage({
   const isAdmin = userRole === 'admin'
   const fetchClient = isAdmin ? createAdminClient() : supabase
 
-  // 1. Fetch event details
-  const { data: event } = await fetchClient
-    .from('auction_events')
-    .select('*')
-    .eq('id', id)
-    .single()
+  // 1. Fetch event details & global bidding settings
+  const [{ data: event }, { data: siteSettings }] = await Promise.all([
+    fetchClient
+      .from('auction_events')
+      .select('*')
+      .eq('id', id)
+      .single(),
+    supabase
+      .from('site_settings')
+      .select('min_bid_increment')
+      .eq('id', 'global')
+      .maybeSingle(),
+  ])
+  const minBidIncrement = siteSettings?.min_bid_increment != null ? Number(siteSettings.min_bid_increment) : 0.50
 
   if (!event) notFound()
   if (!isAdmin && event.status === 'draft') notFound()
@@ -301,6 +309,7 @@ export default async function EventPage({
                 categoryId={category}
                 initialTotalCount={count || 0}
                 hidePersonalFilters={isEnded}
+                minBidIncrement={minBidIncrement}
             />
         </div>
 

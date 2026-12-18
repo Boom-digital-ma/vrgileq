@@ -2,15 +2,17 @@
 
 import React from "react"
 import { useForm } from "@refinedev/core"
-import { Save, Loader2, Shield, Globe, Percent, Zap, Layers } from "lucide-react"
+import { Save, Loader2, Shield, Globe, Percent, Zap, Layers, RefreshCw } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { toast } from "sonner"
 import { CategoryList } from "@/components/admin/CategoryList"
+import { applyBiddingDefaultsToUnbidLots } from "@/app/actions/lots"
 
 type SettingsTabId = "financials" | "bidding" | "security" | "communications" | "categories"
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = React.useState<SettingsTabId>("financials")
+  const [applyingBulk, setApplyingBulk] = React.useState(false)
   const result = useForm({
     resource: "site_settings",
     action: "edit",
@@ -58,8 +60,26 @@ export default function SettingsPage() {
       id: "bidding",
       title: "Bidding",
       icon: Zap,
-      description: "Anti-Sniping & Automation",
+      description: "Opening Bids, Increments & Anti-Sniping",
       fields: [
+        {
+          label: "Default Starting Bid ($)",
+          name: "default_starting_bid",
+          type: "number",
+          step: "0.01",
+          placeholder: "0.50",
+          defaultValue: settings.default_starting_bid ?? 0.50,
+          info: "Default opening bid for new lots & Excel imports.",
+        },
+        {
+          label: "Minimum Bid Increment ($)",
+          name: "min_bid_increment",
+          type: "number",
+          step: "0.01",
+          placeholder: "0.50",
+          defaultValue: settings.min_bid_increment ?? 0.50,
+          info: "Minimum bid step for items under $3.00 (e.g. $0.50).",
+        },
         { label: "Auto-Extend Trigger (Mins)", name: "auto_extend_threshold_mins", type: "number", defaultValue: settings.auto_extend_threshold_mins },
         { label: "Auto-Extend Duration (Mins)", name: "auto_extend_duration_mins", type: "number", defaultValue: settings.auto_extend_duration_mins },
       ],
@@ -230,15 +250,20 @@ export default function SettingsPage() {
                           <span className="text-xs font-semibold text-zinc-600">{field.info}</span>
                         </label>
                       ) : (
-                        <input
-                          name={field.name}
-                          type={field.type}
-                          step={field.step}
-                          placeholder={field.placeholder}
-                          defaultValue={field.defaultValue ?? ""}
-                          key={`${field.name}-${field.defaultValue ?? ""}`}
-                          className={inputClasses}
-                        />
+                        <>
+                          <input
+                            name={field.name}
+                            type={field.type}
+                            step={field.step}
+                            placeholder={field.placeholder}
+                            defaultValue={field.defaultValue ?? ""}
+                            key={`${field.name}-${field.defaultValue ?? ""}`}
+                            className={inputClasses}
+                          />
+                          {field.info && (
+                            <p className="text-[10px] text-zinc-400 font-medium mt-1 ml-1">{field.info}</p>
+                          )}
+                        </>
                       )}
                     </div>
                   ))}
@@ -273,6 +298,38 @@ export default function SettingsPage() {
                   )}
                   Save {currentSection.title}
                 </button>
+
+                {currentSection.id === "bidding" && (
+                  <div className="pt-3 border-t border-white/10 space-y-2">
+                    <p className="text-[10px] text-white/50 leading-relaxed">
+                      Need to update existing unbid lots in Draft, Coming Soon, Scheduled, or Live events?
+                    </p>
+                    <button
+                      type="button"
+                      disabled={applyingBulk}
+                      onClick={async () => {
+                        const startVal = Number(settings.default_starting_bid ?? 0.50)
+                        const incVal = Number(settings.min_bid_increment ?? 0.50)
+                        if (!confirm(`Update all unbid lots in active/upcoming/coming soon/draft events to $${startVal.toFixed(2)} starting bid (min step $${incVal.toFixed(2)})?`)) return
+                        setApplyingBulk(true)
+                        try {
+                          const res = await applyBiddingDefaultsToUnbidLots(startVal, incVal)
+                          if (!res.success) {
+                            toast.error(res.error || "Failed to apply defaults")
+                          } else {
+                            toast.success(`Updated ${res.updatedCount} unbid lot(s) to $${startVal.toFixed(2)}`)
+                          }
+                        } finally {
+                          setApplyingBulk(false)
+                        }
+                      }}
+                      className="w-full bg-white/10 hover:bg-white/20 text-white py-2.5 px-3 rounded-xl font-bold uppercase tracking-wider text-[10px] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                    >
+                      {applyingBulk ? <Loader2 className="animate-spin" size={13} /> : <RefreshCw size={13} />}
+                      Apply ${Number(settings.default_starting_bid ?? 0.50).toFixed(2)} to Unbid Lots
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </form>

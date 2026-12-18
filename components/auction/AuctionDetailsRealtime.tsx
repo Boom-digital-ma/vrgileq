@@ -9,7 +9,7 @@ import { cn, calculateNextIncrement } from "@/lib/utils";
 import { toggleWatchlist } from "@/app/actions/watchlist";
 import { toast } from "sonner";
 
-export default function AuctionDetailsRealtime({ initialLot, initialBids, initialIsEnded }: { initialLot: any, initialBids: any[], initialIsEnded: boolean }) {
+export default function AuctionDetailsRealtime({ initialLot, initialBids, initialIsEnded, minBidIncrement = 0.50 }: { initialLot: any, initialBids: any[], initialIsEnded: boolean, minBidIncrement?: number }) {
   const [lot, setLot] = useState(initialLot);
   const [bids, setBids] = useState(initialBids);
   const [mounted, setMounted] = useState(false);
@@ -252,7 +252,7 @@ export default function AuctionDetailsRealtime({ initialLot, initialBids, initia
               {[
                   { label: "Manufacturer", value: lot.manufacturer || "Certified OEM", icon: Package },
                   { label: "Model Reference", value: lot.model || "Industrial Standard", icon: Info },
-                  { label: "Bidding Increment", value: `$${mounted ? calculateNextIncrement(lot.current_price).toLocaleString() : calculateNextIncrement(lot.current_price).toFixed(2).replace('.00', '')}`, icon: Gavel },
+                  { label: "Bidding Increment", value: `$${mounted ? calculateNextIncrement(lot.current_price, minBidIncrement).toLocaleString() : calculateNextIncrement(lot.current_price, minBidIncrement).toFixed(2).replace('.00', '')}`, icon: Gavel },
                   { label: "Condition", value: "Verified / In-situ", icon: ShieldCheck },
               ].map((spec, i) => (
                   <div key={i} className="flex items-start gap-4">
@@ -294,6 +294,7 @@ export default function AuctionDetailsRealtime({ initialLot, initialBids, initia
             winnerId={lot.winner_id}
             initialIsEnded={isAuctionEnded}
             eventStatus={eventStatus}
+            minBidIncrement={minBidIncrement}
           />
           
           <div className="mt-6 flex items-center justify-center gap-3 px-6 py-4 bg-zinc-50 border border-zinc-100 rounded-2xl">

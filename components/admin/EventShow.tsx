@@ -156,6 +156,14 @@ export const EventShow = () => {
   })
   const registrations = (regsResult as any).query?.data?.data || []
 
+  // 2e. Fetch global bidding defaults
+  const settingsResult = useList({ resource: "site_settings" })
+  const siteSettings = (settingsResult as any).query?.data?.data?.[0] || {}
+  const defaultStartingBid =
+    siteSettings.default_starting_bid != null ? Number(siteSettings.default_starting_bid) : 0.50
+  const defaultMinIncrement =
+    siteSettings.min_bid_increment != null ? Number(siteSettings.min_bid_increment) : 0.50
+
   const {
     current = 1,
     setCurrent,
@@ -1182,11 +1190,26 @@ export const EventShow = () => {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className={labelClasses}>Opening Bid ($)</label>
-                <input name="start_price" type="number" step="any" required className={inputClasses} />
+                <input
+                  name="start_price"
+                  type="number"
+                  step="0.01"
+                  defaultValue={defaultStartingBid}
+                  key={`start-${defaultStartingBid}`}
+                  required
+                  className={inputClasses}
+                />
               </div>
               <div>
                 <label className={labelClasses}>Min. Increment ($)</label>
-                <input name="min_increment" type="number" step="any" defaultValue={100} className={inputClasses} />
+                <input
+                  name="min_increment"
+                  type="number"
+                  step="0.01"
+                  defaultValue={defaultMinIncrement}
+                  key={`inc-${defaultMinIncrement}`}
+                  className={inputClasses}
+                />
               </div>
             </div>
           </div>

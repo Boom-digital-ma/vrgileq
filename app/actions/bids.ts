@@ -70,7 +70,14 @@ export async function placeBid({
         }
     }
 
-    const dynamicIncrement = calculateNextIncrement(referencePrice);
+    const { data: siteSettings } = await supabase
+      .from('site_settings')
+      .select('min_bid_increment')
+      .eq('id', 'global')
+      .maybeSingle()
+
+    const minBidIncrement = siteSettings?.min_bid_increment != null ? Number(siteSettings.min_bid_increment) : 0.50
+    const dynamicIncrement = calculateNextIncrement(referencePrice, minBidIncrement);
     const minRequiredBid = Math.round((referencePrice + dynamicIncrement) * 100) / 100;
     
     if (auction.winner_id === user.id) {

@@ -143,9 +143,14 @@ export async function importLots(eventId: string, lots: any[]) {
   try {
     const adminSupabase = createAdminClient()
     
-    // Fetch event ends_at to use as base for staggered closing
-    const { data: event } = await adminSupabase.from('auction_events').select('ends_at').eq('id', eventId).single()
+    // Fetch event ends_at and global bidding defaults
+    const [{ data: event }, { data: siteSettings }] = await Promise.all([
+      adminSupabase.from('auction_events').select('ends_at').eq('id', eventId).single(),
+      adminSupabase.from('site_settings').select('default_starting_bid, min_bid_increment').eq('id', 'global').maybeSingle(),
+    ])
     const baseEndsAt = event?.ends_at ? new Date(event.ends_at) : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    const defaultStartingBid = siteSettings?.default_starting_bid != null ? Number(siteSettings.default_starting_bid) : 0.50;
+    const defaultMinIncrement = siteSettings?.min_bid_increment != null ? Number(siteSettings.min_bid_increment) : 0.50;
 
     // Preserve the exact sequence passed by the loader (Smart Mix, custom drag/drop, or original order)
     const formattedLots = lots.map((lot, index) => {
@@ -153,6 +158,9 @@ export async function importLots(eventId: string, lots: any[]) {
       // Index 0, 1 -> +0 min; Index 2, 3 -> +2 min; Index 4, 5 -> +4 min
       const staggerMinutes = Math.floor(index / 2) * 2;
       const staggeredEndsAt = new Date(baseEndsAt.getTime() + (staggerMinutes * 60 * 1000)).toISOString();
+      const startPrice = lot.start_price != null && Number.isFinite(Number(lot.start_price)) && Number(lot.start_price) > 0
+        ? Number(lot.start_price)
+        : defaultStartingBid;
 
       return {
         event_id: eventId,
@@ -160,9 +168,9 @@ export async function importLots(eventId: string, lots: any[]) {
         display_order: lot.display_order != null ? Number(lot.display_order) : index + 1,
         title: lot.title || 'Untitled Lot',
         description: lot.description || '',
-        start_price: Number(lot.start_price) || 0,
-        current_price: Number(lot.start_price) || 0,
-        min_increment: Number(lot.min_increment) || 0.10,
+        start_price: startPrice,
+        current_price: startPrice,
+        min_increment: Number(lot.min_increment) || defaultMinIncrement,
         status: 'live',
         image_url: lot.image_url || null,
         manufacturer: lot.manufacturer || null,
@@ -415,13 +423,101 @@ export async function fetchLots({
             }
         }) || []
 
-        return { 
-            lots: mappedLots, 
-            totalCount: count || 0,
-            hasMore: (count || 0) > (page * pageSize)
-        }
+    return { 
+        lots: mappedLots, 
+        totalCount: count || 0,
+        hasMore: (count || 0) > (page * pageSize)
+    }
     } catch (err: any) {
         console.error("Fetch Lots Error:", err.message)
         return { lots: [], totalCount: 0, hasMore: false, error: err.message }
     }
+}
+
+export async function applyBiddingDefaultsToUnbidLots(startingBid?: number, minIncrement?: number) {
+  try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return { success: false, error: 'Unauthorized' }
+
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .single()
+
+    if (profile?.role !== 'admin') {
+      return { success: false, error: 'Forbidden: admin access required' }
+    }
+
+    const adminSupabase = createAdminClient()
+
+    const { data: settings } = await adminSupabase
+      .from('site_settings')
+      .select('default_starting_bid, min_bid_increment')
+      .eq('id', 'global')
+      .maybeSingle()
+
+    const targetStart =
+      startingBid != null && Number.isFinite(startingBid) && startingBid >= 0
+        ? Math.round(startingBid * 100) / 100
+        : Number(settings?.default_starting_bid ?? 0.50)
+
+    const targetMinInc =
+      minIncrement != null && Number.isFinite(minIncrement) && minIncrement > 0
+        ? Math.round(minIncrement * 100) / 100
+        : Number(settings?.min_bid_increment ?? 0.50)
+
+    // Find all non-closed events
+    const { data: openEvents, error: eventsErr } = await adminSupabase
+      .from('auction_events')
+      .select('id')
+      .in('status', ['draft', 'coming_soon', 'scheduled', 'live'])
+
+    if (eventsErr) throw eventsErr
+    const openEventIds = (openEvents || []).map((e) => e.id)
+    if (openEventIds.length === 0) {
+      return { success: true, updatedCount: 0 }
+    }
+
+    // Fetch unbid lots in those events
+    const { data: candidateLots, error: lotsErr } = await adminSupabase
+      .from('auctions')
+      .select('id, bids(count)')
+      .in('event_id', openEventIds)
+      .in('status', ['draft', 'live'])
+      .is('winner_id', null)
+
+    if (lotsErr) throw lotsErr
+
+    const unbidLotIds = (candidateLots || [])
+      .filter((l: any) => (l.bids?.[0]?.count ?? 0) === 0)
+      .map((l: any) => l.id)
+
+    if (unbidLotIds.length === 0) {
+      return { success: true, updatedCount: 0 }
+    }
+
+    const CHUNK = 100
+    for (let i = 0; i < unbidLotIds.length; i += CHUNK) {
+      const { error: updErr } = await adminSupabase
+        .from('auctions')
+        .update({
+          start_price: targetStart,
+          current_price: targetStart,
+          min_increment: targetMinInc,
+        })
+        .in('id', unbidLotIds.slice(i, i + CHUNK))
+      if (updErr) throw updErr
+    }
+
+    revalidatePath('/admin/events')
+    revalidatePath('/admin/auctions')
+    revalidatePath('/')
+
+    return { success: true, updatedCount: unbidLotIds.length, startingBid: targetStart, minIncrement: targetMinInc }
+  } catch (err: any) {
+    console.error('APPLY BIDDING DEFAULTS ERROR:', err)
+    return { success: false, error: err.message || 'Failed to update unbid lots' }
+  }
 }

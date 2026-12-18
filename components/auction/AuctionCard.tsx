@@ -43,14 +43,16 @@ export default function AuctionCard({
   product, 
   user, 
   isInitiallyWatched = false, 
-  disableRealtime = false 
+  disableRealtime = false,
+  minBidIncrement = 0.50
 }: { 
   product: Product, 
   user: any, 
   isInitiallyWatched?: boolean, 
-  disableRealtime?: boolean 
+  disableRealtime?: boolean,
+  minBidIncrement?: number
 }) {
-  const initialIncrement = calculateNextIncrement(product.price);
+  const initialIncrement = calculateNextIncrement(product.price, minBidIncrement);
   const [bidAmount, setBidAmount] = useState<number>(Math.round((product.price + initialIncrement) * 100) / 100);
   const [mounted, setMounted] = useState(false);
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
@@ -78,7 +80,7 @@ export default function AuctionCard({
   const referencePrice = (isWinning && userMaxBid && userMaxBid > realtimePrice)
     ? Number(userMaxBid)
     : realtimePrice;
-  const minRequiredBid = Math.round((referencePrice + calculateNextIncrement(referencePrice)) * 100) / 100;
+  const minRequiredBid = Math.round((referencePrice + calculateNextIncrement(referencePrice, minBidIncrement)) * 100) / 100;
   
   const isComingSoon = product.eventStatus === 'coming_soon';
   const isScheduledEvent = product.eventStatus === 'scheduled';
@@ -148,9 +150,9 @@ export default function AuctionCard({
     setUserCurrentBid(product.userCurrentBid);
     setWinnerId(product.winner_id);
     // Also update bid amount recommendation
-    const nextInc = calculateNextIncrement(product.price);
+    const nextInc = calculateNextIncrement(product.price, minBidIncrement);
     setBidAmount(Math.round((product.price + nextInc) * 100) / 100);
-  }, [product.price, product.bidCount, product.endsAt, product.userMaxBid, product.userCurrentBid, product.winner_id, user]);
+  }, [product.price, product.bidCount, product.endsAt, product.userMaxBid, product.userCurrentBid, product.winner_id, user, minBidIncrement]);
 
   useEffect(() => {
     const floor = isWinning ? realtimePrice : minRequiredBid;
@@ -276,9 +278,9 @@ export default function AuctionCard({
   }, [product.id, supabase, disableRealtime]);
 
   useEffect(() => {
-    const rawAmount = realtimePrice + calculateNextIncrement(realtimePrice);
+    const rawAmount = realtimePrice + calculateNextIncrement(realtimePrice, minBidIncrement);
     setBidAmount(Math.round(rawAmount * 100) / 100);
-  }, [realtimePrice]);
+  }, [realtimePrice, minBidIncrement]);
 
   const handleNextImage = (e: React.MouseEvent) => {
     e.preventDefault(); e.stopPropagation();
@@ -720,6 +722,7 @@ export default function AuctionCard({
         onClose={() => setIsHistoryModalOpen(false)}
         initialBid={bidAmount}
         onlyHistory={true}
+        minBidIncrement={minBidIncrement}
       />
       
       <ImageGallery 

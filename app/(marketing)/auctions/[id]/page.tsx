@@ -61,11 +61,19 @@ export default async function AuctionDetailPage({ params }: { params: { id: stri
     notFound()
   }
 
-  const { data: bids } = await fetchClient
-    .from('bids')
-    .select('*')
-    .eq('auction_id', id)
-    .order('created_at', { ascending: false })
+  const [{ data: bids }, { data: siteSettings }] = await Promise.all([
+    fetchClient
+      .from('bids')
+      .select('*')
+      .eq('auction_id', id)
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('site_settings')
+      .select('min_bid_increment')
+      .eq('id', 'global')
+      .maybeSingle(),
+  ])
+  const minBidIncrement = siteSettings?.min_bid_increment != null ? Number(siteSettings.min_bid_increment) : 0.50
 
   // JSON-LD Structured Data for Product
   const jsonLd = {
@@ -117,6 +125,7 @@ export default async function AuctionDetailPage({ params }: { params: { id: stri
       <AuctionDetailsRealtime
         initialLot={lot}
         initialBids={bids || []}
+        minBidIncrement={minBidIncrement}
         initialIsEnded={
           parentEvent?.status !== 'coming_soon' &&
           !isDraftLot &&

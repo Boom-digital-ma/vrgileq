@@ -1,7 +1,7 @@
 'use client'
 
-import { useMemo, useState } from "react"
-import { useShow, useInvalidate, useNavigation } from "@refinedev/core"
+import { useEffect, useMemo, useState } from "react"
+import { useShow, useList, useInvalidate, useNavigation } from "@refinedev/core"
 import {
   ArrowLeft,
   Loader2,
@@ -73,6 +73,11 @@ export const AdvancedInventoryLoader = () => {
     id: eventId,
   })
   const event = (query as any)?.data?.data
+  const settingsResult = useList({ resource: "site_settings" })
+  const siteSettings = (settingsResult as any)?.query?.data?.data?.[0] || {}
+  const globalDefaultStartBid =
+    siteSettings.default_starting_bid != null ? Number(siteSettings.default_starting_bid) : 0.50
+
   const invalidate = useInvalidate()
   const { show } = useNavigation()
   const supabase = createClient()
@@ -82,6 +87,14 @@ export const AdvancedInventoryLoader = () => {
   const [orderedLots, setOrderedLots] = useState<ParsedImportLot[]>([])
   const [activePreset, setActivePreset] = useState<SequencePreset>('smart')
   const [dragIndex, setDragIndex] = useState<number | null>(null)
+  const [overrideStartBidEnabled, setOverrideStartBidEnabled] = useState(true)
+  const [overrideStartBidValue, setOverrideStartBidValue] = useState<number>(0.50)
+
+  useEffect(() => {
+    if (siteSettings.default_starting_bid != null) {
+      setOverrideStartBidValue(Number(siteSettings.default_starting_bid))
+    }
+  }, [siteSettings.default_starting_bid])
   const [selectedFiles, setSelectedFiles] = useState<{ excel: File | null; images: File[] }>({
     excel: null,
     images: [],
@@ -299,12 +312,16 @@ export const AdvancedInventoryLoader = () => {
 
       const finalLots = orderedLots.map((lot, idx) => {
         const lotKey = lot.lot_number != null ? String(lot.lot_number) : ''
+        const resolvedStartPrice =
+          overrideStartBidEnabled && Number.isFinite(overrideStartBidValue) && overrideStartBidValue > 0
+            ? overrideStartBidValue
+            : (lot.start_price > 0 ? lot.start_price : globalDefaultStartBid)
         return {
           lot_number: lot.lot_number,
           display_order: idx + 1,
           title: lot.title,
           description: lot.description,
-          start_price: lot.start_price,
+          start_price: resolvedStartPrice,
           manufacturer: lot.manufacturer,
           model: lot.model,
           image_url: lotKey ? imageUrlMap[lotKey]?.[0] || null : null,
@@ -562,6 +579,29 @@ export const AdvancedInventoryLoader = () => {
               >
                 <Shuffle size={11} /> Shuffle
               </button>
+
+              <div className="h-5 w-px bg-zinc-200 mx-1 hidden sm:block" />
+
+              <div className="inline-flex items-center gap-1.5 bg-white border border-zinc-200 rounded-lg px-2 py-1">
+                <label className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-zinc-600 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={overrideStartBidEnabled}
+                    onChange={(e) => setOverrideStartBidEnabled(e.target.checked)}
+                    className="h-3.5 w-3.5 rounded border-zinc-300 text-primary focus:ring-primary/20"
+                  />
+                  Start Bid $
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  disabled={!overrideStartBidEnabled}
+                  value={overrideStartBidValue}
+                  onChange={(e) => setOverrideStartBidValue(Number(e.target.value))}
+                  className="w-16 bg-zinc-50 border border-zinc-200 rounded px-1.5 py-0.5 text-[11px] font-bold text-zinc-900 tabular-nums disabled:opacity-40"
+                />
+              </div>
             </div>
           </div>
 
@@ -627,7 +667,11 @@ export const AdvancedInventoryLoader = () => {
                           : '—'}
                       </td>
                       <td className="px-3 py-1.5 text-right tabular-nums text-zinc-500">
-                        ${Number(lot.start_price || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}
+                        ${Number(
+                          overrideStartBidEnabled && Number.isFinite(overrideStartBidValue) && overrideStartBidValue > 0
+                            ? overrideStartBidValue
+                            : (lot.start_price > 0 ? lot.start_price : globalDefaultStartBid)
+                        ).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </td>
                       <td className="px-3 py-1.5 text-center">
                         <span

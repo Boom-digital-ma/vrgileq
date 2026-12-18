@@ -16,6 +16,7 @@ interface AuctionGridProps {
   initialTotalCount?: number;
   status?: string | string[] | null;
   hidePersonalFilters?: boolean;
+  minBidIncrement?: number;
 }
 
 export default function AuctionGrid({ 
@@ -26,7 +27,8 @@ export default function AuctionGrid({
     searchQuery: initialSearchQuery = "",
     initialTotalCount = 0,
     status = null, // Default to null (all statuses)
-    hidePersonalFilters = false
+    hidePersonalFilters = false,
+    minBidIncrement = 0.50
 }: AuctionGridProps) {
   const [items, setItems] = useState<Product[]>(products);
   const [user, setUser] = useState(initialUser);
@@ -574,7 +576,8 @@ export default function AuctionGrid({
                         product={product} 
                         user={user} 
                         isInitiallyWatched={watchedLotIds.has(product.id)}
-                        disableRealtime={true} 
+                        disableRealtime={true}
+                        minBidIncrement={minBidIncrement}
                     />
                 ))}
             </div>

@@ -115,30 +115,37 @@ export function getOptimizedImageUrl(url: string, { width = 800, quality = 80 }:
 }
 
 /**
- * Calculates the next required increment based on current price
+ * Calculates the next required increment based on current price and configurable floor.
  */
-export function calculateNextIncrement(price: number): number {
+export function calculateNextIncrement(price: number, minIncrementFloor?: number): number {
   const p = Number(price) || 0;
-  if (p < 1) return 0.10; // Fallback if below $1
-  if (p < 3) return 0.50; // New rule: $1 – $2.99 is $0.50 increment
-  if (p < 10) return 1.00; // New rule: $3 – $9.99 is $1.00 increment
-  if (p < 25) return 2.00;
-  if (p < 50) return 2.50;
-  if (p < 100) return 5.00;
-  if (p < 150) return 7.50;
-  if (p < 200) return 10.00;
-  if (p < 500) return 15.00;
-  if (p < 550) return 25.00;
-  if (p < 600) return 30.00;
-  if (p < 2000) return 50.00;     // Merges $600-$799.99 ($50) and $800-$1,999.99 ($50)
-  if (p < 30000) return 100.00;    // Merges $2000-$9,999.99 ($100) and $10,000-$29,999.99 ($100)
-  if (p < 40000) return 300.00;
-  if (p < 50000) return 400.00;
-  if (p < 100000) return 500.00;
-  if (p < 150000) return 1000.00;
-  if (p < 200000) return 1500.00;
-  if (p < 250000) return 2000.00;
-  if (p < 300000) return 2500.00;
-  if (p < 350000) return 3000.00;
-  return 3500.00;                 // Merges $350,000+ ($3500)
+  const floor =
+    minIncrementFloor != null && Number.isFinite(Number(minIncrementFloor)) && Number(minIncrementFloor) > 0
+      ? Number(minIncrementFloor)
+      : 0.50;
+
+  let step: number;
+  if (p < 3) step = floor;           // Configurable floor for < $3.00 (default $0.50)
+  else if (p < 10) step = 1.00;      // $3 – $9.99 is $1.00 increment
+  else if (p < 25) step = 2.00;
+  else if (p < 50) step = 2.50;
+  else if (p < 100) step = 5.00;
+  else if (p < 150) step = 7.50;
+  else if (p < 200) step = 10.00;
+  else if (p < 500) step = 15.00;
+  else if (p < 550) step = 25.00;
+  else if (p < 600) step = 30.00;
+  else if (p < 2000) step = 50.00;   // Merges $600-$799.99 ($50) and $800-$1,999.99 ($50)
+  else if (p < 30000) step = 100.00; // Merges $2000-$9,999.99 ($100) and $10,000-$29,999.99 ($100)
+  else if (p < 40000) step = 300.00;
+  else if (p < 50000) step = 400.00;
+  else if (p < 100000) step = 500.00;
+  else if (p < 150000) step = 1000.00;
+  else if (p < 200000) step = 1500.00;
+  else if (p < 250000) step = 2000.00;
+  else if (p < 300000) step = 2500.00;
+  else if (p < 350000) step = 3000.00;
+  else step = 3500.00;               // Merges $350,000+ ($3500)
+
+  return Math.max(step, floor);
 }
