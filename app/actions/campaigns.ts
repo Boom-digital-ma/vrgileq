@@ -35,6 +35,7 @@ export interface CampaignAudienceSummary {
   counts: Record<CampaignAudience, number>
   events: Array<{
     id: string
+    slug: string | null
     title: string
     status: string
     image_url: string | null
@@ -63,7 +64,7 @@ export async function getCampaignAudienceSummary(): Promise<{
         .eq('status', 'paid'),
       adminSupabase
         .from('auction_events')
-        .select('id, title, status, image_url, start_at')
+        .select('id, slug, title, status, image_url, start_at')
         .in('status', ['live', 'coming_soon', 'scheduled'])
         .order('start_at', { ascending: true }),
     ])

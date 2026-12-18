@@ -261,6 +261,7 @@ export default function AuctionGrid({
 
                     return {
                         id: lot.id,
+                        slug: lot.slug,
                         event_id: lot.event_id,
                         lotNumber: lot.lot_number,
                         title: lot.title,

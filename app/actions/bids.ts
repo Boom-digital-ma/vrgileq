@@ -31,7 +31,7 @@ export async function placeBid({
 
     const { data: auction } = await supabase
       .from('auctions')
-      .select('title, status, image_url, winner_id, event_id, ends_at, current_price, min_increment, auction_events(start_at, status)')
+      .select('slug, title, status, image_url, winner_id, event_id, ends_at, current_price, min_increment, auction_events(slug, start_at, status)')
       .eq('id', auctionId)
       .single()
 
@@ -222,7 +222,7 @@ export async function placeBid({
                 bidderName: previousWinnerProfile?.full_name || 'Bidder',
                 auctionTitle: auction?.title || 'Industrial Item',
                 newAmount: updatedAuction?.current_price || finalAmount,
-                auctionUrl: `${siteUrl}/auctions/${auctionId}`,
+                auctionUrl: `${siteUrl}/auctions/${auction?.slug || auctionId}`,
                 imageUrl: auction?.image_url
             });
             console.log(`[EMAIL_SERVICE] Outbid email dispatched to ${previousWinnerEmail}`);
@@ -231,10 +231,8 @@ export async function placeBid({
         }
     }
 
-    revalidatePath(`/auctions/${auctionId}`)
-    if (auction?.event_id) {
-        revalidatePath(`/events/${auction.event_id}`)
-    }
+    revalidatePath('/auctions/[id]', 'page')
+    revalidatePath('/events/[id]', 'page')
     revalidatePath('/profile')
     return { success: true, winnerId: updatedAuction?.winner_id || null }
 

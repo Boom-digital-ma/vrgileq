@@ -9,6 +9,7 @@ import { motion, AnimatePresence } from "framer-motion";
 
 interface WonProduct {
   id: string;
+  slug?: string;
   lot_number?: string | number;
   title: string;
   current_price: number;
@@ -218,7 +219,7 @@ export default function EventWonDrawer({ eventId, user: initialUser }: { eventId
 
                   {/* Link Overlay */}
                   <Link
-                    href={`/auctions/${item.id}`}
+                    href={`/auctions/${item.slug || item.id}`}
                     onClick={() => setIsOpen(false)}
                     className="absolute inset-0 z-10 opacity-0 focus:opacity-100 focus:ring-2 focus:ring-primary rounded-2xl"
                   />

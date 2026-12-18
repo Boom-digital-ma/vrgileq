@@ -92,7 +92,7 @@ export function EmailCampaignModal({ isOpen, onClose }: EmailCampaignModalProps)
     setEyebrow(isComingSoon ? "CATALOG PREVIEW NOW OPEN" : "LIVE AUCTION NOW OPEN")
     setHeadline(ev.title)
     setCtaLabel(isComingSoon ? "Preview Catalog & Notify Me" : "Enter Auction Room")
-    setCtaUrl(`${origin}/events/${ev.id}`)
+    setCtaUrl(`${origin}/events/${ev.slug || ev.id}`)
     setImageUrl(ev.image_url || "")
     setBody(
       isComingSoon

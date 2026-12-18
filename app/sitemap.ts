@@ -23,14 +23,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: route === '' ? 1 : 0.8,
   }))
 
-  // 2. Fetch all live events
+  // 2. Fetch all live/public events
   const { data: events } = await supabase
     .from('auction_events')
-    .select('id, created_at')
+    .select('id, slug, created_at')
     .neq('status', 'draft')
 
   const eventRoutes = (events || []).map((event) => ({
-    url: `${baseUrl}/events/${event.id}`,
+    url: `${baseUrl}/events/${event.slug || event.id}`,
     lastModified: new Date(event.created_at || Date.now()),
     changeFrequency: 'hourly' as const,
     priority: 0.7,
@@ -39,12 +39,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // 3. Fetch all live auctions (lots) belonging to non-draft events
   const { data: lots } = await supabase
     .from('auctions')
-    .select('id, created_at, auction_events!inner(status)')
+    .select('id, slug, created_at, auction_events!inner(status)')
     .eq('status', 'live')
     .neq('auction_events.status', 'draft')
 
   const lotRoutes = (lots || []).map((lot) => ({
-    url: `${baseUrl}/auctions/${lot.id}`,
+    url: `${baseUrl}/auctions/${lot.slug || lot.id}`,
     lastModified: new Date(lot.created_at || Date.now()),
     changeFrequency: 'hourly' as const,
     priority: 0.6,

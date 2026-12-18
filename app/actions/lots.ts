@@ -19,6 +19,7 @@ export async function duplicateLot(lotId: string) {
     // 2. Prepare new lot payload (cloning relevant fields)
     const { 
         id: _, 
+        slug: _slug,
         created_at: __, 
         updated_at: ___, 
         winner_id: ____, 
@@ -335,10 +336,12 @@ export async function fetchLots({
         if (eventId) query = query.eq('event_id', eventId)
         if (categoryId) query = query.eq('category_id', categoryId)
         if (searchQuery) {
-            const trimmedQuery = searchQuery.trim()
-            const isNumeric = /^\d+$/.test(trimmedQuery)
-            const lotNumberCondition = isNumeric ? `,lot_number.eq.${trimmedQuery}` : ''
-            query = query.or(`title.ilike.%${trimmedQuery}%,description.ilike.%${trimmedQuery}%${lotNumberCondition}`)
+            const safeQuery = searchQuery.trim().replace(/[,()"']/g, ' ').replace(/\s+/g, ' ').trim()
+            if (safeQuery) {
+                const isNumeric = /^\d+$/.test(safeQuery)
+                const lotNumberCondition = isNumeric ? `,lot_number.eq.${safeQuery}` : ''
+                query = query.or(`title.ilike.%${safeQuery}%,description.ilike.%${safeQuery}%${lotNumberCondition}`)
+            }
         }
         
         // Admin sees everything by default. Normal users should not see drafts.
@@ -400,6 +403,7 @@ export async function fetchLots({
 
             return {
                 id: lot.id,
+                slug: lot.slug,
                 event_id: lot.event_id,
                 lotNumber: lot.lot_number,
                 title: lot.title,

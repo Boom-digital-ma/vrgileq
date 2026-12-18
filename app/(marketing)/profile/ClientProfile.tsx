@@ -513,12 +513,12 @@ export default function ProfilePage({ targetUserId }: { targetUserId?: string })
                                 <div className="relative aspect-video mb-6 overflow-hidden rounded-2xl border border-zinc-50">
                                     <Image src={getOptimizedImageUrl(auction.image_url || auction.auction_images?.[0]?.url || "/images/placeholder.jpg", { width: 400 })} alt={auction.title} fill className="object-cover group-hover:scale-110 transition-transform duration-700" sizes="400px" />
                                 </div>
-                                <Link href={`/auctions/${auction.id}`}>
+                                <Link href={`/auctions/${auction.slug || auction.id}`}>
                                     <h3 className="font-bold uppercase text-sm mb-4 line-clamp-1 text-secondary group-hover:text-primary transition-colors">{auction.title}</h3>
                                 </Link>
                                 <div className="flex justify-between items-center pt-4 border-t border-zinc-50">
                                     <span className="text-xl font-bold text-secondary font-display">${auction.current_price?.toLocaleString()}</span>
-                                    <Link href={`/auctions/${auction.id}`} className="bg-zinc-50 text-zinc-400 p-3 rounded-xl hover:bg-primary hover:text-white transition-all border border-zinc-100">
+                                    <Link href={`/auctions/${auction.slug || auction.id}`} className="bg-zinc-50 text-zinc-400 p-3 rounded-xl hover:bg-primary hover:text-white transition-all border border-zinc-100">
                                         <ArrowRight size={16} />
                                     </Link>
                                 </div>
@@ -760,7 +760,7 @@ function AuctionRow({ auction, bidAmount, maxBid, status, isWon, saleId, current
         )}
       </div>
 
-      <Link href={`/auctions/${auction.id}`} className="rounded-[20px] border border-zinc-100 bg-zinc-50 p-4 text-zinc-400 transition-all hover:bg-primary hover:text-white group-hover:border-primary">
+      <Link href={`/auctions/${auction.slug || auction.id}`} className="rounded-[20px] border border-zinc-100 bg-zinc-50 p-4 text-zinc-400 transition-all hover:bg-primary hover:text-white group-hover:border-primary">
         <ArrowRight size={24} />
       </Link>
     </div>

@@ -149,3 +149,29 @@ export function calculateNextIncrement(price: number, minIncrementFloor?: number
 
   return Math.max(step, floor);
 }
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isUuid(value: string | null | undefined): boolean {
+  if (!value) return false;
+  return UUID_REGEX.test(value.trim());
+}
+
+export function slugifyText(input: string, maxLen = 70): string {
+  const cleaned = (input || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  if (cleaned.length <= maxLen) return cleaned;
+  return cleaned.slice(0, maxLen).replace(/-+$/g, '');
+}
+
+export function getEventPath(event: { id: string; slug?: string | null }): string {
+  return `/events/${event.slug || event.id}`;
+}
+
+export function getAuctionPath(auction: { id: string; slug?: string | null }): string {
+  return `/auctions/${auction.slug || auction.id}`;
+}

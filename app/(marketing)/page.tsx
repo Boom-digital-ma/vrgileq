@@ -57,9 +57,9 @@ export default async function HomePage({
     let auctionQuery = fetchClient
       .from('auctions')
       .select(`
-        id, title, image_url, current_price, lot_number, ends_at, status, winner_id,
+        id, slug, title, image_url, current_price, lot_number, ends_at, status, winner_id,
         auction_images(url),
-        auction_events!inner(id, title, image_url, status, start_at, ends_at)
+        auction_events!inner(id, slug, title, image_url, status, start_at, ends_at)
       `)
 
     if (!isAdmin) {
@@ -136,7 +136,7 @@ export default async function HomePage({
                                 <div key={event.id}>
                                     {/* Event Header */}
                                     <Link
-                                        href={`/events/${event.id}`}
+                                        href={`/events/${event.slug || event.id}`}
                                         className="flex items-center gap-4 mb-6 p-4 bg-white rounded-2xl border border-zinc-100 hover:border-primary/20 transition-all group"
                                     >
                                         {event.image_url && (
@@ -167,7 +167,7 @@ export default async function HomePage({
                                             return (
                                                 <Link
                                                     key={auction.id}
-                                                    href={`/auctions/${auction.id}`}
+                                                    href={`/auctions/${auction.slug || auction.id}`}
                                                     className="flex items-center gap-4 p-4 bg-white rounded-2xl border border-zinc-100 hover:border-primary/20 hover:shadow-lg hover:shadow-primary/5 transition-all group"
                                                 >
                                                     <div className="relative h-20 w-20 rounded-xl overflow-hidden border border-zinc-100 shrink-0 bg-zinc-50">
@@ -415,7 +415,7 @@ export default async function HomePage({
                 {cardContent}
               </div>
             ) : (
-              <Link key={event.id} href={`/events/${event.id}`} className={cardClassName}>
+              <Link key={event.id} href={`/events/${event.slug || event.id}`} className={cardClassName}>
                 {cardContent}
               </Link>
             );

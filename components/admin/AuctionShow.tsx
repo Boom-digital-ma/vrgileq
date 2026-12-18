@@ -120,7 +120,7 @@ export const AuctionShow = () => {
         </div>
 
         <Link
-          href={`/auctions/${lot.id}`}
+          href={`/auctions/${lot.slug || lot.id}`}
           target="_blank"
           className="px-3.5 py-2 bg-white border border-zinc-200 hover:bg-zinc-50 rounded-xl text-xs font-bold text-zinc-700 inline-flex items-center gap-1.5 self-start md:self-auto shrink-0"
         >

@@ -1,32 +1,41 @@
 import { createClient, createAdminClient } from '@/lib/supabase/server'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import AuctionDetailsRealtime from '@/components/auction/AuctionDetailsRealtime'
 import EventBroadcastProvider from '@/components/auction/EventBroadcastProvider'
+import { isUuid } from '@/lib/utils'
 import { Metadata } from 'next'
 
-export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params
   const supabase = await createClient()
-  const { data: lot } = await supabase
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://virginialiquidation.vercel.app'
+  const query = supabase
     .from('auctions')
-    .select('title, description, status, auction_events(status)')
-    .eq('id', id)
-    .maybeSingle()
+    .select('id, slug, title, description, status, auction_events(status)')
+
+  const { data: lot } = await (isUuid(id) ? query.eq('id', id) : query.eq('slug', id)).maybeSingle()
 
   const parentEvent = Array.isArray(lot?.auction_events) ? lot.auction_events[0] : lot?.auction_events
   const isDraft = !lot || lot.status === 'draft' || parentEvent?.status === 'draft'
+  const canonicalUrl = !isDraft && lot ? `${baseUrl}/auctions/${lot.slug || lot.id}` : undefined
   
   return {
     title: isDraft ? "Lot Detail" : (lot.title || "Lot Detail"),
     description: isDraft
-      ? "Bid on this industrial asset at Virginia Liquidation."
-      : (lot.description?.slice(0, 160) || "Bid on this industrial asset at Virginia Liquidation."),
+      ? "Bid on this liquidation lot at Virginia Liquidation."
+      : (lot.description?.slice(0, 160) || "Bid on this liquidation lot at Virginia Liquidation."),
+    ...(canonicalUrl
+      ? {
+          alternates: { canonical: canonicalUrl },
+          openGraph: { url: canonicalUrl },
+        }
+      : {}),
   }
 }
 
-export default async function AuctionDetailPage({ params }: { params: { id: string } }) {
+export default async function AuctionDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -40,16 +49,16 @@ export default async function AuctionDetailPage({ params }: { params: { id: stri
   // If admin, use admin client to bypass RLS for previewing drafts
   const fetchClient = isAdmin ? createAdminClient() : supabase
 
-  const { data: lot } = await fetchClient
+  const lotLookup = fetchClient
     .from('auctions')
     .select(`
       *,
-      auction_events(id, title, location, ends_at, start_at, status),
+      auction_events(id, slug, title, location, ends_at, start_at, status),
       categories(name),
       auction_images(*)
     `)
-    .eq('id', id)
-    .single()
+
+  const { data: lot } = await (isUuid(id) ? lotLookup.eq('id', id) : lotLookup.eq('slug', id)).maybeSingle()
 
   if (!lot) notFound()
 
@@ -61,11 +70,19 @@ export default async function AuctionDetailPage({ params }: { params: { id: stri
     notFound()
   }
 
+  // Permanent 301 redirect from legacy UUID URL to canonical SEO slug
+  if (lot.slug && id !== lot.slug) {
+    permanentRedirect(`/auctions/${lot.slug}`)
+  }
+
+  const lotSlug = lot.slug || lot.id
+  const parentEventSlug = parentEvent?.slug || lot.event_id
+
   const [{ data: bids }, { data: siteSettings }] = await Promise.all([
     fetchClient
       .from('bids')
       .select('*')
-      .eq('auction_id', id)
+      .eq('auction_id', lot.id)
       .order('created_at', { ascending: false }),
     supabase
       .from('site_settings')
@@ -86,11 +103,11 @@ export default async function AuctionDetailPage({ params }: { params: { id: stri
     "mpn": lot.model || lot.lot_number,
     "brand": {
       "@type": "Brand",
-      "name": lot.manufacturer || "Industrial"
+      "name": lot.manufacturer || "Virginia Liquidation"
     },
     "offers": {
       "@type": "Offer",
-      "url": `${process.env.NEXT_PUBLIC_SITE_URL || 'https://virginialiquidation.vercel.app'}/auctions/${lot.id}`,
+      "url": `${process.env.NEXT_PUBLIC_SITE_URL || 'https://virginialiquidation.vercel.app'}/auctions/${lotSlug}`,
       "priceCurrency": "USD",
       "price": lot.current_price,
       "availability": lot.status === 'live' ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
@@ -114,7 +131,7 @@ export default async function AuctionDetailPage({ params }: { params: { id: stri
       {/* Back Navigation Bar */}
       <div className="border-b border-zinc-100 bg-white sticky top-16 z-30">
         <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6">
-            <Link href={`/events/${lot.event_id}`} className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-zinc-400 hover:text-primary transition-all group">
+            <Link href={`/events/${parentEventSlug}`} className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-zinc-400 hover:text-primary transition-all group">
                 <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
                 Back to Event
             </Link>

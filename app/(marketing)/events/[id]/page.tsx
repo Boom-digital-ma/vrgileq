@@ -1,5 +1,5 @@
 import { createClient, createAdminClient } from '@/lib/supabase/server'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import AuctionGrid from '@/components/auction/AuctionGrid'
 import { ShieldCheck, Info, Timer, LayoutGrid, Calendar, Gavel, ArrowRight, ChevronRight, SlidersHorizontal, MapPin, Package, Clock, Lock } from 'lucide-react'
 import RegistrationButton from '@/components/auction/RegistrationButton'
@@ -13,22 +13,30 @@ import ImageGallery from '@/components/auction/ImageGallery'
 import ResetFiltersButton from '@/components/auction/ResetFiltersButton'
 import Link from 'next/link'
 import Image from 'next/image'
-import { cn } from '@/lib/utils'
+import { cn, isUuid } from '@/lib/utils'
 import { Metadata } from 'next'
 
-export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params
   const supabase = await createClient()
-  const { data: event } = await supabase
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://virginialiquidation.vercel.app'
+  const query = supabase
     .from('auction_events')
-    .select('title, description, status')
-    .eq('id', id)
+    .select('id, slug, title, description, status')
     .neq('status', 'draft')
-    .maybeSingle()
+
+  const { data: event } = await (isUuid(id) ? query.eq('id', id) : query.eq('slug', id)).maybeSingle()
+  const canonicalUrl = event ? `${baseUrl}/events/${event.slug || event.id}` : undefined
   
   return {
     title: event?.title || "Auction Event",
-    description: event?.description?.slice(0, 160) || "Participate in this industrial auction event at Virginia Liquidation.",
+    description: event?.description?.slice(0, 160) || "Participate in this auction event at Virginia Liquidation.",
+    ...(canonicalUrl
+      ? {
+          alternates: { canonical: canonicalUrl },
+          openGraph: { url: canonicalUrl },
+        }
+      : {}),
   }
 }
 
@@ -59,13 +67,10 @@ export default async function EventPage({
   const isAdmin = userRole === 'admin'
   const fetchClient = isAdmin ? createAdminClient() : supabase
 
-  // 1. Fetch event details & global bidding settings
+  // 1. Fetch event details (supports both SEO slug and legacy UUID) & global bidding settings
+  const eventLookup = fetchClient.from('auction_events').select('*')
   const [{ data: event }, { data: siteSettings }] = await Promise.all([
-    fetchClient
-      .from('auction_events')
-      .select('*')
-      .eq('id', id)
-      .single(),
+    (isUuid(id) ? eventLookup.eq('id', id) : eventLookup.eq('slug', id)).maybeSingle(),
     supabase
       .from('site_settings')
       .select('min_bid_increment')
@@ -77,11 +82,23 @@ export default async function EventPage({
   if (!event) notFound()
   if (!isAdmin && event.status === 'draft') notFound()
 
+  // Permanent 301 redirect from legacy UUID URL to canonical SEO slug
+  if (event.slug && id !== event.slug) {
+    const qs = new URLSearchParams()
+    if (category) qs.set('category', category)
+    if (page) qs.set('page', page)
+    const querySuffix = qs.toString() ? `?${qs.toString()}` : ''
+    permanentRedirect(`/events/${event.slug}${querySuffix}`)
+  }
+
+  const eventId = event.id
+  const eventSlug = event.slug || event.id
+
   // 2. Fetch categories present in THIS event
   const { data: eventCategories } = await fetchClient
     .from('auctions')
     .select('categories(id, name)')
-    .eq('event_id', id)
+    .eq('event_id', eventId)
     .not('category_id', 'is', null)
 
   const uniqueCategories = Array.from(new Set(eventCategories?.map(c => JSON.stringify(c.categories))))
@@ -92,7 +109,7 @@ export default async function EventPage({
   let query = fetchClient
     .from('auctions')
     .select('*, categories(name), bids(count), auction_images(url), auction_events(location, start_at), lot_number', { count: 'exact' })
-    .eq('event_id', id)
+    .eq('event_id', eventId)
 
   if (category) {
     query = query.eq('category_id', category)
@@ -140,6 +157,7 @@ export default async function EventPage({
 
     return {
         id: lot.id,
+        slug: lot.slug,
         event_id: lot.event_id,
         lotNumber: lot.lot_number,
         title: lot.title,
@@ -178,7 +196,7 @@ export default async function EventPage({
     "eventAttendanceMode": "https://schema.org/OnlineEventAttendanceMode",
     "location": {
       "@type": "VirtualLocation",
-      "url": `${process.env.NEXT_PUBLIC_SITE_URL || 'https://virginialiquidation.vercel.app'}/events/${event.id}`
+      "url": `${process.env.NEXT_PUBLIC_SITE_URL || 'https://virginialiquidation.vercel.app'}/events/${eventSlug}`
     },
     "image": [event.image_url].filter(Boolean),
     "description": event.description,
@@ -189,7 +207,7 @@ export default async function EventPage({
     },
     "offers": {
       "@type": "Offer",
-      "url": `${process.env.NEXT_PUBLIC_SITE_URL || 'https://virginialiquidation.vercel.app'}/events/${event.id}`,
+      "url": `${process.env.NEXT_PUBLIC_SITE_URL || 'https://virginialiquidation.vercel.app'}/events/${eventSlug}`,
       "price": event.deposit_amount || "0",
       "priceCurrency": "USD",
       "availability": "https://schema.org/InStock"
@@ -283,13 +301,13 @@ export default async function EventPage({
                     </div>                </div>
 
                 <nav className="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0">
-                    <ResetFiltersButton id={id} isActive={!category} />
+                    <ResetFiltersButton id={eventSlug} isActive={!category} />
                     {uniqueCategories.map((cat: any) => {
                         const isActive = category === cat.id;
                         return (
                             <Link 
                                 key={cat.id}
-                                href={isActive ? `/events/${id}` : `/events/${id}?category=${cat.id}`}
+                                href={isActive ? `/events/${eventSlug}` : `/events/${eventSlug}?category=${cat.id}`}
                                 className={cn(
                                     "px-5 py-2 text-[10px] font-black uppercase tracking-widest border rounded-xl transition-all whitespace-nowrap",
                                     isActive ? "bg-zinc-900 text-white border-zinc-900 shadow-lg" : "bg-white text-zinc-400 border-zinc-100 hover:border-zinc-300"
@@ -305,7 +323,7 @@ export default async function EventPage({
             <AuctionGrid 
                 products={mappedLots} 
                 user={user} 
-                eventId={id} 
+                eventId={eventId} 
                 categoryId={category}
                 initialTotalCount={count || 0}
                 hidePersonalFilters={isEnded}
@@ -316,9 +334,9 @@ export default async function EventPage({
       </div>
 
       {/* Floating Drawers */}
-      {!isEnded && <EventWatchlistDrawer eventId={id} user={user} />}
-      <EventBroadcastProvider eventId={id} />
-      <EventWonDrawer eventId={id} user={user} />
+      {!isEnded && <EventWatchlistDrawer eventId={eventId} user={user} />}
+      <EventBroadcastProvider eventId={eventId} />
+      <EventWonDrawer eventId={eventId} user={user} />
     </div>
   )
 }

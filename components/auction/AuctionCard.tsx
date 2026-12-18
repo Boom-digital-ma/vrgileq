@@ -16,6 +16,7 @@ import { cn, getOptimizedImageUrl, formatEventDate, calculateNextIncrement } fro
 
 export interface Product {
   id: string;
+  slug?: string;
   event_id: string;
   lotNumber?: string | number;
   title: string;
@@ -316,7 +317,7 @@ export default function AuctionCard({
 
   const handleShare = (e: React.MouseEvent) => {
     e.preventDefault(); e.stopPropagation();
-    const url = `${window.location.origin}/auctions/${product.id}`;
+    const url = `${window.location.origin}/auctions/${product.slug || product.id}`;
     navigator.clipboard.writeText(url);
     setShowShareTooltip(true);
     setTimeout(() => setShowShareTooltip(false), 2000);
@@ -533,7 +534,7 @@ export default function AuctionCard({
             </div>
           </div>
           
-          <Link href={`/auctions/${product.id}`} className="group/title">
+          <Link href={`/auctions/${product.slug || product.id}`} className="group/title">
             <h2 className="mb-2 text-base font-bold leading-tight text-secondary group-hover/title:text-primary transition-colors line-clamp-2 min-h-[2.5rem] font-display uppercase italic">
               {product.title}
             </h2>

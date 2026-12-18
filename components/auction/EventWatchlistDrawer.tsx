@@ -12,6 +12,7 @@ import { motion, AnimatePresence } from "framer-motion";
 
 interface WatchedProduct {
   id: string;
+  slug?: string;
   lot_number?: string | number;
   title: string;
   current_price: number;
@@ -325,7 +326,7 @@ export default function EventWatchlistDrawer({ eventId, user: initialUser }: { e
 
                       {/* Link Overlay click handler */}
                       <Link
-                        href={`/auctions/${item.id}`}
+                        href={`/auctions/${item.slug || item.id}`}
                         onClick={() => setIsOpen(false)}
                         className="absolute inset-0 z-10 opacity-0 focus:opacity-100 focus:ring-2 focus:ring-primary rounded-2xl"
                       />

@@ -14,6 +14,7 @@ import { cn, calculateNextIncrement } from "@/lib/utils";
 interface QuickViewModalProps {
   product: {
     id: string;
+    slug?: string;
     event_id?: string;
     title: string;
     supplier?: string | null;
@@ -306,7 +307,7 @@ export default function QuickViewModal({ product, isOpen, onClose, initialBid, o
             {onlyHistory && (
               <div className="pt-2">
                 <Link 
-                  href={`/auctions/${product.id}`} 
+                  href={`/auctions/${product.slug || product.id}`} 
                   className="w-full flex items-center justify-between bg-secondary text-white p-6 rounded-3xl font-bold uppercase text-[11px] tracking-widest hover:bg-primary transition-all shadow-xl shadow-secondary/10 group italic" 
                   onClick={onClose}
                 >

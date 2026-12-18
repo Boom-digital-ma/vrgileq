@@ -705,6 +705,19 @@ export const EventList = () => {
                         <ImageUpload onUpload={setUploadedImages} defaultValues={uploadedImages} key={uploadedImages.join(',')} />
                         <div className="space-y-4">
                             <div><label className={labelClasses}>Event Title</label><input name="title" defaultValue={editData?.title} key={editData?.title} required className={inputClasses} /></div>
+                            <div>
+                                <label className={labelClasses}>Public URL Slug (SEO)</label>
+                                <div className="flex items-center bg-zinc-50 border border-zinc-200 rounded-xl overflow-hidden focus-within:bg-white focus-within:border-zinc-900">
+                                    <span className="px-3 text-xs font-mono text-zinc-400 bg-zinc-100/80 h-11 flex items-center border-r border-zinc-200 shrink-0">/events/</span>
+                                    <input
+                                        name="slug"
+                                        defaultValue={editData?.slug || ""}
+                                        key={editData?.slug || editData?.id}
+                                        placeholder="auto-generated-from-title"
+                                        className="flex-1 h-11 bg-transparent px-3 text-sm font-mono outline-none text-zinc-900"
+                                    />
+                                </div>
+                            </div>
                             <div><label className={labelClasses}>Description</label><textarea name="description" defaultValue={editData?.description} key={editData?.description} rows={2} className={cn(inputClasses, "h-auto py-3 resize-none")} /></div>
                             
                             <div className="grid grid-cols-2 gap-4">

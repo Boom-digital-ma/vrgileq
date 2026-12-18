@@ -33,6 +33,7 @@ import {
   ArrowUpDown,
   ChevronUp,
   ChevronDown,
+  ExternalLink,
   GripVertical,
 } from "lucide-react"
 import { cn, formatEventDate, formatDateForInput } from "@/lib/utils"
@@ -472,6 +473,17 @@ export const EventShow = () => {
               <span className="font-semibold text-zinc-600">{totalEventLots} lots</span>
               {pickupCount > 0 && (
                 <span className="text-emerald-700 font-semibold">{pickupCount} pickup slots</span>
+              )}
+              {event?.slug && (
+                <Link
+                  href={`/events/${event.slug}`}
+                  target="_blank"
+                  className="inline-flex items-center gap-1 font-mono text-[10px] text-primary hover:underline"
+                  title="Open public SEO URL"
+                >
+                  /events/{event.slug}
+                  <ExternalLink size={10} />
+                </Link>
               )}
             </div>
           </div>

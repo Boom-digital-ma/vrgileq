@@ -17,8 +17,8 @@ export async function duplicateEvent(eventId: string) {
 
         if (fetchError) throw fetchError
 
-        // 2. Prepare new event payload
-        const { id: _, created_at: __, updated_at: ___, ...clonedData } = original
+        // 2. Prepare new event payload (strip id & slug so trigger generates a clean unique slug)
+        const { id: _, slug: _slug, created_at: __, updated_at: ___, ...clonedData } = original
         const newEventPayload = {
             ...clonedData,
             title: `${original.title} (COPY)`,
@@ -46,6 +46,7 @@ export async function duplicateEvent(eventId: string) {
             for (const lot of originalLots) {
                 const { 
                     id: lot_id, 
+                    slug: _l_slug,
                     created_at: l_ca, 
                     updated_at: l_ua, 
                     winner_id: l_wi, 

@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { isUuid } from "@/lib/utils";
 
 export default function AdminToolbar() {
   const pathname = usePathname();
@@ -24,6 +25,7 @@ export default function AdminToolbar() {
 
   const [isAdmin, setIsAdmin] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+  const [contextAction, setContextAction] = useState<{ label: string; href: string } | null>(null);
   const [stats, setStats] = useState({
     liveEvents: 0,
     pendingInvoices: 0,
@@ -104,26 +106,71 @@ export default function AdminToolbar() {
     };
   }, [supabase, isAdminRoute]);
 
-  const contextAction = useMemo(() => {
-    if (!pathname) return null;
-    const eventMatch = pathname.match(/^\/events\/([^/]+)$/);
-    if (eventMatch) {
-      return { label: "Manage Event", href: `/admin/events/${eventMatch[1]}` };
+  useEffect(() => {
+    if (isAdminRoute || !isAdmin || !pathname) {
+      setContextAction(null);
+      return;
     }
-    const auctionMatch = pathname.match(/^\/auctions\/([^/]+)$/);
-    if (auctionMatch) {
-      return { label: "Edit Lot", href: `/admin/auctions/edit/${auctionMatch[1]}` };
+
+    let cancelled = false;
+
+    async function resolveContext() {
+      const eventMatch = pathname.match(/^\/events\/([^/]+)$/);
+      if (eventMatch) {
+        const param = eventMatch[1];
+        if (isUuid(param)) {
+          if (!cancelled) setContextAction({ label: "Manage Event", href: `/admin/events/${param}` });
+          return;
+        }
+        const { data } = await supabase
+          .from("auction_events")
+          .select("id")
+          .eq("slug", param)
+          .maybeSingle();
+        if (!cancelled && data?.id) {
+          setContextAction({ label: "Manage Event", href: `/admin/events/${data.id}` });
+        }
+        return;
+      }
+
+      const auctionMatch = pathname.match(/^\/auctions\/([^/]+)$/);
+      if (auctionMatch) {
+        const param = auctionMatch[1];
+        if (isUuid(param)) {
+          if (!cancelled) setContextAction({ label: "Edit Lot", href: `/admin/auctions/edit/${param}` });
+          return;
+        }
+        const { data } = await supabase
+          .from("auctions")
+          .select("id")
+          .eq("slug", param)
+          .maybeSingle();
+        if (!cancelled && data?.id) {
+          setContextAction({ label: "Edit Lot", href: `/admin/auctions/edit/${data.id}` });
+        }
+        return;
+      }
+
+      const profileMatch = pathname.match(/^\/profile\/([^/]+)$/);
+      if (profileMatch) {
+        if (!cancelled) setContextAction({ label: "Customer Profile", href: `/admin/users/${profileMatch[1]}` });
+        return;
+      }
+
+      const saleMatch = pathname.match(/^\/(?:invoices|gate-pass)\/([^/]+)/);
+      if (saleMatch) {
+        if (!cancelled) setContextAction({ label: "Open Invoice", href: `/admin/sales/${saleMatch[1]}` });
+        return;
+      }
+
+      if (!cancelled) setContextAction(null);
     }
-    const profileMatch = pathname.match(/^\/profile\/([^/]+)$/);
-    if (profileMatch) {
-      return { label: "Customer Profile", href: `/admin/users/${profileMatch[1]}` };
-    }
-    const saleMatch = pathname.match(/^\/(?:invoices|gate-pass)\/([^/]+)/);
-    if (saleMatch) {
-      return { label: "Open Invoice", href: `/admin/sales/${saleMatch[1]}` };
-    }
-    return null;
-  }, [pathname]);
+
+    resolveContext();
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname, isAdmin, isAdminRoute, supabase]);
 
   if (isAdminRoute || !isAdmin || dismissed) return null;
 
