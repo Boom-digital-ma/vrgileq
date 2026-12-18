@@ -206,6 +206,281 @@ export const UserShow = () => {
     "w-full h-11 bg-zinc-50 border border-zinc-200 rounded-xl px-4 text-sm outline-none focus:bg-white focus:ring-4 focus:ring-zinc-900/5 focus:border-zinc-900 transition-all font-medium text-zinc-900"
   const labelClasses = "text-[11px] font-black uppercase tracking-widest text-zinc-400 ml-1 mb-1 block"
 
+  const editAccountModal = (
+    <Modal
+      isOpen={isEditOpen}
+      onClose={() => !saving && setIsEditOpen(false)}
+      title={isStaff ? "Edit Team Member & Role" : "Edit Account & Access"}
+      maxWidth="max-w-lg"
+    >
+      <form key={record.id} onSubmit={handleEditSubmit} className="p-6 space-y-4 font-sans not-italic text-zinc-900">
+        <div className="bg-zinc-50 px-3.5 py-2.5 rounded-xl border border-zinc-200/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <Mail className="text-zinc-400 shrink-0" size={14} />
+            <span className="font-bold text-zinc-700 truncate">{record.email || "No email"}</span>
+          </div>
+          {!isStaff && (
+            <span
+              className={cn(
+                "px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider border shrink-0",
+                record.default_payment_method_id
+                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                  : "bg-zinc-100 text-zinc-500 border-zinc-200"
+              )}
+            >
+              {record.default_payment_method_id ? "Card on File" : "No Card Saved"}
+            </span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label className={labelClasses}>Full Name</label>
+            <input
+              name="full_name"
+              defaultValue={record.full_name || ""}
+              required
+              className={inputClasses}
+              placeholder="John Doe"
+            />
+          </div>
+          <div>
+            <label className={labelClasses}>Phone</label>
+            <input
+              name="phone"
+              defaultValue={record.phone || ""}
+              className={inputClasses}
+              placeholder="+1 (703) 000-0000"
+            />
+          </div>
+        </div>
+
+        {!isStaff && (
+          <div className="space-y-3 pt-1">
+            <div>
+              <label className={labelClasses}>Street Address</label>
+              <input
+                name="address_line"
+                defaultValue={record.address_line || ""}
+                className={inputClasses}
+                placeholder="Street address"
+              />
+            </div>
+            <div className="grid grid-cols-3 gap-2.5">
+              <div>
+                <label className={labelClasses}>City</label>
+                <input name="city" defaultValue={record.city || ""} className={inputClasses} placeholder="Beltsville" />
+              </div>
+              <div>
+                <label className={labelClasses}>State</label>
+                <input name="state" defaultValue={record.state || ""} className={inputClasses} placeholder="MD" />
+              </div>
+              <div>
+                <label className={labelClasses}>ZIP</label>
+                <input name="zip_code" defaultValue={record.zip_code || ""} className={inputClasses} placeholder="20705" />
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 gap-3.5 pt-2 border-t border-zinc-100">
+          <div>
+            <label className={labelClasses}>Account Role</label>
+            <select name="role" defaultValue={record.role || "client"} required className={inputClasses}>
+              <option value="client">Customer (Client)</option>
+              <option value="logistics">Logistics Staff</option>
+              <option value="moderator">Moderator</option>
+              <option value="admin">Administrator</option>
+            </select>
+          </div>
+          <div>
+            <label className={labelClasses}>Verified Badge</label>
+            <select
+              name="is_verified"
+              defaultValue={record.is_verified ? "true" : "false"}
+              required
+              className={inputClasses}
+            >
+              <option value="true">Verified</option>
+              <option value="false">Unverified</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-zinc-100">
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => setIsEditOpen(false)}
+            className="px-4 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-600 text-xs font-bold transition-all"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={saving}
+            className="px-5 py-2 rounded-xl bg-zinc-900 hover:bg-primary text-white text-xs font-bold inline-flex items-center gap-1.5 transition-all active:scale-95 shadow-sm disabled:opacity-50"
+          >
+            {saving ? <Loader2 size={14} className="animate-spin" /> : <Shield size={14} />}
+            Save Changes
+          </button>
+        </div>
+      </form>
+    </Modal>
+  )
+
+  if (isStaff) {
+    const permissions =
+      record.role === "admin"
+        ? [
+            { label: "Auction Events & Inventory", desc: "Create, sequence, publish & delete events and lots", granted: true },
+            { label: "Financials, Invoices & Stripe Refunds", desc: "Generate invoices, collect payments, release holds & issue refunds", granted: true },
+            { label: "Warehouse Logistics & QR Verification", desc: "Manage pickup schedules and confirm item release", granted: true },
+            { label: "System Settings, Categories & Team", desc: "Configure fees, bidding rules, maintenance mode & staff access", granted: true },
+            { label: "Public Marketplace Bidding", desc: "Restricted — staff accounts cannot place public bids", granted: false },
+          ]
+        : record.role === "logistics"
+          ? [
+              { label: "Warehouse Logistics & QR Verification", desc: "Scan Gate Passes and confirm customer item pickup", granted: true },
+              { label: "Auction Events & Inventory", desc: "Admin only", granted: false },
+              { label: "Financials, Invoices & Stripe Refunds", desc: "Admin only", granted: false },
+              { label: "System Settings & Team", desc: "Admin only", granted: false },
+            ]
+          : [
+              { label: "Catalog & Bid Moderation", desc: "Review lots and live bidding activity", granted: true },
+              { label: "Financials, Invoices & Stripe Refunds", desc: "Admin only", granted: false },
+              { label: "System Settings & Team", desc: "Admin only", granted: false },
+            ]
+
+    return (
+      <div className="space-y-5 font-sans text-zinc-900 pb-16">
+        {/* Compact Staff Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-200/80 pb-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <Link
+              href="/admin/settings"
+              className="p-2 bg-white border border-zinc-200 hover:bg-zinc-50 rounded-xl transition-colors text-zinc-500 hover:text-zinc-900 shrink-0"
+              title="Back to Settings & Team"
+            >
+              <ArrowLeft size={17} />
+            </Link>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-xl md:text-2xl font-black tracking-tight text-zinc-900 truncate">
+                  {record.full_name || "Team Member"}
+                </h1>
+                <span
+                  className={cn(
+                    "inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-black border uppercase tracking-wider",
+                    record.role === "admin"
+                      ? "bg-zinc-900 text-white border-zinc-950"
+                      : record.role === "logistics"
+                        ? "bg-teal-50 text-teal-700 border-teal-200"
+                        : "bg-blue-50 text-blue-700 border-blue-200"
+                  )}
+                >
+                  {record.role}
+                </span>
+              </div>
+              <p className="text-[11px] font-medium text-zinc-400 mt-0.5">
+                Internal Team Account • Added{" "}
+                {record.created_at ? format(new Date(record.created_at), "MMM d, yyyy") : "Unknown"}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setIsEditOpen(true)}
+            className="px-4 py-2 bg-zinc-900 hover:bg-primary text-white rounded-xl text-xs font-bold shadow-sm transition-all inline-flex items-center gap-1.5 self-start sm:self-auto"
+          >
+            <Edit size={14} /> Edit Role & Details
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          {/* Left: Staff Identity & Session */}
+          <div className="lg:col-span-5 bg-white border border-zinc-200 rounded-2xl p-5 shadow-sm space-y-4">
+            <h2 className="text-[10px] font-black uppercase tracking-widest text-zinc-400 flex items-center gap-1.5">
+              <User size={13} className="text-primary" /> Staff Identity
+            </h2>
+            <div className="space-y-3 text-xs">
+              <div className="flex items-center justify-between gap-2 py-2 border-b border-zinc-100">
+                <span className="text-zinc-400 font-semibold">Email</span>
+                <button
+                  type="button"
+                  onClick={() => copyToClipboard("Email", record.email)}
+                  className="font-bold text-zinc-800 hover:text-primary inline-flex items-center gap-1 truncate"
+                >
+                  {record.email || "—"}
+                  {copiedField === "Email" ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} className="text-zinc-300" />}
+                </button>
+              </div>
+              <div className="flex items-center justify-between gap-2 py-2 border-b border-zinc-100">
+                <span className="text-zinc-400 font-semibold">Phone</span>
+                <span className="font-bold text-zinc-800">{record.phone || "Not set"}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2 py-2 border-b border-zinc-100">
+                <span className="text-zinc-400 font-semibold">Account ID</span>
+                <button
+                  type="button"
+                  onClick={() => copyToClipboard("User ID", record.id)}
+                  className="font-mono text-[11px] font-bold text-zinc-600 hover:text-primary inline-flex items-center gap-1"
+                >
+                  {record.id.slice(0, 12)}…
+                  {copiedField === "User ID" ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} className="text-zinc-300" />}
+                </button>
+              </div>
+              <div className="flex items-center justify-between gap-2 py-2">
+                <span className="text-zinc-400 font-semibold">Last Sign-In</span>
+                <span className="font-bold text-zinc-700">
+                  {record.last_sign_in_at
+                    ? formatDistanceToNow(new Date(record.last_sign_in_at), { addSuffix: true })
+                    : "Never"}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Permissions & Access Scope */}
+          <div className="lg:col-span-7 bg-white border border-zinc-200 rounded-2xl p-5 shadow-sm space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-[10px] font-black uppercase tracking-widest text-zinc-400 flex items-center gap-1.5">
+                <Shield size={13} className="text-primary" /> Role Permissions &amp; Access Scope
+              </h2>
+              <span className="text-[10px] font-bold uppercase text-zinc-400">
+                Role: <strong className="text-zinc-800">{record.role}</strong>
+              </span>
+            </div>
+
+            <div className="divide-y divide-zinc-100">
+              {permissions.map((perm) => (
+                <div key={perm.label} className="py-3 flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold text-zinc-900">{perm.label}</p>
+                    <p className="text-[11px] text-zinc-400 mt-0.5">{perm.desc}</p>
+                  </div>
+                  <span
+                    className={cn(
+                      "px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider border shrink-0",
+                      perm.granted
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        : "bg-zinc-100 text-zinc-400 border-zinc-200"
+                    )}
+                  >
+                    {perm.granted ? "Allowed" : "Restricted"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {editAccountModal}
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-6 font-sans text-zinc-900 pb-20">
       {/* Top Bar */}
@@ -848,123 +1123,7 @@ export const UserShow = () => {
       </div>
 
       {/* Quick Edit Access Modal */}
-      <Modal
-        isOpen={isEditOpen}
-        onClose={() => !saving && setIsEditOpen(false)}
-        title="Edit Account & Access"
-        maxWidth="max-w-lg"
-      >
-        <form key={record.id} onSubmit={handleEditSubmit} className="p-6 space-y-4 font-sans not-italic text-zinc-900">
-          {/* Read-only Email + Billing Status Strip */}
-          <div className="bg-zinc-50 px-3.5 py-2.5 rounded-xl border border-zinc-200/70 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-2 min-w-0">
-              <Mail className="text-zinc-400 shrink-0" size={14} />
-              <span className="font-bold text-zinc-700 truncate">{record.email || "No email"}</span>
-            </div>
-            <span
-              className={cn(
-                "px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider border shrink-0",
-                record.default_payment_method_id
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                  : "bg-zinc-100 text-zinc-500 border-zinc-200"
-              )}
-            >
-              {record.default_payment_method_id ? "Card on File" : "No Card Saved"}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className={labelClasses}>Full Name</label>
-              <input
-                name="full_name"
-                defaultValue={record.full_name || ""}
-                required
-                className={inputClasses}
-                placeholder="John Doe"
-              />
-            </div>
-            <div>
-              <label className={labelClasses}>Phone</label>
-              <input
-                name="phone"
-                defaultValue={record.phone || ""}
-                className={inputClasses}
-                placeholder="+1 (703) 000-0000"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-3 pt-1">
-            <div>
-              <label className={labelClasses}>Street Address</label>
-              <input
-                name="address_line"
-                defaultValue={record.address_line || ""}
-                className={inputClasses}
-                placeholder="Street address"
-              />
-            </div>
-            <div className="grid grid-cols-3 gap-2.5">
-              <div>
-                <label className={labelClasses}>City</label>
-                <input name="city" defaultValue={record.city || ""} className={inputClasses} placeholder="Beltsville" />
-              </div>
-              <div>
-                <label className={labelClasses}>State</label>
-                <input name="state" defaultValue={record.state || ""} className={inputClasses} placeholder="MD" />
-              </div>
-              <div>
-                <label className={labelClasses}>ZIP</label>
-                <input name="zip_code" defaultValue={record.zip_code || ""} className={inputClasses} placeholder="20705" />
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3.5 pt-2 border-t border-zinc-100">
-            <div>
-              <label className={labelClasses}>Account Role</label>
-              <select name="role" defaultValue={record.role || "client"} required className={inputClasses}>
-                <option value="client">Customer (Client)</option>
-                <option value="logistics">Logistics Staff</option>
-                <option value="moderator">Moderator</option>
-                <option value="admin">Administrator</option>
-              </select>
-            </div>
-            <div>
-              <label className={labelClasses}>Verified Badge</label>
-              <select
-                name="is_verified"
-                defaultValue={record.is_verified ? "true" : "false"}
-                required
-                className={inputClasses}
-              >
-                <option value="true">Verified</option>
-                <option value="false">Unverified</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-zinc-100">
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => setIsEditOpen(false)}
-              className="px-4 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-600 text-xs font-bold transition-all"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="px-5 py-2 rounded-xl bg-zinc-900 hover:bg-primary text-white text-xs font-bold inline-flex items-center gap-1.5 transition-all active:scale-95 shadow-sm disabled:opacity-50"
-            >
-              {saving ? <Loader2 size={14} className="animate-spin" /> : <Shield size={14} />}
-              Save Changes
-            </button>
-          </div>
-        </form>
-      </Modal>
+      {editAccountModal}
     </div>
   )
 }

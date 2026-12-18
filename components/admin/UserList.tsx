@@ -554,13 +554,19 @@ export const UserList = ({
         )}
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left min-w-[820px]">
+          <table className={cn("w-full text-left", isTeam ? "min-w-[680px]" : "min-w-[820px]")}>
             <thead>
               <tr className="text-zinc-400 font-bold border-b border-zinc-100 bg-zinc-50/70 text-[10px] uppercase tracking-widest">
                 <th className="px-3.5 py-2.5">{isTeam ? "Team Member & Role" : "Customer"}</th>
                 <th className="px-3.5 py-2.5">Contact</th>
-                <th className="px-3.5 py-2.5">Status</th>
-                <th className="px-3.5 py-2.5">Activity</th>
+                {isTeam ? (
+                  <th className="px-3.5 py-2.5">Access Scope</th>
+                ) : (
+                  <>
+                    <th className="px-3.5 py-2.5">Status</th>
+                    <th className="px-3.5 py-2.5">Activity</th>
+                  </>
+                )}
                 <th className="px-3.5 py-2.5">
                   <button
                     type="button"
@@ -569,7 +575,7 @@ export const UserList = ({
                     }
                     className="inline-flex items-center gap-1 hover:text-zinc-900 transition-colors uppercase"
                   >
-                    Registered
+                    {isTeam ? "Added" : "Registered"}
                     <ArrowUpDown
                       size={11}
                       className={cn(
@@ -714,65 +720,69 @@ export const UserList = ({
                         </div>
                       </td>
 
-                      {/* 3. Verification & Payment Status */}
-                      <td className="px-3.5 py-2 whitespace-nowrap">
-                        {isStaff ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-500 font-bold text-[9px] uppercase tracking-wider">
-                            <Shield size={11} /> Staff
+                      {/* 3 & 4. Access Scope (Team) OR Status + Activity (Customers) */}
+                      {isTeam ? (
+                        <td className="px-3.5 py-2 whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-zinc-50 text-zinc-600 border border-zinc-200/70 font-semibold text-[10px]">
+                            <Shield size={11} className="text-primary" />
+                            {profile.role === "admin"
+                              ? "Full Platform Control"
+                              : profile.role === "logistics"
+                                ? "Warehouse & Gate Pass"
+                                : "Catalog Moderation"}
                           </span>
-                        ) : (
-                          <div className="flex flex-col items-start gap-0.5">
-                            {profile.is_verified ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/70 font-bold text-[9px] uppercase tracking-wider">
-                                <BadgeCheck size={11} /> Verified
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200/70 font-bold text-[9px] uppercase tracking-wider">
-                                <ShieldAlert size={11} /> Setup Needed
-                              </span>
-                            )}
-                            {profile.default_payment_method_id && (
-                              <span className="inline-flex items-center gap-1 text-[9px] font-semibold text-zinc-500 pl-0.5">
-                                <CreditCard size={10} className="text-primary" /> Card on file
-                              </span>
-                            )}
-                          </div>
-                        )}
-                      </td>
+                        </td>
+                      ) : (
+                        <>
+                          <td className="px-3.5 py-2 whitespace-nowrap">
+                            <div className="flex flex-col items-start gap-0.5">
+                              {profile.is_verified ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/70 font-bold text-[9px] uppercase tracking-wider">
+                                  <BadgeCheck size={11} /> Verified
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200/70 font-bold text-[9px] uppercase tracking-wider">
+                                  <ShieldAlert size={11} /> Setup Needed
+                                </span>
+                              )}
+                              {profile.default_payment_method_id && (
+                                <span className="inline-flex items-center gap-1 text-[9px] font-semibold text-zinc-500 pl-0.5">
+                                  <CreditCard size={10} className="text-primary" /> Card on file
+                                </span>
+                              )}
+                            </div>
+                          </td>
 
-                      {/* 4. Bidding & Purchase Activity */}
-                      <td className="px-3.5 py-2 whitespace-nowrap">
-                        {isStaff ? (
-                          <span className="text-[11px] text-zinc-300">—</span>
-                        ) : (
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              className={cn(
-                                "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold border",
-                                bidCount > 0
-                                  ? "bg-teal-50/70 text-teal-700 border-teal-100"
-                                  : "bg-zinc-50 text-zinc-400 border-zinc-100"
-                              )}
-                              title={`${bidCount} bid(s) placed`}
-                            >
-                              <Gavel size={11} />
-                              {bidCount}
-                            </span>
-                            <span
-                              className={cn(
-                                "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold border",
-                                saleCount > 0
-                                  ? "bg-blue-50 text-secondary border-blue-100"
-                                  : "bg-zinc-50 text-zinc-400 border-zinc-100"
-                              )}
-                              title={`${saleCount} invoice(s)`}
-                            >
-                              <FileText size={11} />
-                              {saleCount}
-                            </span>
-                          </div>
-                        )}
-                      </td>
+                          <td className="px-3.5 py-2 whitespace-nowrap">
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className={cn(
+                                  "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold border",
+                                  bidCount > 0
+                                    ? "bg-teal-50/70 text-teal-700 border-teal-100"
+                                    : "bg-zinc-50 text-zinc-400 border-zinc-100"
+                                )}
+                                title={`${bidCount} bid(s) placed`}
+                              >
+                                <Gavel size={11} />
+                                {bidCount}
+                              </span>
+                              <span
+                                className={cn(
+                                  "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold border",
+                                  saleCount > 0
+                                    ? "bg-blue-50 text-secondary border-blue-100"
+                                    : "bg-zinc-50 text-zinc-400 border-zinc-100"
+                                )}
+                                title={`${saleCount} invoice(s)`}
+                              >
+                                <FileText size={11} />
+                                {saleCount}
+                              </span>
+                            </div>
+                          </td>
+                        </>
+                      )}
 
                       {/* 5. Registered */}
                       <td className="px-3.5 py-2 whitespace-nowrap">

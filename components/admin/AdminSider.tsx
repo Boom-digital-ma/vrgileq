@@ -119,16 +119,17 @@ export const AdminSider = ({ isOpen, onClose }: { isOpen?: boolean, onClose?: ()
         isOpen ? "translate-x-0" : "-translate-x-full"
       )}>
         {/* Brand */}
-        <div className="px-5 py-5 flex items-center justify-between border-b border-zinc-100">
-          <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 bg-zinc-900 rounded-xl flex items-center justify-center shadow-sm">
-                  <Package className="text-white h-4 w-4" />
-              </div>
-              <div className="flex flex-col">
-                  <span className="font-black uppercase tracking-tighter text-zinc-900 text-base leading-none italic">Virginia</span>
-                  <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-[0.2em] mt-0.5">Liquidation</span>
-              </div>
-          </div>
+        <div className="px-4 py-4 flex items-center justify-between border-b border-zinc-100">
+          <Link href="/admin" onClick={onClose} className="flex items-center gap-2.5 min-w-0 group">
+            <img
+              src="/images/logo-virginia-transparent.png"
+              alt="Virginia Liquidation"
+              className="h-9 w-auto object-contain shrink-0"
+            />
+            <span className="px-1.5 py-0.5 rounded-md bg-zinc-900 text-primary text-[8px] font-black uppercase tracking-widest shrink-0">
+              Admin
+            </span>
+          </Link>
           {/* Mobile Close Button */}
           <button onClick={onClose} className="lg:hidden p-2 text-zinc-400 hover:text-zinc-900">
             <LogOut className="rotate-180" size={18} />
