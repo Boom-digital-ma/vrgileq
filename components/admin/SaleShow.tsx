@@ -13,12 +13,22 @@ import {
   Loader2,
   Shield,
   Mail,
+  ExternalLink,
+  RefreshCw,
+  AlertTriangle,
 } from "lucide-react"
 import { useParams } from "next/navigation"
 import { cn, formatEventDate } from "@/lib/utils"
-import { updateSaleStatus, refundSale, refundSaleItem, sendInvoiceEmailAction } from "@/app/actions/sales"
+import {
+  updateSaleStatus,
+  refundSale,
+  refundSaleItem,
+  sendInvoiceEmailAction,
+  getSaleStripeLedger,
+  SaleStripeLedger,
+} from "@/app/actions/sales"
 import { toast } from "sonner"
-import { useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import PickupScheduler from "@/components/auction/PickupScheduler"
 
@@ -29,6 +39,29 @@ export const SaleShow = () => {
   const [refunding, setRefunding] = useState(false)
   const [loadingItems, setLoadingItems] = useState<Record<string, boolean>>({})
   const [sendingEmail, setSendingEmail] = useState(false)
+  const [stripeLedger, setStripeLedger] = useState<SaleStripeLedger | null>(null)
+  const [ledgerLoading, setLedgerLoading] = useState(false)
+  const [ledgerError, setLedgerError] = useState<string | null>(null)
+
+  const loadStripeLedger = useCallback(async (saleId: string) => {
+    setLedgerLoading(true)
+    setLedgerError(null)
+    try {
+      const res = await getSaleStripeLedger(saleId)
+      if (res.error) setLedgerError(res.error)
+      else if (res.data) setStripeLedger(res.data)
+    } catch (err: any) {
+      setLedgerError(err?.message || "Failed to load Stripe transactions")
+    } finally {
+      setLedgerLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (id && typeof id === "string") {
+      loadStripeLedger(id)
+    }
+  }, [id, loadStripeLedger])
 
   const result = useShow({
     resource: "sales",
@@ -71,6 +104,7 @@ export const SaleShow = () => {
     if (res.success) {
       toast.success("Refund issued successfully")
       query?.refetch()
+      if (typeof id === "string") loadStripeLedger(id)
     } else {
       toast.error("Refund failed: " + res.error)
     }
@@ -91,6 +125,7 @@ export const SaleShow = () => {
       if (res.success) {
         toast.success(`Refund of $${res.amount} issued for ${title}`)
         query?.refetch()
+        if (typeof id === "string") loadStripeLedger(id)
       } else {
         toast.error(res.error)
       }
@@ -357,6 +392,175 @@ export const SaleShow = () => {
                 </tbody>
               </table>
             </div>
+          </section>
+
+          {/* Live Stripe Transactions & Reconciliation */}
+          <section className="bg-white border border-zinc-200 rounded-2xl overflow-hidden shadow-sm">
+            <div className="px-4 py-2.5 border-b border-zinc-100 bg-zinc-50/70 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <CreditCard className="text-zinc-400" size={14} />
+                <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-700">
+                  Stripe Transactions (Live)
+                </h3>
+                {stripeLedger?.isTestMode && (
+                  <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[9px] font-black uppercase">
+                    Test Mode
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                disabled={ledgerLoading}
+                onClick={() => typeof id === "string" && loadStripeLedger(id)}
+                className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-zinc-500 hover:text-zinc-900 disabled:opacity-40"
+              >
+                <RefreshCw size={11} className={ledgerLoading ? "animate-spin" : ""} /> Refresh
+              </button>
+            </div>
+
+            {ledgerLoading && !stripeLedger ? (
+              <div className="p-6 text-center flex items-center justify-center gap-2 text-xs text-zinc-400">
+                <Loader2 size={14} className="animate-spin text-primary" /> Fetching live Stripe ledger...
+              </div>
+            ) : ledgerError ? (
+              <div className="p-4 text-xs text-rose-600 font-semibold">{ledgerError}</div>
+            ) : !stripeLedger || stripeLedger.transactions.length === 0 ? (
+              <div className="p-5 text-center text-xs text-zinc-400 font-medium">
+                No Stripe PaymentIntents linked to this invoice yet.
+              </div>
+            ) : (
+              <div className="divide-y divide-zinc-100">
+                {/* Summary Strip */}
+                <div className="grid grid-cols-3 gap-2 px-4 py-3 bg-zinc-50/40 text-xs">
+                  <div>
+                    <span className="text-[9px] font-black uppercase tracking-wider text-zinc-400 block">
+                      Total Charged
+                    </span>
+                    <span className="text-sm font-black tabular-nums text-zinc-900">
+                      ${stripeLedger.totals.totalCharged.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[9px] font-black uppercase tracking-wider text-zinc-400 block">
+                      Total Refunded
+                    </span>
+                    <span className="text-sm font-black tabular-nums text-rose-600">
+                      -${stripeLedger.totals.totalRefunded.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[9px] font-black uppercase tracking-wider text-zinc-400 block">
+                      Net on Stripe
+                    </span>
+                    <span className="text-sm font-black tabular-nums text-emerald-700">
+                      ${stripeLedger.totals.netOnStripe.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Discrepancy Warning if Stripe Net !== Invoice Net */}
+                {Math.abs(stripeLedger.totals.netOnStripe - (isVoid ? 0 : netCollected)) > 0.01 && (
+                  <div className="px-4 py-2.5 bg-amber-50 border-y border-amber-200/80 flex items-start gap-2 text-[11px] text-amber-800 font-semibold">
+                    <AlertTriangle size={14} className="text-amber-600 shrink-0 mt-0.5" />
+                    <span>
+                      Reconciliation notice: Net on Stripe is{" "}
+                      <strong>${stripeLedger.totals.netOnStripe.toFixed(2)}</strong> vs Invoice net{" "}
+                      <strong>${(isVoid ? 0 : netCollected).toFixed(2)}</strong>. Check unrefunded charges or holds below.
+                    </span>
+                  </div>
+                )}
+
+                {/* Individual Stripe PaymentIntents */}
+                {stripeLedger.transactions.map((tx) => {
+                  const statusLabel =
+                    tx.status === 'canceled'
+                      ? 'Released'
+                      : tx.status === 'requires_capture'
+                        ? 'Hold Active'
+                        : tx.amountRefunded >= tx.amountCharged && tx.amountCharged > 0
+                          ? 'Refunded'
+                          : tx.amountRefunded > 0
+                            ? 'Part. Refunded'
+                            : tx.status === 'succeeded'
+                              ? 'Succeeded'
+                              : tx.status
+                  const statusClass =
+                    tx.status === 'canceled'
+                      ? 'bg-zinc-100 text-zinc-600 border-zinc-200'
+                      : tx.status === 'requires_capture'
+                        ? 'bg-blue-50 text-blue-700 border-blue-200'
+                        : tx.amountRefunded >= tx.amountCharged && tx.amountCharged > 0
+                          ? 'bg-rose-50 text-rose-700 border-rose-200'
+                          : tx.amountRefunded > 0
+                            ? 'bg-amber-50 text-amber-700 border-amber-200'
+                            : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+
+                  return (
+                    <div key={tx.id} className="px-4 py-3 text-xs space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className={cn(
+                              "px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider border shrink-0",
+                              tx.role === 'hold'
+                                ? "bg-violet-50 text-violet-700 border-violet-200"
+                                : "bg-zinc-900 text-white border-zinc-900"
+                            )}
+                          >
+                            {tx.role === 'hold' ? 'Deposit Hold' : 'Invoice Charge'}
+                          </span>
+                          <span className={cn("px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider border shrink-0", statusClass)}>
+                            {statusLabel}
+                          </span>
+                          <a
+                            href={tx.dashboardUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="font-mono text-[11px] font-bold text-zinc-600 hover:text-primary inline-flex items-center gap-1 truncate"
+                          >
+                            {tx.id} <ExternalLink size={11} className="shrink-0" />
+                          </a>
+                        </div>
+
+                        <div className="text-right tabular-nums shrink-0">
+                          <span className="font-black text-zinc-900">
+                            ${(tx.amountCharged > 0 ? tx.amountCharged : tx.amountAuthorized).toFixed(2)}
+                          </span>
+                          {tx.amountRefunded > 0 && (
+                            <span className="text-[10px] font-bold text-rose-600 ml-1.5">
+                              (-${tx.amountRefunded.toFixed(2)})
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-zinc-400">
+                        <span>
+                          {tx.cardBrand && tx.cardLast4
+                            ? `${tx.cardBrand.toUpperCase()} •••• ${tx.cardLast4}`
+                            : 'Card'}{' '}
+                          • {formatEventDate(tx.createdAt)}
+                        </span>
+                        {tx.description && <span className="truncate max-w-[260px]">{tx.description}</span>}
+                      </div>
+
+                      {tx.refunds.length > 0 && (
+                        <div className="pl-3 border-l-2 border-rose-200 space-y-1 pt-0.5">
+                          {tx.refunds.map((rf) => (
+                            <div key={rf.id} className="flex items-center justify-between text-[10px] text-rose-600 font-semibold">
+                              <span className="font-mono">
+                                Refund {rf.id} • {formatEventDate(rf.createdAt)}
+                              </span>
+                              <span className="tabular-nums font-bold">-${rf.amount.toFixed(2)}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            )}
           </section>
 
           {/* Pickup Assignment (hidden when fully refunded / cancelled) */}

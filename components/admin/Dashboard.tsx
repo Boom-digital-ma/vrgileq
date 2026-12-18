@@ -162,7 +162,7 @@ export const Dashboard = () => {
   ).length
   const clientProfiles = profiles.filter((profile: any) => profile.role === "client")
   const cardOnFileProfiles = clientProfiles.filter(
-    (profile: any) => Boolean(profile.stripe_customer_id || profile.default_payment_method_id)
+    (profile: any) => Boolean(profile.default_payment_method_id)
   ).length
 
   // 4. Logistics (Exclude refunded & cancelled invoices from pickup denominator)

@@ -405,3 +405,158 @@ export async function sendInvoiceEmailAction(saleId: string) {
     return { error: err.message }
   }
 }
+
+export interface SaleStripeTransactionItem {
+  id: string
+  role: 'invoice' | 'hold'
+  status: string
+  amountAuthorized: number
+  amountCharged: number
+  amountRefunded: number
+  netOnStripe: number
+  cardBrand: string | null
+  cardLast4: string | null
+  createdAt: string
+  description: string | null
+  dashboardUrl: string
+  refunds: Array<{
+    id: string
+    amount: number
+    status: string | null
+    createdAt: string
+  }>
+}
+
+export interface SaleStripeLedger {
+  isTestMode: boolean
+  transactions: SaleStripeTransactionItem[]
+  totals: {
+    totalCharged: number
+    totalRefunded: number
+    netOnStripe: number
+  }
+}
+
+export async function getSaleStripeLedger(saleId: string): Promise<{ data?: SaleStripeLedger; error?: string }> {
+  try {
+    const authCheck = await verifyAdminUser()
+    if (authCheck.error) return { error: authCheck.error }
+
+    const adminSupabase = createAdminClient()
+
+    const { data: sale, error: saleErr } = await adminSupabase
+      .from('sales')
+      .select('id, event_id, winner_id, stripe_payment_intent_id')
+      .eq('id', saleId)
+      .single()
+
+    if (saleErr || !sale) return { error: 'Sale not found' }
+
+    const piEntries: Array<{ id: string; role: 'invoice' | 'hold' }> = []
+    if (sale.stripe_payment_intent_id) {
+      piEntries.push({ id: sale.stripe_payment_intent_id, role: 'invoice' })
+    }
+
+    if (sale.event_id && sale.winner_id) {
+      const { data: reg } = await adminSupabase
+        .from('event_registrations')
+        .select('stripe_payment_intent_id')
+        .eq('event_id', sale.event_id)
+        .eq('user_id', sale.winner_id)
+        .maybeSingle()
+
+      if (reg?.stripe_payment_intent_id && !piEntries.some((p) => p.id === reg.stripe_payment_intent_id)) {
+        piEntries.push({ id: reg.stripe_payment_intent_id, role: 'hold' })
+      }
+    }
+
+    const isTestMode = Boolean(process.env.STRIPE_SECRET_KEY?.startsWith('sk_test_'))
+    const dashboardBase = isTestMode
+      ? 'https://dashboard.stripe.com/test/payments'
+      : 'https://dashboard.stripe.com/payments'
+
+    if (piEntries.length === 0) {
+      return {
+        data: {
+          isTestMode,
+          transactions: [],
+          totals: { totalCharged: 0, totalRefunded: 0, netOnStripe: 0 },
+        },
+      }
+    }
+
+    const Stripe = (await import('stripe')).default
+    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
+      apiVersion: '2026-01-28.clover',
+    })
+
+    const transactions: SaleStripeTransactionItem[] = []
+
+    for (const entry of piEntries) {
+      try {
+        const [pi, refundsList] = await Promise.all([
+          stripe.paymentIntents.retrieve(entry.id, {
+            expand: ['latest_charge', 'payment_method'],
+          }),
+          stripe.refunds.list({ payment_intent: entry.id, limit: 20 }),
+        ])
+
+        const latestCharge =
+          pi.latest_charge && typeof pi.latest_charge !== 'string' ? pi.latest_charge : null
+        const pm =
+          pi.payment_method && typeof pi.payment_method !== 'string' ? pi.payment_method : null
+
+        const amountAuthorized = Math.round(pi.amount || 0) / 100
+        const amountCharged = Math.round(pi.amount_received || 0) / 100
+        const amountRefunded = Math.round(latestCharge?.amount_refunded || 0) / 100
+        const netOnStripe = Math.max(0, Math.round((amountCharged - amountRefunded) * 100) / 100)
+
+        const cardBrand =
+          latestCharge?.payment_method_details?.card?.brand || pm?.card?.brand || null
+        const cardLast4 =
+          latestCharge?.payment_method_details?.card?.last4 || pm?.card?.last4 || null
+
+        transactions.push({
+          id: pi.id,
+          role: entry.role,
+          status: pi.status,
+          amountAuthorized,
+          amountCharged,
+          amountRefunded,
+          netOnStripe,
+          cardBrand,
+          cardLast4,
+          createdAt: new Date(pi.created * 1000).toISOString(),
+          description: pi.description || null,
+          dashboardUrl: `${dashboardBase}/${pi.id}`,
+          refunds: (refundsList.data || []).map((r) => ({
+            id: r.id,
+            amount: Math.round(r.amount || 0) / 100,
+            status: r.status || null,
+            createdAt: new Date(r.created * 1000).toISOString(),
+          })),
+        })
+      } catch (piErr: any) {
+        console.warn(`Could not fetch Stripe PI ${entry.id}:`, piErr?.message)
+      }
+    }
+
+    const totalCharged =
+      Math.round(transactions.reduce((acc, t) => acc + t.amountCharged, 0) * 100) / 100
+    const totalRefunded =
+      Math.round(transactions.reduce((acc, t) => acc + t.amountRefunded, 0) * 100) / 100
+    const netOnStripe =
+      Math.round(transactions.reduce((acc, t) => acc + t.netOnStripe, 0) * 100) / 100
+
+    return {
+      data: {
+        isTestMode,
+        transactions,
+        totals: { totalCharged, totalRefunded, netOnStripe },
+      },
+    }
+  } catch (err: any) {
+    console.error('STRIPE LEDGER ERROR:', err?.message || err)
+    return { error: err?.message || 'Failed to load Stripe transactions' }
+  }
+}
