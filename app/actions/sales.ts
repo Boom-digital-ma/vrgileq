@@ -598,3 +598,160 @@ export async function getSaleStripeLedger(saleId: string): Promise<{ data?: Sale
     return { error: err?.message || 'Failed to load Stripe transactions' }
   }
 }
+
+function escapeCsvCell(val: unknown): string {
+  const str = val == null ? '' : String(val)
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`
+  }
+  return str
+}
+
+export async function exportSalesCsvAction(statusFilter?: string) {
+  try {
+    const authCheck = await verifyAdminUser()
+    if (authCheck.error) return { error: authCheck.error }
+
+    const adminSupabase = createAdminClient()
+
+    let query = adminSupabase
+      .from('sales')
+      .select(`
+        id,
+        invoice_number,
+        created_at,
+        status,
+        hammer_price,
+        buyers_premium_rate,
+        buyers_premium_amount,
+        tax_rate,
+        tax_amount,
+        total_amount,
+        refunded_amount,
+        collected_at,
+        stripe_payment_intent_id,
+        winner:profiles(full_name, email),
+        event:auction_events(title),
+        sale_items(id, status)
+      `)
+      .order('created_at', { ascending: false })
+
+    if (statusFilter && statusFilter !== 'all') {
+      query = query.eq('status', statusFilter)
+    }
+
+    const { data: rows, error } = await query
+    if (error) throw error
+
+    const headers = [
+      'Invoice #',
+      'Date (UTC)',
+      'Event',
+      'Customer',
+      'Email',
+      'Status',
+      'Active Items',
+      'Hammer Price ($)',
+      'BP Rate (%)',
+      'Buyer Premium ($)',
+      'Tax Rate (%)',
+      'Sales Tax ($)',
+      'Invoice Total ($)',
+      'Refunded ($)',
+      'Net Collected ($)',
+      'Collected At',
+      'Stripe PaymentIntent',
+    ]
+
+    let sumHammer = 0
+    let sumBp = 0
+    let sumTax = 0
+    let sumTotal = 0
+    let sumRefunded = 0
+    let sumNet = 0
+
+    const csvLines = [headers.map(escapeCsvCell).join(',')]
+
+    for (const s of rows || []) {
+      const hammer = Number(s.hammer_price || 0)
+      const bp = Number(s.buyers_premium_amount || 0)
+      const tax = Number(s.tax_amount || 0)
+      const total = Number(s.total_amount || 0)
+      const refunded = Number(s.refunded_amount || 0)
+      const isVoid = s.status === 'cancelled' || s.status === 'refunded'
+      const net = isVoid ? 0 : Math.max(0, Math.round((total - refunded) * 100) / 100)
+
+      if (s.status === 'paid') {
+        sumHammer += hammer
+        sumBp += bp
+        sumTax += tax
+        sumTotal += total
+        sumRefunded += refunded
+        sumNet += net
+      }
+
+      const winner = Array.isArray(s.winner) ? s.winner[0] : s.winner
+      const event = Array.isArray(s.event) ? s.event[0] : s.event
+      const activeItemsCount = (s.sale_items || []).filter((i: any) => i.status !== 'refunded').length
+
+      csvLines.push(
+        [
+          s.invoice_number || s.id.slice(0, 8),
+          s.created_at ? new Date(s.created_at).toISOString() : '',
+          event?.title || '',
+          winner?.full_name || '',
+          winner?.email || '',
+          s.status || '',
+          activeItemsCount,
+          hammer.toFixed(2),
+          Number(s.buyers_premium_rate || 0).toFixed(2),
+          bp.toFixed(2),
+          Number(s.tax_rate || 0).toFixed(2),
+          tax.toFixed(2),
+          total.toFixed(2),
+          refunded.toFixed(2),
+          net.toFixed(2),
+          s.collected_at ? new Date(s.collected_at).toISOString() : '',
+          s.stripe_payment_intent_id || '',
+        ]
+          .map(escapeCsvCell)
+          .join(',')
+      )
+    }
+
+    // Add summary row for paid invoices (ready for accounting / tax filing)
+    csvLines.push(
+      [
+        'TOTALS (PAID ONLY)',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        sumHammer.toFixed(2),
+        '',
+        sumBp.toFixed(2),
+        '',
+        sumTax.toFixed(2),
+        sumTotal.toFixed(2),
+        sumRefunded.toFixed(2),
+        sumNet.toFixed(2),
+        '',
+        '',
+      ]
+        .map(escapeCsvCell)
+        .join(',')
+    )
+
+    return {
+      success: true,
+      csv: csvLines.join('\n'),
+      count: rows?.length || 0,
+      filename: `virginia-sales-${statusFilter && statusFilter !== 'all' ? statusFilter : 'all'}-${new Date().toISOString().slice(0, 10)}.csv`,
+    }
+  } catch (err: any) {
+    console.error('EXPORT SALES CSV ERROR:', err?.message || err)
+    return { error: err?.message || 'Failed to export CSV' }
+  }
+}

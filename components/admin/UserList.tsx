@@ -32,6 +32,7 @@ import {
 import { cn } from "@/lib/utils"
 import { useMemo, useState } from "react"
 import { Modal, ConfirmModal } from "./Modal"
+import { EmailCampaignModal } from "./EmailCampaignModal"
 import { adminCreateUser, adminUpdateUser } from "@/app/actions/users"
 import { toast } from "sonner"
 import {
@@ -189,6 +190,7 @@ export const UserList = ({
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+  const [isCampaignOpen, setIsCampaignOpen] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [selectedProfile, setSelectedProfile] = useState<any>(null)
   const [loading, setLoading] = useState(false)
@@ -356,12 +358,23 @@ export const UserList = ({
                   : "Name (A–Z)"}
           </span>
         </div>
-        <button
-          onClick={() => setIsCreateOpen(true)}
-          className="bg-zinc-900 hover:bg-zinc-800 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-sm active:scale-95 transition-all flex items-center gap-1.5 self-start sm:self-auto"
-        >
-          <Plus size={15} /> {isTeam ? "Add Team Member" : "Add Customer"}
-        </button>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          {!isTeam && (
+            <button
+              type="button"
+              onClick={() => setIsCampaignOpen(true)}
+              className="bg-white hover:bg-zinc-50 text-zinc-800 border border-zinc-200 px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm active:scale-95 transition-all flex items-center gap-1.5"
+            >
+              <Mail size={14} className="text-primary" /> Email Campaign
+            </button>
+          )}
+          <button
+            onClick={() => setIsCreateOpen(true)}
+            className="bg-zinc-900 hover:bg-zinc-800 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-sm active:scale-95 transition-all flex items-center gap-1.5"
+          >
+            <Plus size={15} /> {isTeam ? "Add Team Member" : "Add Customer"}
+          </button>
+        </div>
       </div>
 
       {/* Compact KPI Strip (Customers only) */}
@@ -881,6 +894,14 @@ export const UserList = ({
           )}
         </div>
       </div>
+
+      {/* EMAIL CAMPAIGN MODAL (Customers view) */}
+      {!isTeam && (
+        <EmailCampaignModal
+          isOpen={isCampaignOpen}
+          onClose={() => setIsCampaignOpen(false)}
+        />
+      )}
 
       {/* CREATE MODAL */}
       <Modal

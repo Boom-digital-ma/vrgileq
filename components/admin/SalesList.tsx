@@ -2,10 +2,14 @@
 
 import { useTable } from "@refinedev/core"
 import { cn, formatEventDateShort } from "@/lib/utils"
-import { Loader2, FileText, Eye, Package, ArrowLeft, ArrowRight } from "lucide-react"
+import { Loader2, FileText, Eye, Package, ArrowLeft, ArrowRight, Download } from "lucide-react"
 import Link from "next/link"
+import { useState } from "react"
+import { exportSalesCsvAction } from "@/app/actions/sales"
+import { toast } from "sonner"
 
 export const SalesList = () => {
+  const [exportingCsv, setExportingCsv] = useState(false)
   const result = useTable({
     resource: "sales",
     meta: {
@@ -59,9 +63,32 @@ export const SalesList = () => {
   const showingFrom = totalSales === 0 ? 0 : (activePage - 1) * pageSize + 1
   const showingTo = Math.min(activePage * pageSize, totalSales)
 
+  const handleExportCsv = async () => {
+    setExportingCsv(true)
+    try {
+      const res = await exportSalesCsvAction(currentStatus)
+      if (!res.success || !res.csv) {
+        toast.error(res.error || "Failed to export CSV")
+        return
+      }
+      const blob = new Blob(["\uFEFF" + res.csv], { type: "text/csv;charset=utf-8;" })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      a.href = url
+      a.download = res.filename || "sales-export.csv"
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+      toast.success(`Exported ${res.count} invoice(s) to CSV`)
+    } finally {
+      setExportingCsv(false)
+    }
+  }
+
   return (
     <div className="space-y-4 text-zinc-900 pb-10">
-      {/* Compact Header + Status Tabs inline */}
+      {/* Compact Header + Status Tabs + CSV Export inline */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-baseline gap-3">
           <h1 className="text-2xl font-black uppercase tracking-tight">Sales & Invoices</h1>
@@ -70,21 +97,34 @@ export const SalesList = () => {
           </span>
         </div>
 
-        <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-zinc-200 shadow-sm self-start sm:self-auto overflow-x-auto">
-          {["all", "pending", "paid", "refunded", "cancelled"].map((s) => (
-            <button
-              key={s}
-              onClick={() => handleStatusFilter(s)}
-              className={cn(
-                "px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap",
-                currentStatus === s
-                  ? "bg-zinc-900 text-white shadow-sm"
-                  : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50"
-              )}
-            >
-              {s}
-            </button>
-          ))}
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-zinc-200 shadow-sm overflow-x-auto">
+            {["all", "pending", "paid", "refunded", "cancelled"].map((s) => (
+              <button
+                key={s}
+                onClick={() => handleStatusFilter(s)}
+                className={cn(
+                  "px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap",
+                  currentStatus === s
+                    ? "bg-zinc-900 text-white shadow-sm"
+                    : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50"
+                )}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            disabled={exportingCsv}
+            onClick={handleExportCsv}
+            className="h-9 px-3.5 rounded-xl bg-white border border-zinc-200 hover:bg-zinc-900 hover:text-white text-zinc-800 text-[10px] font-black uppercase tracking-wider shadow-sm transition-all inline-flex items-center gap-1.5 disabled:opacity-50"
+            title="Export filtered invoices to CSV for accounting & tax filing"
+          >
+            {exportingCsv ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
+            Export CSV
+          </button>
         </div>
       </div>
 
