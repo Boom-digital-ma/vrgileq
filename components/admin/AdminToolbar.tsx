@@ -1,33 +1,64 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { LayoutDashboard, Gavel, Package, Users, BarChart3, Shield, ArrowRight, ExternalLink, Home } from "lucide-react";
+import { usePathname } from "next/navigation";
+import {
+  LayoutDashboard,
+  Calendar,
+  FileText,
+  Truck,
+  Users,
+  Settings,
+  Shield,
+  ArrowRight,
+  AlertTriangle,
+  Edit3,
+  X,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { cn } from "@/lib/utils";
 
 export default function AdminToolbar() {
-  const [profile, setProfile] = useState<any>(null);
+  const pathname = usePathname();
+  const isAdminRoute = Boolean(pathname?.startsWith("/admin"));
+
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
   const [stats, setStats] = useState({
-    activeAuctions: 0,
-    totalBids: 0
+    liveEvents: 0,
+    pendingInvoices: 0,
+    maintenanceMode: false,
   });
-  const [isVisible, setIsVisible] = useState(false);
-  const supabase = createClient();
+
+  const supabase = useMemo(() => createClient(), []);
 
   useEffect(() => {
-    let cancelled = false
+    if (isAdminRoute) return;
+    let cancelled = false;
 
     async function fetchStats() {
       try {
-        const [auctionsCount, bidsCount] = await Promise.all([
-          supabase.from('auctions').select('id', { count: 'exact', head: true }).eq('status', 'live'),
-          supabase.from('bids').select('id', { count: 'exact', head: true })
+        const [liveEventsRes, pendingInvoicesRes, settingsRes] = await Promise.all([
+          supabase
+            .from("auction_events")
+            .select("id", { count: "exact", head: true })
+            .eq("status", "live"),
+          supabase
+            .from("sales")
+            .select("id", { count: "exact", head: true })
+            .eq("status", "pending"),
+          supabase
+            .from("site_settings")
+            .select("maintenance_mode")
+            .eq("id", "global")
+            .maybeSingle(),
         ]);
+
         if (!cancelled) {
           setStats({
-            activeAuctions: auctionsCount.count || 0,
-            totalBids: bidsCount.count || 0
+            liveEvents: liveEventsRes.count || 0,
+            pendingInvoices: pendingInvoicesRes.count || 0,
+            maintenanceMode: Boolean(settingsRes.data?.maintenance_mode),
           });
         }
       } catch {
@@ -35,88 +66,172 @@ export default function AdminToolbar() {
       }
     }
 
-    async function getProfile(attempt = 0) {
+    async function checkAdmin(attempt = 0) {
       try {
-        const { data: { session }, error } = await supabase.auth.getSession();
+        const {
+          data: { session },
+          error,
+        } = await supabase.auth.getSession();
         if (error) throw error;
         const user = session?.user;
         if (user && !cancelled) {
           const { data } = await supabase
             .from("profiles")
-            .select("role, full_name")
+            .select("role")
             .eq("id", user.id)
             .single();
 
           if (data?.role === "admin" && !cancelled) {
-            setProfile(data);
-            setIsVisible(true);
+            setIsAdmin(true);
             fetchStats();
           }
         }
       } catch (err: any) {
         const isAbort =
-          err?.name === 'AbortError' ||
-          err?.message?.includes('AbortError') ||
-          err?.message?.includes('signal is aborted');
+          err?.name === "AbortError" ||
+          err?.message?.includes("AbortError") ||
+          err?.message?.includes("signal is aborted");
         if (isAbort && attempt < 2 && !cancelled) {
           await new Promise((r) => setTimeout(r, 150));
-          return getProfile(attempt + 1);
+          return checkAdmin(attempt + 1);
         }
       }
     }
 
-    getProfile();
+    checkAdmin();
     return () => {
       cancelled = true;
     };
-  }, [supabase]);
+  }, [supabase, isAdminRoute]);
 
-  if (!isVisible) return null;
+  const contextAction = useMemo(() => {
+    if (!pathname) return null;
+    const eventMatch = pathname.match(/^\/events\/([^/]+)$/);
+    if (eventMatch) {
+      return { label: "Manage Event", href: `/admin/events/${eventMatch[1]}` };
+    }
+    const auctionMatch = pathname.match(/^\/auctions\/([^/]+)$/);
+    if (auctionMatch) {
+      return { label: "Edit Lot", href: `/admin/auctions/edit/${auctionMatch[1]}` };
+    }
+    const profileMatch = pathname.match(/^\/profile\/([^/]+)$/);
+    if (profileMatch) {
+      return { label: "Customer Dossier", href: `/admin/users/${profileMatch[1]}` };
+    }
+    const saleMatch = pathname.match(/^\/(?:invoices|gate-pass)\/([^/]+)/);
+    if (saleMatch) {
+      return { label: "Open Invoice", href: `/admin/sales/${saleMatch[1]}` };
+    }
+    return null;
+  }, [pathname]);
+
+  if (isAdminRoute || !isAdmin || dismissed) return null;
+
+  const quickLinks = [
+    { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
+    { label: "Events", href: "/admin/events", icon: Calendar },
+    { label: "Invoices", href: "/admin/sales", icon: FileText },
+    { label: "Pickups", href: "/admin/logistics", icon: Truck },
+    { label: "Customers", href: "/admin/users", icon: Users },
+    { label: "Settings", href: "/admin/settings", icon: Settings },
+  ];
 
   return (
-    <div className="bg-secondary text-white py-2 px-4 sticky top-0 z-[100] shadow-xl border-b border-teal-500/30 backdrop-blur-md bg-secondary/95">
-      <div className="max-w-7xl mx-auto flex items-center justify-between">
-        <div className="flex items-center gap-6">
-          <div className="flex items-center gap-2 bg-teal-500/20 px-3 py-1 rounded-full border border-teal-500/30">
-            <Shield className="h-3.5 w-3.5 text-teal-400" />
-            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-teal-400">Admin Mode</span>
-          </div>
+    <div className="bg-zinc-950/95 text-white py-1.5 px-3 sm:px-4 sticky top-0 z-[100] border-b border-white/10 backdrop-blur-md print:hidden font-sans not-italic">
+      <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
+        {/* Left: Admin pill + Live Signals */}
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Link
+            href="/admin"
+            className="inline-flex items-center gap-1.5 bg-primary/15 text-primary px-2.5 py-1 rounded-lg border border-primary/30 text-[10px] font-black uppercase tracking-wider shrink-0 hover:bg-primary/25 transition-colors"
+          >
+            <Shield className="h-3 w-3" />
+            Admin
+          </Link>
 
-          <div className="hidden md:flex items-center gap-4 text-[10px] font-bold uppercase tracking-widest text-zinc-400">
-            <div className="flex items-center gap-2">
-                <Gavel className="h-3 w-3" />
-                <span>{stats.activeAuctions} Live Items</span>
-            </div>
-            <div className="h-3 w-px bg-zinc-700" />
-            <div className="flex items-center gap-2">
-                <BarChart3 className="h-3 w-3" />
-                <span>{stats.totalBids} Total Bids</span>
-            </div>
+          <div className="hidden lg:flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+            <Link
+              href="/admin/events"
+              className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
+            >
+              <span
+                className={
+                  stats.liveEvents > 0
+                    ? "h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"
+                    : "h-1.5 w-1.5 rounded-full bg-zinc-600"
+                }
+              />
+              {stats.liveEvents} Live
+            </Link>
+
+            {stats.pendingInvoices > 0 && (
+              <>
+                <span className="text-zinc-700">•</span>
+                <Link
+                  href="/admin/sales"
+                  className="inline-flex items-center gap-1 text-amber-400 hover:text-amber-300 transition-colors"
+                >
+                  <AlertTriangle size={11} />
+                  {stats.pendingInvoices} Pending
+                </Link>
+              </>
+            )}
+
+            {stats.maintenanceMode && (
+              <>
+                <span className="text-zinc-700">•</span>
+                <Link
+                  href="/admin/settings"
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30"
+                >
+                  Maintenance ON
+                </Link>
+              </>
+            )}
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <Link 
-            href="/" 
-            className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest bg-white/10 hover:bg-white/20 px-4 py-1.5 rounded-lg transition-all border border-white/5"
+        {/* Center/Right: Aligned Quick Links + Contextual Edit Button + Dismiss */}
+        <div className="flex items-center gap-1.5">
+          <nav className="hidden md:flex items-center gap-0.5">
+            {quickLinks.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider text-zinc-300 hover:text-white hover:bg-white/10 transition-all"
+              >
+                <item.icon size={12} className="text-zinc-400" />
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+
+          {contextAction ? (
+            <Link
+              href={contextAction.href}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-primary hover:bg-teal-400 text-zinc-950 text-[10px] font-black uppercase tracking-wider transition-all shrink-0"
+            >
+              <Edit3 size={11} />
+              {contextAction.label}
+              <ArrowRight size={11} />
+            </Link>
+          ) : (
+            <Link
+              href="/admin"
+              className="md:hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-primary hover:bg-teal-400 text-zinc-950 text-[10px] font-black uppercase tracking-wider transition-all shrink-0"
+            >
+              Dashboard <ArrowRight size={11} />
+            </Link>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setDismissed(true)}
+            title="Hide admin bar until next reload"
+            className="p-1 text-zinc-500 hover:text-white hover:bg-white/10 rounded-lg transition-colors ml-0.5"
           >
-            <Home size={14} />
-            Back to Website
-          </Link>
-          <Link 
-            href="/admin" 
-            className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest bg-white/10 hover:bg-white/20 px-4 py-1.5 rounded-lg transition-all border border-white/5"
-          >
-            <LayoutDashboard size={14} />
-            Dashboard
-          </Link>
-          <Link 
-            href="/admin/events" 
-            className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest bg-teal-500 text-secondary px-4 py-1.5 rounded-lg transition-all hover:bg-teal-400"
-          >
-            Manage Events
-            <ArrowRight size={14} />
-          </Link>
+            <X size={13} />
+          </button>
         </div>
       </div>
     </div>
