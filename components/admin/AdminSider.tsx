@@ -74,14 +74,7 @@ export const AdminSider = ({ isOpen, onClose }: { isOpen?: boolean, onClose?: ()
       roles: ["admin"],
       items: [
         { label: "Overview", route: "/admin", icon: LayoutDashboard, roles: ["admin"] },
-      ]
-    },
-    {
-      label: "Inventory Management",
-      roles: ["admin"],
-      items: [
         { label: "Auction Events", route: "/admin/events", icon: Calendar, roles: ["admin"] },
-        { label: "Lots Inventory", route: "/admin/auctions", icon: Package, roles: ["admin"] },
       ]
     },
     {
