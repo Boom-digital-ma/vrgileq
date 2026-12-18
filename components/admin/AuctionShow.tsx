@@ -43,7 +43,7 @@ export const AuctionShow = () => {
       <div className="p-16 text-center flex flex-col items-center gap-3">
         <Loader2 className="h-8 w-8 text-primary animate-spin" />
         <p className="text-zinc-400 font-bold uppercase tracking-widest text-[10px]">
-          Retrieving Asset Records...
+          Loading lot...
         </p>
       </div>
     )
@@ -94,7 +94,7 @@ export const AuctionShow = () => {
                 </button>
               ) : (
                 <span className="font-black uppercase tracking-wider text-zinc-500 px-2 py-0.5 bg-zinc-100 rounded">
-                  Standalone Asset
+                  Standalone Lot
                 </span>
               )}
               <span className="font-mono font-bold text-zinc-500">LOT #{lot.lot_number ?? '—'}</span>
@@ -181,11 +181,11 @@ export const AuctionShow = () => {
             <div className="flex items-center gap-2">
               <Info className="text-primary" size={14} />
               <h3 className="font-black uppercase tracking-widest text-[10px] text-zinc-500">
-                Asset Description
+                Description
               </h3>
             </div>
             <p className="text-xs text-zinc-600 leading-relaxed whitespace-pre-line">
-              {lot.description || "No extended description provided for this asset."}
+              {lot.description || "No description provided for this lot."}
             </p>
           </div>
 
@@ -276,7 +276,7 @@ export const AuctionShow = () => {
                   {bids.length === 0 && (
                     <tr>
                       <td colSpan={4} className="py-10 text-center text-zinc-400 text-xs font-semibold">
-                        No bids recorded for this asset yet.
+                        No bids placed on this lot yet.
                       </td>
                     </tr>
                   )}

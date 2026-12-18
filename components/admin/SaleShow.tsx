@@ -268,7 +268,7 @@ export const SaleShow = () => {
               <div className="flex items-center gap-2">
                 <User className="text-zinc-400" size={14} />
                 <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-700">
-                  Winner Details
+                  Customer
                 </h3>
               </div>
               {sale.winner?.id && (
@@ -289,7 +289,7 @@ export const SaleShow = () => {
               </div>
               <div className="text-zinc-600 space-y-0.5">
                 <p className="uppercase text-[9px] tracking-widest text-zinc-400 font-black">
-                  Dispatch Address
+                  Address
                 </p>
                 {sale.winner?.address_line || sale.winner?.city ? (
                   <>
@@ -313,7 +313,7 @@ export const SaleShow = () => {
               <div className="flex items-center gap-2">
                 <Package className="text-zinc-400" size={14} />
                 <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-700">
-                  Included Assets ({items.length})
+                  Won Lots ({items.length})
                 </h3>
               </div>
             </div>
@@ -385,7 +385,7 @@ export const SaleShow = () => {
                   {items.length === 0 && (
                     <tr>
                       <td colSpan={4} className="py-8 text-center text-zinc-400 font-semibold">
-                        No assets linked to this invoice.
+                        No lots linked to this invoice.
                       </td>
                     </tr>
                   )}
@@ -420,7 +420,7 @@ export const SaleShow = () => {
 
             {ledgerLoading && !stripeLedger ? (
               <div className="p-6 text-center flex items-center justify-center gap-2 text-xs text-zinc-400">
-                <Loader2 size={14} className="animate-spin text-primary" /> Fetching live Stripe ledger...
+                <Loader2 size={14} className="animate-spin text-primary" /> Loading Stripe transactions...
               </div>
             ) : ledgerError ? (
               <div className="p-4 text-xs text-rose-600 font-semibold">{ledgerError}</div>
@@ -597,7 +597,7 @@ export const SaleShow = () => {
         <div className="lg:col-span-4 space-y-4">
           <section className="bg-zinc-900 rounded-2xl p-5 text-white shadow-md relative overflow-hidden border border-white/5">
             <h3 className="text-[10px] font-black uppercase tracking-widest text-primary mb-4">
-              Financial Summary
+              Payment Summary
             </h3>
             <div className="space-y-2.5 text-xs">
               <div className="flex justify-between items-center">
@@ -651,7 +651,7 @@ export const SaleShow = () => {
 
           <section className="bg-white border border-zinc-200 rounded-2xl p-4 shadow-sm space-y-2.5">
             <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-400">
-              Internal Controls
+              Invoice Actions
             </h3>
             <div className="space-y-2">
               {sale.status === 'refunded' ? (

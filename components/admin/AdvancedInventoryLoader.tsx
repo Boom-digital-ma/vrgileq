@@ -358,7 +358,7 @@ export const AdvancedInventoryLoader = () => {
           </Link>
           <div className="min-w-0">
             <h1 className="text-xl md:text-2xl font-black uppercase tracking-tight">
-              ManyFastScan Sync & Sequence
+              Import Lots (ManyFastScan)
             </h1>
             <p className="text-[11px] font-bold text-primary truncate">
               Target Event: {event?.title || "Loading..."}
@@ -376,7 +376,7 @@ export const AdvancedInventoryLoader = () => {
           ) : (
             <Zap size={15} className="text-primary" />
           )}
-          {importLoading ? "Syncing..." : `Execute Sync (${orderedLots.length})`}
+          {importLoading ? "Importing..." : `Import ${orderedLots.length} Lots`}
         </button>
       </div>
 

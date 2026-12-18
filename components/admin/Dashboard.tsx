@@ -334,7 +334,7 @@ export const Dashboard = () => {
       subValue:
         pendingSales.length > 0
           ? `+$${pendingRevenue.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} pending (${pendingSales.length})`
-          : `${paidSales.length} settled invoice${paidSales.length === 1 ? "" : "s"}`,
+          : `${paidSales.length} paid invoice${paidSales.length === 1 ? "" : "s"}`,
       icon: DollarSign,
       color: "text-emerald-600",
       hex: "#059669",
@@ -388,7 +388,7 @@ export const Dashboard = () => {
       <div className="p-16 text-center flex flex-col items-center gap-3">
         <Activity className="h-8 w-8 text-primary animate-spin" />
         <p className="text-zinc-400 font-bold uppercase tracking-widest text-[10px]">
-          Syncing Real-time Intel...
+          Loading dashboard...
         </p>
       </div>
     )
@@ -401,7 +401,7 @@ export const Dashboard = () => {
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <h1 className="text-2xl font-black uppercase tracking-tight">Dashboard</h1>
           <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-widest">
-            Operational Overview
+            Overview
           </span>
         </div>
 
@@ -476,7 +476,7 @@ export const Dashboard = () => {
         <div className="bg-white border border-zinc-200 rounded-2xl p-4 shadow-sm">
           <div className="flex items-center justify-between gap-2 mb-3">
             <h2 className="text-[10px] font-black uppercase tracking-widest text-zinc-400 flex items-center gap-1.5">
-              <Radio size={13} className="text-primary" /> Events Radar
+              <Radio size={13} className="text-primary" /> Active &amp; Upcoming Events
             </h2>
             <Link
               href="/admin/events"
@@ -537,13 +537,13 @@ export const Dashboard = () => {
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-400 flex items-center gap-1.5">
-                <TrendingUp size={13} className="text-primary" /> Engagement Velocity
+                <TrendingUp size={13} className="text-primary" /> Bidding Activity
               </h3>
-              <p className="text-xs font-bold text-zinc-800 mt-0.5">Global Bid Volume (Last 7 Days)</p>
+              <p className="text-xs font-bold text-zinc-800 mt-0.5">Bids Placed (Last 7 Days)</p>
             </div>
             <div className="flex items-center gap-1.5">
               <div className="h-2.5 w-2.5 rounded-full bg-primary/20 border border-primary" />
-              <span className="text-[10px] font-bold text-zinc-500">Live Signals</span>
+              <span className="text-[10px] font-bold text-zinc-500">Daily Bids</span>
             </div>
           </div>
           <div className="h-[220px] w-full min-w-0">
@@ -572,9 +572,9 @@ export const Dashboard = () => {
         <div className="min-w-0 bg-white border border-zinc-200 rounded-2xl p-5 shadow-sm">
           <div className="mb-4">
             <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-400 flex items-center gap-1.5">
-              <Users size={13} className="text-primary" /> User Growth
+              <Users size={13} className="text-primary" /> New Customers
             </h3>
-            <p className="text-xs font-bold text-zinc-800 mt-0.5">Client Signups (Last 6 Months)</p>
+            <p className="text-xs font-bold text-zinc-800 mt-0.5">Signups (Last 6 Months)</p>
           </div>
           <div className="h-[220px] w-full min-w-0">
             <ResponsiveContainer width="100%" height={220} minWidth={0}>
@@ -661,7 +661,7 @@ export const Dashboard = () => {
         <div className="bg-white border border-zinc-200 rounded-2xl p-5 shadow-sm flex flex-col">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-400 flex items-center gap-1.5">
-              <Target size={13} className="text-amber-500" /> Top Participants
+              <Target size={13} className="text-amber-500" /> Top Bidders
             </h3>
             <span className="px-2 py-0.5 bg-zinc-100 text-zinc-600 text-[9px] font-black rounded-md uppercase">
               {topBiddersSubtitle}
@@ -702,7 +702,7 @@ export const Dashboard = () => {
                     )}
                   >
                     <ArrowUpRight size={10} />
-                    {bidder.mode === "live" ? "Live" : bidder.mode === "paid" ? "Settled" : "Top Bid"}
+                    {bidder.mode === "live" ? "Live" : bidder.mode === "paid" ? "Paid" : "Top Bid"}
                   </div>
                 </div>
               </Link>
@@ -718,7 +718,7 @@ export const Dashboard = () => {
             href="/admin/users"
             className="w-full mt-3 py-2 border border-zinc-200/80 rounded-xl text-[10px] font-black uppercase tracking-widest text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900 transition-colors flex items-center justify-center gap-1"
           >
-            All Profiles <ChevronRight size={12} />
+            All Customers <ChevronRight size={12} />
           </Link>
         </div>
 
@@ -728,7 +728,7 @@ export const Dashboard = () => {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Truck size={15} className="text-primary" />
-                <h3 className="text-[10px] font-black uppercase tracking-widest text-white">Fulfillment Velocity</h3>
+                <h3 className="text-[10px] font-black uppercase tracking-widest text-white">Pickup Progress</h3>
               </div>
               <span className="px-2 py-0.5 rounded bg-white/10 text-[9px] font-black uppercase text-primary border border-primary/20">
                 Active Orders
@@ -766,7 +766,7 @@ export const Dashboard = () => {
             href="/admin/logistics"
             className="relative z-10 mt-4 py-2 bg-white/10 hover:bg-white/15 rounded-xl text-[10px] font-black uppercase tracking-widest text-white/80 flex items-center justify-center gap-1 transition-colors"
           >
-            Open Logistics <ChevronRight size={12} />
+            Manage Pickups <ChevronRight size={12} />
           </Link>
         </div>
       </div>
@@ -776,7 +776,7 @@ export const Dashboard = () => {
         <div className="px-4 py-3 border-b border-zinc-100 bg-zinc-50/70 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Activity size={15} className="text-primary" />
-            <h2 className="text-xs font-black uppercase tracking-wider">Live Intelligence Stream</h2>
+            <h2 className="text-xs font-black uppercase tracking-wider">Recent Bids</h2>
           </div>
           <div className="flex items-center gap-2">
             <Link
@@ -786,8 +786,15 @@ export const Dashboard = () => {
               All Bids →
             </Link>
             <div className="flex items-center gap-1.5 px-2.5 py-0.5 bg-white border border-zinc-200 rounded-full">
-              <div className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="text-[9px] font-bold uppercase text-zinc-600 tracking-wider">Real-time</span>
+              <div
+                className={cn(
+                  "h-1.5 w-1.5 rounded-full",
+                  liveEventCount > 0 ? "bg-emerald-500 animate-pulse" : "bg-zinc-300"
+                )}
+              />
+              <span className="text-[9px] font-bold uppercase text-zinc-600 tracking-wider">
+                {liveEventCount > 0 ? "Live" : "Real-time"}
+              </span>
             </div>
           </div>
         </div>
@@ -805,7 +812,7 @@ export const Dashboard = () => {
                           #{bid.auctions?.lot_number || "-"}
                         </span>
                         <span className="font-bold text-xs truncate max-w-[260px] group-hover:text-primary transition-colors">
-                          {bid.auctions?.title || "Unknown Asset"}
+                          {bid.auctions?.title || "Unknown Lot"}
                         </span>
                       </Link>
                     </td>

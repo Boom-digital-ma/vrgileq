@@ -209,7 +209,7 @@ export const UserList = ({
     }
     const res = await adminCreateUser(data)
     if (res.success) {
-      toast.success(isTeam ? "Team member provisioned successfully" : "Customer account created successfully")
+      toast.success(isTeam ? "Team member created successfully" : "Customer account created successfully")
       setIsCreateOpen(false)
       tableQuery?.refetch?.()
       ;(metricsResult as any)?.query?.refetch?.()
@@ -330,7 +330,7 @@ export const UserList = ({
     return (
       <div className="p-20 text-center flex flex-col items-center gap-4">
         <Loader2 className="h-10 w-10 text-primary animate-spin" />
-        <p className="text-zinc-400 font-bold uppercase tracking-widest text-[10px]">Syncing Directory...</p>
+        <p className="text-zinc-400 font-bold uppercase tracking-widest text-[10px]">Loading...</p>
       </div>
     )
   }
@@ -825,7 +825,7 @@ export const UserList = ({
                           <button
                             onClick={() => show("profiles", profile.id)}
                             className="p-1.5 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded-lg transition-all"
-                            title="View User Dossier"
+                            title="View Profile"
                           >
                             <Eye size={14} />
                           </button>
@@ -986,7 +986,7 @@ export const UserList = ({
               disabled={loading}
               className="bg-zinc-900 text-white px-8 py-3 rounded-xl text-sm font-bold flex items-center gap-2 hover:bg-zinc-800 transition-all active:scale-95 shadow-lg shadow-zinc-200"
             >
-              {loading ? <Loader2 size={18} className="animate-spin" /> : <><Save size={18} /> Provision Account</>}
+              {loading ? <Loader2 size={18} className="animate-spin" /> : <><Save size={18} /> Create Account</>}
             </button>
           </div>
         </form>

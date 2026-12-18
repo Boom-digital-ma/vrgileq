@@ -151,7 +151,7 @@ export const UserShow = () => {
       <div className="p-20 text-center flex flex-col items-center gap-4">
         <Loader2 className="h-9 w-9 text-primary animate-spin" />
         <p className="text-zinc-400 font-bold uppercase tracking-widest text-[10px]">
-          Assembling User Dossier...
+          Loading profile...
         </p>
       </div>
     )
@@ -166,7 +166,7 @@ export const UserShow = () => {
           href="/admin/users"
           className="px-5 py-2.5 bg-zinc-900 text-white rounded-xl text-xs font-bold"
         >
-          Back to User Registry
+          Back to Customers
         </Link>
       </div>
     )
@@ -489,7 +489,7 @@ export const UserShow = () => {
           <Link
             href="/admin/users"
             className="p-2.5 bg-white border border-zinc-200 hover:bg-zinc-50 rounded-xl transition-colors text-zinc-500 hover:text-zinc-900 shrink-0"
-            title="Back to User Registry"
+            title="Back to Customers"
           >
             <ArrowLeft size={18} />
           </Link>
@@ -678,7 +678,7 @@ export const UserShow = () => {
             {/* Account & Payment Metadata */}
             <div className="space-y-3 border-t border-zinc-100 pt-5">
               <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">
-                Account & Billing Readiness
+                Billing &amp; Account
               </p>
 
               <div className="bg-zinc-50 border border-zinc-100 rounded-2xl p-3.5 space-y-2.5 text-xs">
@@ -865,7 +865,7 @@ export const UserShow = () => {
                   ${totalSpent.toLocaleString(undefined, { maximumFractionDigits: 2 })}
                 </p>
                 <p className="text-[11px] font-medium text-white/50 mt-1">
-                  {sales.filter((s: any) => s.status === "paid").length} settled invoice(s)
+                  {sales.filter((s: any) => s.status === "paid").length} paid invoice(s)
                 </p>
               </div>
               <div className="absolute -bottom-6 -right-6 h-24 w-24 bg-primary/20 blur-2xl rounded-full" />
@@ -878,7 +878,7 @@ export const UserShow = () => {
               <div className="flex items-center gap-2.5">
                 <FileText size={18} className="text-zinc-400" />
                 <h3 className="text-xs font-black uppercase tracking-widest text-zinc-900">
-                  Invoices & Logistics ({sales.length})
+                  Invoices &amp; Pickups ({sales.length})
                 </h3>
               </div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">

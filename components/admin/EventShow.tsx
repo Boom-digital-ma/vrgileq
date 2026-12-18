@@ -357,7 +357,7 @@ export const EventShow = () => {
       <div className="p-16 text-center flex flex-col items-center gap-3">
         <Loader2 className="h-8 w-8 text-primary animate-spin" />
         <p className="text-zinc-400 font-bold uppercase tracking-widest text-[10px]">
-          Loading Event Registry...
+          Loading event...
         </p>
       </div>
     )
@@ -568,7 +568,7 @@ export const EventShow = () => {
         <div className="relative z-10 grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-0 md:divide-x divide-white/10">
           <div className="md:pr-5">
             <span className="text-[9px] font-black uppercase tracking-widest text-primary block">
-              Hammer Volume
+              Hammer Total
             </span>
             <span className="text-xl font-black tabular-nums">
               ${hammerTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -600,7 +600,7 @@ export const EventShow = () => {
           <div className="md:pl-5 flex flex-col justify-center gap-1.5">
             <div className="flex justify-between items-baseline">
               <span className="text-[9px] font-black uppercase tracking-widest text-zinc-400">
-                Clearance ({soldLots}/{totalEventLots})
+                Sold Lots ({soldLots}/{totalEventLots})
               </span>
               <span className="text-xs font-black text-primary">{soldRate}%</span>
             </div>

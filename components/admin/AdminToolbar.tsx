@@ -116,7 +116,7 @@ export default function AdminToolbar() {
     }
     const profileMatch = pathname.match(/^\/profile\/([^/]+)$/);
     if (profileMatch) {
-      return { label: "Customer Dossier", href: `/admin/users/${profileMatch[1]}` };
+      return { label: "Customer Profile", href: `/admin/users/${profileMatch[1]}` };
     }
     const saleMatch = pathname.match(/^\/(?:invoices|gate-pass)\/([^/]+)/);
     if (saleMatch) {

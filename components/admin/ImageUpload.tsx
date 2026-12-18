@@ -61,7 +61,7 @@ export const ImageUpload = ({ onUpload, defaultValues = [] }: ImageUploadProps) 
   return (
     <div className="space-y-4 font-sans text-zinc-900">
       <label className="text-[11px] font-black uppercase tracking-widest text-zinc-400 ml-1 mb-1 block font-sans">
-        Asset Gallery (First image is main)
+        Lot Photos (First image is main)
       </label>
       
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">

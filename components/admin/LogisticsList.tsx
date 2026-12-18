@@ -198,7 +198,7 @@ export const LogisticsList = () => {
               <tr className="text-zinc-400 font-bold border-b border-zinc-100 bg-zinc-50/70 text-[10px] uppercase tracking-widest">
                 <th className="px-3.5 py-2.5">Time Slot</th>
                 <th className="px-3.5 py-2.5">Customer / Contact</th>
-                <th className="px-3.5 py-2.5">Assets</th>
+                <th className="px-3.5 py-2.5">Lots</th>
                 <th className="px-3.5 py-2.5 text-right">Status & Action</th>
               </tr>
             </thead>
@@ -263,7 +263,7 @@ export const LogisticsList = () => {
                                   ? activeItems.length === 1
                                     ? activeItems[0].auction?.title
                                     : `${activeItems.length} items — ${activeItems[0].auction?.title}...`
-                                  : sale.auction?.title || "No Asset Linked"}
+                                  : sale.auction?.title || "No Lot Linked"}
                               </span>
                               {activeItems.length > 1 && (
                                 <span className="text-[10px] text-zinc-400 font-medium">

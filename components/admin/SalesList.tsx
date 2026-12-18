@@ -236,7 +236,7 @@ export const SalesList = () => {
               {sales.length === 0 && (
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-zinc-400 font-semibold">
-                    No sales found in the registry.
+                    No invoices found.
                   </td>
                 </tr>
               )}
