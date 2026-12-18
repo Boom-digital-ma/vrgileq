@@ -33,6 +33,7 @@ export default async function GatePassPage({ params }: GatePassPageProps) {
       ),
       sale_items (
         id,
+        status,
         auction_id,
         hammer_price,
         auction:auctions (
@@ -70,17 +71,27 @@ export default async function GatePassPage({ params }: GatePassPageProps) {
     return redirect('/profile')
   }
 
-  // 4. Verification Check: Must be PAID to have a gate pass
-  if (sale.status !== 'paid') {
+  // 4. Verification Check: Must be PAID with active balance to have a gate pass
+  const activeItems = (sale.sale_items || []).filter((item: any) => item.status !== 'refunded')
+  const netPaid = Math.max(0, Number(sale.total_amount || 0) - Number(sale.refunded_amount || 0))
+  const isVoid = sale.status === 'refunded' || sale.status === 'cancelled'
+
+  if (sale.status !== 'paid' || (sale.sale_items && sale.sale_items.length > 0 && activeItems.length === 0)) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6 bg-zinc-50">
         <div className="max-w-md w-full bg-white p-12 rounded-[48px] shadow-xl border border-zinc-100 text-center">
           <div className="h-20 w-20 bg-amber-50 rounded-[32px] flex items-center justify-center text-amber-500 mx-auto mb-8 border border-amber-100">
             <CheckCircle2 size={40} />
           </div>
-          <h1 className="text-2xl font-bold text-zinc-900 mb-4 uppercase tracking-tighter italic font-geist">Payment Required</h1>
+          <h1 className="text-2xl font-bold text-zinc-900 mb-4 uppercase tracking-tighter italic font-geist">
+            {isVoid ? 'Gate Pass Revoked' : 'Payment Required'}
+          </h1>
           <p className="text-zinc-500 text-sm mb-8 leading-relaxed">
-            Your Gate Pass will be generated automatically once your payment has been confirmed as <strong>PAID</strong>.
+            {isVoid ? (
+              <>This invoice has been <strong>{sale.status.toUpperCase()}</strong>. No warehouse pickup is authorized for this pass.</>
+            ) : (
+              <>Your Gate Pass will be generated automatically once your payment has been confirmed as <strong>PAID</strong>.</>
+            )}
           </p>
           <Link href={`/invoices/${sale.id}`} className="inline-block bg-zinc-900 text-white px-8 py-3 rounded-2xl font-bold text-xs uppercase tracking-widest shadow-lg">
             View Invoice
@@ -187,8 +198,8 @@ export default async function GatePassPage({ params }: GatePassPageProps) {
             <div>
               <h3 className="mb-4 border-b border-neutral-100 pb-2 text-[10px] font-black uppercase tracking-widest text-zinc-400">Authorized Assets</h3>
               <div className="space-y-4">
-                {sale.sale_items && sale.sale_items.length > 0 ? (
-                  sale.sale_items.map((item: any) => (
+                {activeItems.length > 0 ? (
+                  activeItems.map((item: any) => (
                     <div key={item.id} className="flex items-center gap-4">
                       <div className="h-20 w-20 rounded-2xl bg-zinc-50 border border-zinc-100 overflow-hidden shrink-0">
                          {item.auction?.image_url && <img src={item.auction.image_url} className="h-full w-full object-cover" />}
@@ -232,9 +243,9 @@ export default async function GatePassPage({ params }: GatePassPageProps) {
 
               {/* Total Summary on Gate Pass */}
               <div className="mt-6 flex items-center justify-between border-t border-zinc-100 pt-4">
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400">Total Paid (Clearence Amount)</p>
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400">Total Paid (Clearance Amount)</p>
                 <p className="text-2xl font-black text-emerald-600 font-geist italic tracking-tighter">
-                  ${Number(sale.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  ${netPaid.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </p>
               </div>
             </div>

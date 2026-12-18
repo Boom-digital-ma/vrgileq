@@ -16,7 +16,7 @@ export const LogisticsList = () => {
     resource: "sales",
     meta: {
       select:
-        "*, auction:auctions(title, lot_number), sale_items(id, auction:auctions(title, lot_number)), winner:profiles(full_name, phone), pickup_slot:pickup_slots(*)",
+        "*, auction:auctions(title, lot_number), sale_items(id, status, auction:auctions(title, lot_number)), winner:profiles(full_name, phone), pickup_slot:pickup_slots(*)",
     },
     filters: {
       permanent: [{ field: "status", operator: "eq", value: "paid" }],
@@ -166,27 +166,32 @@ export const LogisticsList = () => {
                     </td>
 
                     <td className="px-3.5 py-2.5">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="px-2 py-1 bg-zinc-100 rounded-md border border-zinc-200/70 text-[10px] font-mono font-bold text-zinc-600 shrink-0">
-                          {sale.sale_items && sale.sale_items.length > 0
-                            ? `#${sale.sale_items[0].auction?.lot_number}${sale.sale_items.length > 1 ? "+" : ""}`
-                            : `#${sale.auction?.lot_number || "—"}`}
-                        </span>
-                        <div className="min-w-0">
-                          <span className="font-bold text-zinc-900 truncate block max-w-[260px]">
-                            {sale.sale_items && sale.sale_items.length > 0
-                              ? sale.sale_items.length === 1
-                                ? sale.sale_items[0].auction?.title
-                                : `${sale.sale_items.length} items — ${sale.sale_items[0].auction?.title}...`
-                              : sale.auction?.title || "No Asset Linked"}
-                          </span>
-                          {sale.sale_items && sale.sale_items.length > 1 && (
-                            <span className="text-[10px] text-zinc-400 font-medium">
-                              Lots: {sale.sale_items.map((i: any) => i.auction?.lot_number).join(", ")}
+                      {(() => {
+                        const activeItems = (sale.sale_items || []).filter((i: any) => i.status !== "refunded")
+                        return (
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="px-2 py-1 bg-zinc-100 rounded-md border border-zinc-200/70 text-[10px] font-mono font-bold text-zinc-600 shrink-0">
+                              {activeItems.length > 0
+                                ? `#${activeItems[0].auction?.lot_number}${activeItems.length > 1 ? "+" : ""}`
+                                : `#${sale.auction?.lot_number || "—"}`}
                             </span>
-                          )}
-                        </div>
-                      </div>
+                            <div className="min-w-0">
+                              <span className="font-bold text-zinc-900 truncate block max-w-[260px]">
+                                {activeItems.length > 0
+                                  ? activeItems.length === 1
+                                    ? activeItems[0].auction?.title
+                                    : `${activeItems.length} items — ${activeItems[0].auction?.title}...`
+                                  : sale.auction?.title || "No Asset Linked"}
+                              </span>
+                              {activeItems.length > 1 && (
+                                <span className="text-[10px] text-zinc-400 font-medium">
+                                  Lots: {activeItems.map((i: any) => i.auction?.lot_number).join(", ")}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        )
+                      })()}
                     </td>
 
                     <td className="px-3.5 py-2.5 text-right whitespace-nowrap">

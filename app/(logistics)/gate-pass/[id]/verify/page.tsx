@@ -37,6 +37,7 @@ export default async function VerifyGatePass({ params }: VerifyGatePassProps) {
       status,
       collected_at,
       total_amount,
+      refunded_amount,
       winner:profiles (
         full_name
       ),
@@ -45,6 +46,8 @@ export default async function VerifyGatePass({ params }: VerifyGatePassProps) {
         location
       ),
       sale_items (
+        id,
+        status,
         auction:auctions (
           lot_number,
           title
@@ -68,11 +71,14 @@ export default async function VerifyGatePass({ params }: VerifyGatePassProps) {
     )
   }
 
-  const isPaid = sale.status === 'paid'
+  const activeItems = (sale.sale_items || []).filter((item: any) => item.status !== 'refunded')
+  const isVoid = sale.status === 'refunded' || sale.status === 'cancelled'
+  const isPaid = sale.status === 'paid' && (sale.sale_items?.length ? activeItems.length > 0 : true)
   const isCollected = !!sale.collected_at
 
   // Masking name for public verification (Privacy)
-  const nameParts = (sale.winner as any).full_name.split(' ')
+  const rawName = ((sale.winner as any)?.full_name || 'Buyer').trim()
+  const nameParts = rawName.split(/\s+/).filter(Boolean)
   const maskedName = nameParts.map((p: string) => p[0] + '***').join(' ')
 
   return (
@@ -89,7 +95,11 @@ export default async function VerifyGatePass({ params }: VerifyGatePassProps) {
               {isPaid ? <CheckCircle2 size={40} /> : <XCircle size={40} />}
             </div>
             <h1 className="text-3xl font-black uppercase tracking-tighter leading-none mb-2">
-              {isPaid ? (isCollected ? "COLLECTED" : "VALID PASS") : "PAYMENT PENDING"}
+              {isPaid
+                ? (isCollected ? "COLLECTED" : "VALID PASS")
+                : isVoid
+                  ? (sale.status === 'refunded' ? "REFUNDED / VOID" : "CANCELLED")
+                  : "PAYMENT PENDING"}
             </h1>
             <p className="text-[10px] font-bold uppercase tracking-[0.3em] opacity-70">
               Security Verification
@@ -151,12 +161,15 @@ export default async function VerifyGatePass({ params }: VerifyGatePassProps) {
               <Package size={14} className="text-primary" /> Authorized Assets
             </h3>
             <div className="space-y-3">
-              {sale.sale_items?.map((item: any, idx: number) => (
-                <div key={idx} className="flex justify-between items-center py-2 border-b border-zinc-50 last:border-0">
-                  <span className="text-sm font-bold text-zinc-700 truncate max-w-[200px]">{item.auction.title}</span>
-                  <span className="text-[10px] font-black text-primary bg-primary/5 px-2 py-0.5 rounded">#{item.auction.lot_number}</span>
+              {activeItems.map((item: any, idx: number) => (
+                <div key={item.id || idx} className="flex justify-between items-center py-2 border-b border-zinc-50 last:border-0">
+                  <span className="text-sm font-bold text-zinc-700 truncate max-w-[200px]">{item.auction?.title || 'Lot'}</span>
+                  <span className="text-[10px] font-black text-primary bg-primary/5 px-2 py-0.5 rounded">#{item.auction?.lot_number ?? '—'}</span>
                 </div>
               ))}
+              {activeItems.length === 0 && (
+                <p className="text-xs font-bold text-rose-500 uppercase">No active assets authorized for release.</p>
+              )}
             </div>
           </div>
 

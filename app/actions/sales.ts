@@ -22,8 +22,28 @@ export async function bookPickupSlot(saleId: string, slotId: string) {
   return { success: true }
 }
 
-export async function updateSaleStatus(saleId: string, status: 'pending' | 'paid' | 'cancelled' | 'refunded') {
+async function verifyStaffUser() {
   const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Unauthorized' }
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', user.id)
+    .single()
+
+  if (profile?.role !== 'admin' && profile?.role !== 'logistics') {
+    return { error: 'Forbidden: staff access required' }
+  }
+  return { user, role: profile.role }
+}
+
+export async function updateSaleStatus(saleId: string, status: 'pending' | 'paid' | 'cancelled' | 'refunded') {
+  const authCheck = await verifyAdminUser()
+  if (authCheck.error) return { error: authCheck.error }
+
+  const supabase = createAdminClient()
   const shouldReleaseSlot = status === 'cancelled' || status === 'refunded'
   const { error } = await supabase
     .from('sales')
@@ -40,13 +60,28 @@ export async function updateSaleStatus(saleId: string, status: 'pending' | 'paid
   revalidatePath('/admin/sales')
   revalidatePath('/admin/logistics')
   revalidatePath(`/invoices/${saleId}`)
+  revalidatePath(`/gate-pass/${saleId}`)
+  revalidatePath(`/gate-pass/${saleId}/verify`)
   return { success: true }
 }
 
 export async function markAsCollected(saleId: string) {
-  const supabase = await createClient()
+  const authCheck = await verifyStaffUser()
+  if (authCheck.error) return { error: authCheck.error }
+
+  const supabase = createAdminClient()
+  const { data: existingSale, error: fetchErr } = await supabase
+    .from('sales')
+    .select('status')
+    .eq('id', saleId)
+    .single()
+
+  if (fetchErr || !existingSale) return { error: 'Invoice not found' }
+  if (existingSale.status !== 'paid') {
+    return { error: `Cannot release order with status "${existingSale.status}". Invoice must be paid.` }
+  }
+
   const { error } = await supabase.from('sales').update({ 
-    status: 'paid', // Must be paid to be collected
     collected_at: new Date().toISOString(),
     updated_at: new Date().toISOString() 
   }).eq('id', saleId)
@@ -63,7 +98,10 @@ export async function markAsCollected(saleId: string) {
 
 export async function generateEventInvoicesAction(eventId: string) {
     try {
-        const supabase = await createClient()
+        const authCheck = await verifyAdminUser()
+        if (authCheck.error) return { error: authCheck.error }
+
+        const supabase = createAdminClient()
         const { data, error } = await supabase.rpc('generate_event_invoices', {
             p_event_id: eventId
         })
