@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Upload, X, Loader2, Image as ImageIcon, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
+import { optimizeImageForUpload } from '@/lib/image-optimization'
 
 interface ImageUploadProps {
   onUpload: (urls: string[]) => void
@@ -25,13 +26,21 @@ export const ImageUpload = ({ onUpload, defaultValues = [] }: ImageUploadProps) 
       const uploadedUrls: string[] = [...images]
 
       for (const file of files) {
-        const fileExt = file.name.split('.').pop()
-        const fileName = `${Math.random()}.${fileExt}`
+        const optimizedFile = await optimizeImageForUpload(file)
+        const fileExt = optimizedFile.name.split('.').pop() || 'webp'
+        const uniqueId =
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(36).slice(2)}`
+        const fileName = `${uniqueId}.${fileExt}`
         const filePath = `${fileName}`
 
         const { error: uploadError } = await supabase.storage
           .from('auction-images')
-          .upload(filePath, file)
+          .upload(filePath, optimizedFile, {
+            contentType: optimizedFile.type || undefined,
+            cacheControl: '31536000',
+          })
 
         if (uploadError) throw uploadError
 

@@ -24,6 +24,7 @@ import Link from "next/link"
 import { useParams } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
 import { importLots } from "@/app/actions/lots"
+import { optimizeImageForUpload, getWebpFilename } from "@/lib/image-optimization"
 import {
   annotatePriceTiers,
   countAdjacentSimilarities,
@@ -263,7 +264,7 @@ export const AdvancedInventoryLoader = () => {
       setImportProgress({
         current: 0,
         total: selectedFiles.images.length,
-        phase: "Syncing photos to storage...",
+        phase: "Optimizing & syncing photos to storage...",
       })
 
       const imageUrlMap: Record<string, string[]> = {}
@@ -275,7 +276,6 @@ export const AdvancedInventoryLoader = () => {
 
         const lotNum = lotNumMatch[1]
         const folderPath = `${eventId}/${lotNum}`
-        const filePath = `${folderPath}/${file.name}`
 
         if (!folderCache[folderPath]) {
           const { data: existingFiles } = await supabase.storage
@@ -284,20 +284,33 @@ export const AdvancedInventoryLoader = () => {
           folderCache[folderPath] = existingFiles?.map((f: any) => f.name) || []
         }
 
-        const exists = folderCache[folderPath].includes(file.name)
-        if (!exists) {
-          const { error: uploadError } = await supabase.storage
-            .from('auction-images')
-            .upload(filePath, file, { upsert: true })
+        const expectedWebpName = getWebpFilename(file.name)
+        let finalFilePath = `${folderPath}/${expectedWebpName}`
 
-          if (uploadError) {
-            console.error(`UPLOAD ERROR for ${file.name}:`, uploadError)
+        if (!folderCache[folderPath].includes(expectedWebpName)) {
+          const optimizedFile = await optimizeImageForUpload(file)
+          finalFilePath = `${folderPath}/${optimizedFile.name}`
+
+          if (!folderCache[folderPath].includes(optimizedFile.name)) {
+            const { error: uploadError } = await supabase.storage
+              .from('auction-images')
+              .upload(finalFilePath, optimizedFile, {
+                upsert: true,
+                contentType: optimizedFile.type || undefined,
+                cacheControl: '31536000',
+              })
+
+            if (uploadError) {
+              console.error(`UPLOAD ERROR for ${optimizedFile.name}:`, uploadError)
+            } else {
+              folderCache[folderPath].push(optimizedFile.name)
+            }
           }
         }
 
         const {
           data: { publicUrl },
-        } = supabase.storage.from('auction-images').getPublicUrl(filePath)
+        } = supabase.storage.from('auction-images').getPublicUrl(finalFilePath)
         if (!imageUrlMap[lotNum]) imageUrlMap[lotNum] = []
         imageUrlMap[lotNum].push(publicUrl)
 
