@@ -9,27 +9,51 @@ function escapeHtml(text: string): string {
 
 export interface CampaignTemplateParams {
   firstName: string
+  fullName?: string
+  email?: string
   eyebrow?: string
   headline: string
   body: string
+  previewText?: string
   ctaLabel?: string
   ctaUrl?: string
   imageUrl?: string
+  holidayGarland?: boolean
   siteUrl?: string
+}
+
+export function interpolateCampaignText(
+  text: string,
+  vars: { firstName: string; fullName?: string; email?: string }
+): string {
+  const safeFirst = vars.firstName.trim() || 'Valued Bidder'
+  const safeFull = (vars.fullName || '').trim() || safeFirst
+  const safeEmail = (vars.email || '').trim()
+
+  return text
+    .replace(/\{first_name\}/gi, safeFirst)
+    .replace(/\{full_name\}/gi, safeFull)
+    .replace(/\{email\}/gi, safeEmail)
 }
 
 export function campaignEmailTemplate({
   firstName,
+  fullName,
+  email,
   eyebrow,
   headline,
   body,
+  previewText,
   ctaLabel,
   ctaUrl,
   imageUrl,
+  holidayGarland = false,
   siteUrl = 'https://virginialiquidation.com',
 }: CampaignTemplateParams): string {
-  const safeName = firstName.trim() || 'Valued Bidder'
-  const interpolatedBody = body.replace(/\{first_name\}/gi, safeName)
+  const vars = { firstName, fullName, email }
+  const interpolatedBody = interpolateCampaignText(body, vars)
+  const interpolatedHeadline = interpolateCampaignText(headline.trim(), vars)
+
   const paragraphsHtml = interpolatedBody
     .split(/\n{2,}/)
     .map((para) => para.trim())
@@ -41,10 +65,13 @@ export function campaignEmailTemplate({
     .join('')
 
   const safeEyebrow = eyebrow?.trim() ? escapeHtml(eyebrow.trim()) : ''
-  const safeHeadline = escapeHtml(headline.trim())
+  const safeHeadline = escapeHtml(interpolatedHeadline)
   const safeCtaLabel = ctaLabel?.trim() ? escapeHtml(ctaLabel.trim()) : ''
   const safeCtaUrl = ctaUrl?.trim() || ''
   const safeImageUrl = imageUrl?.trim() || ''
+  const safePreviewText = previewText?.trim()
+    ? escapeHtml(interpolateCampaignText(previewText.trim(), vars))
+    : ''
 
   return `<!DOCTYPE html>
 <html>
@@ -53,13 +80,29 @@ export function campaignEmailTemplate({
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 </head>
 <body style="margin:0;padding:0;background-color:#f4f4f5;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+  ${
+    safePreviewText
+      ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${safePreviewText}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;</div>`
+      : ''
+  }
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f4f5;padding:32px 16px;">
     <tr>
       <td align="center">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background-color:#ffffff;border-radius:18px;border:1px solid #e4e4e7;overflow:hidden;">
+          ${
+            holidayGarland
+              ? `<tr>
+            <td style="background-color:#ffffff;padding:0;text-align:center;">
+              <img src="https://xiqvzoedklamiwpgizfy.supabase.co/storage/v1/object/public/auction-images/images/holiday-garland.png?v=6" alt="Happy Holidays" width="600" style="display:block;width:100%;height:auto;border:0;" />
+            </td>
+          </tr>`
+              : `<tr>
+            <td style="background-color:#049A9E;height:4px;font-size:0;line-height:0;">&nbsp;</td>
+          </tr>`
+          }
           <tr>
-            <td style="background-color:#0B2B53;padding:28px 32px;text-align:center;">
-              <img src="https://xiqvzoedklamiwpgizfy.supabase.co/storage/v1/object/public/auction-images/images/logo-virginia-white.png" alt="Virginia Liquidation" width="170" style="display:block;margin:0 auto;border:0;" />
+            <td style="background-color:#ffffff;padding:${holidayGarland ? '8px 32px 24px 32px' : '26px 32px'};text-align:center;border-bottom:1px solid #f4f4f5;">
+              <img src="https://xiqvzoedklamiwpgizfy.supabase.co/storage/v1/object/public/auction-images/images/logo-virginia-white.png" alt="Virginia Liquidation" width="180" style="display:block;margin:0 auto;border:0;" />
             </td>
           </tr>
           ${

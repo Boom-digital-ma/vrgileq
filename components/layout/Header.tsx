@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { usePathname } from "next/navigation";
 import { toast } from "sonner";
+import { HolidayGarland } from "./HolidayGarland";
 
 interface HeaderProps {
   minimal?: boolean;
@@ -30,6 +31,7 @@ export default function Header({ minimal = false }: HeaderProps) {
   const [announcement, setAnnouncement] = useState<string | null>(null);
   const [announcementPopupText, setAnnouncementPopupText] = useState<string | null>(null);
   const [announcementLink, setAnnouncementLink] = useState<string | null>(null);
+  const [holidayModeEnabled, setHolidayModeEnabled] = useState(false);
   const [isAnnouncementPopupOpen, setIsAnnouncementPopupOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   
@@ -111,17 +113,35 @@ export default function Header({ minimal = false }: HeaderProps) {
     const fetchSettings = async () => {
       const { data: settings } = await supabase
         .from('site_settings')
-        .select('global_announcement, announcement_text, announcement_link')
+        .select('global_announcement, announcement_text, announcement_link, holiday_mode_enabled')
         .eq('id', 'global')
         .maybeSingle();
       
       if (!isMounted) return;
-      if (settings?.global_announcement) setAnnouncement(settings.global_announcement);
-      if (settings?.announcement_text) setAnnouncementPopupText(settings.announcement_text);
-      if (settings?.announcement_link) setAnnouncementLink(settings.announcement_link);
+      if (settings) {
+        setAnnouncement(settings.global_announcement || null);
+        setAnnouncementPopupText(settings.announcement_text || null);
+        setAnnouncementLink(settings.announcement_link || null);
+        setHolidayModeEnabled(Boolean(settings.holiday_mode_enabled));
+      }
     };
     
     fetchSettings();
+
+    const settingsChannel = supabase
+      .channel('public:site_settings:header')
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'site_settings', filter: 'id=eq.global' },
+        (payload: any) => {
+          if (!isMounted || !payload?.new) return;
+          setAnnouncement(payload.new.global_announcement || null);
+          setAnnouncementPopupText(payload.new.announcement_text || null);
+          setAnnouncementLink(payload.new.announcement_link || null);
+          setHolidayModeEnabled(Boolean(payload.new.holiday_mode_enabled));
+        }
+      )
+      .subscribe();
 
     const handleScroll = () => {
         if (isMounted) setScrolled(window.scrollY > 10);
@@ -131,6 +151,7 @@ export default function Header({ minimal = false }: HeaderProps) {
     return () => {
       isMounted = false;
       window.removeEventListener("scroll", handleScroll);
+      supabase.removeChannel(settingsChannel);
     };
   }, [supabase]);
 
@@ -156,7 +177,8 @@ export default function Header({ minimal = false }: HeaderProps) {
     const actionLabel = isProfilePage ? 'Browse Auctions' : (isSignIn ? 'Create Account' : 'Sign In');
 
     return (
-      <header className="border-b border-zinc-100 bg-white py-4 print:hidden">
+      <header className={cn("relative border-b border-zinc-100 bg-white print:hidden", holidayModeEnabled ? "pt-9 pb-3.5" : "py-4")}>
+        {holidayModeEnabled && <HolidayGarland variant="header" />}
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6">
           <Link href="/" className="relative h-8 w-32 shrink-0 transition-opacity hover:opacity-80 md:h-9 md:w-40">
             <Image
@@ -222,53 +244,52 @@ export default function Header({ minimal = false }: HeaderProps) {
 
   return (
     <>
-      {/* Grouped Sticky Container for Announcement + Menu */}
-      <div className="sticky top-0 z-50 w-full print:hidden">
-        {/* Announcement Bar */}
-        {announcement && (
-            <div className="bg-primary text-white py-2 border-b border-black/10 overflow-hidden shadow-sm">
-                <div className="mx-auto flex max-w-7xl px-6 items-center justify-center gap-3 flex-wrap text-center">
-                    <p className="text-xs md:text-[13px] font-bold tracking-tight text-white flex items-center gap-2">
-                        <span className="h-2 w-2 bg-white rounded-full animate-pulse shrink-0" />
-                        {announcement}
-                    </p>
-                    {announcementPopupText ? (
-                        <button 
-                            type="button"
-                            onClick={() => setIsAnnouncementPopupOpen(true)}
-                            className="px-2.5 py-0.5 rounded-full bg-white/20 hover:bg-white hover:text-secondary text-[10px] font-bold uppercase tracking-wider text-white transition-colors cursor-pointer shrink-0"
-                        >
-                            Details
-                        </button>
-                    ) : announcementLink ? (
-                        <Link
-                            href={announcementLink} 
-                            className="px-2.5 py-0.5 rounded-full bg-white/20 hover:bg-white hover:text-secondary text-[10px] font-bold uppercase tracking-wider text-white transition-colors shrink-0"
-                        >
-                            Details
-                        </Link>
-                    ) : (
-                        <Link 
-                            href="/#events" 
-                            className="px-2.5 py-0.5 rounded-full bg-white/20 hover:bg-white hover:text-secondary text-[10px] font-bold uppercase tracking-wider text-white transition-colors shrink-0"
-                        >
-                            Details
-                        </Link>
-                    )}
-                </div>
-            </div>
-        )}
+      {/* Announcement Bar (non-sticky: scrolls away naturally) */}
+      {announcement && (
+          <div className="bg-primary text-white py-2 border-b border-black/10 overflow-hidden shadow-sm print:hidden">
+              <div className="mx-auto flex max-w-7xl px-6 items-center justify-center gap-3 flex-wrap text-center">
+                  <p className="text-xs md:text-[13px] font-bold tracking-tight text-white flex items-center gap-2">
+                      <span className="h-2 w-2 bg-white rounded-full animate-pulse shrink-0" />
+                      {announcement}
+                      <span className="h-2 w-2 bg-white rounded-full animate-pulse shrink-0" />
+                  </p>
+                  {announcementPopupText?.trim() ? (
+                      <button 
+                          type="button"
+                          onClick={() => setIsAnnouncementPopupOpen(true)}
+                          className="px-2.5 py-0.5 rounded-full bg-white/20 hover:bg-white hover:text-secondary text-[10px] font-bold uppercase tracking-wider text-white transition-colors cursor-pointer shrink-0"
+                      >
+                          Details
+                      </button>
+                  ) : announcementLink?.trim() ? (
+                      <Link
+                          href={announcementLink.trim()} 
+                          className="px-2.5 py-0.5 rounded-full bg-white/20 hover:bg-white hover:text-secondary text-[10px] font-bold uppercase tracking-wider text-white transition-colors shrink-0"
+                      >
+                          Details
+                      </Link>
+                  ) : null}
+              </div>
+          </div>
+      )}
 
+      {/* Sticky Main Navigation */}
+      <div className="sticky top-0 z-50 w-full print:hidden">
         {/* Main Navigation */}
         <header 
             suppressHydrationWarning
             className={cn(
-                "w-full transition-all duration-300 ease-in-out border-b",
+                "relative w-full transition-all duration-300 ease-in-out border-b",
                 scrolled 
-                    ? "bg-white/90 backdrop-blur-md border-zinc-200 py-3 shadow-sm" 
-                    : "bg-white border-zinc-100 py-5"
+                    ? holidayModeEnabled
+                        ? "bg-white/95 backdrop-blur-md border-zinc-200 pt-9 pb-3 shadow-sm"
+                        : "bg-white/90 backdrop-blur-md border-zinc-200 py-3 shadow-sm"
+                    : holidayModeEnabled
+                        ? "bg-white border-zinc-100 pt-10 pb-4"
+                        : "bg-white border-zinc-100 py-5"
             )}
         >
+            {holidayModeEnabled && <HolidayGarland variant="header" />}
             <div className="mx-auto flex max-w-7xl items-center justify-between px-6">
                 {/* Logo */}
                 <Link href="/" className="relative h-8 w-20 md:h-10 md:w-48 transition-opacity hover:opacity-80 shrink-0">

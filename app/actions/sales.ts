@@ -607,7 +607,10 @@ function escapeCsvCell(val: unknown): string {
   return str
 }
 
-export async function exportSalesCsvAction(statusFilter?: string) {
+export async function exportSalesCsvAction(
+  statusFilter?: string,
+  options?: { eventId?: string; bidderId?: string }
+) {
   try {
     const authCheck = await verifyAdminUser()
     if (authCheck.error) return { error: authCheck.error }
@@ -638,6 +641,12 @@ export async function exportSalesCsvAction(statusFilter?: string) {
 
     if (statusFilter && statusFilter !== 'all') {
       query = query.eq('status', statusFilter)
+    }
+    if (options?.eventId) {
+      query = query.eq('event_id', options.eventId)
+    }
+    if (options?.bidderId) {
+      query = query.eq('winner_id', options.bidderId)
     }
 
     const { data: rows, error } = await query

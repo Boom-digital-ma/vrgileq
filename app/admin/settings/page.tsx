@@ -24,6 +24,7 @@ import { cn, calculateNextIncrement } from "@/lib/utils"
 import { toast } from "sonner"
 import { CategoryList } from "@/components/admin/CategoryList"
 import { UserList } from "@/components/admin/UserList"
+import { HolidayGarland } from "@/components/layout/HolidayGarland"
 import { applyBiddingDefaultsToUnbidLots } from "@/app/actions/lots"
 
 type SettingsTabId = "financials" | "bidding" | "security" | "communications" | "categories" | "team"
@@ -45,6 +46,7 @@ interface SettingsDraft {
   global_announcement: string
   announcement_link: string
   announcement_text: string
+  holiday_mode_enabled: boolean
 }
 
 const TAB_FIELD_KEYS: Record<Exclude<SettingsTabId, "categories" | "team">, (keyof SettingsDraft)[]> = {
@@ -63,6 +65,7 @@ const TAB_FIELD_KEYS: Record<Exclude<SettingsTabId, "categories" | "team">, (key
     "global_announcement",
     "announcement_link",
     "announcement_text",
+    "holiday_mode_enabled",
   ],
 }
 
@@ -88,6 +91,7 @@ function toDraft(settings: any): SettingsDraft {
     global_announcement: settings?.global_announcement || "",
     announcement_link: settings?.announcement_link || "",
     announcement_text: settings?.announcement_text || "",
+    holiday_mode_enabled: Boolean(settings?.holiday_mode_enabled),
   }
 }
 
@@ -759,6 +763,67 @@ export default function SettingsPage() {
               {/* COMMUNICATIONS TAB */}
               {activeTab === "communications" && (
                 <>
+                  {/* Holiday / Christmas Mode Card */}
+                  <div
+                    className={cn(
+                      "rounded-2xl border p-5 shadow-sm transition-all space-y-4",
+                      draft.holiday_mode_enabled
+                        ? "bg-teal-50/40 border-primary/40"
+                        : "bg-white border-zinc-200"
+                    )}
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <Sparkles size={15} className="text-amber-500" />
+                          <h2 className="text-sm font-black uppercase tracking-tight text-zinc-900">
+                            Holiday Ornaments Garland
+                          </h2>
+                          {draft.holiday_mode_enabled && (
+                            <span className="px-2 py-0.5 rounded-md bg-primary text-white text-[9px] font-black uppercase tracking-wider">
+                              Active Live
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-zinc-500">
+                          Displays stylish hanging Nordic baubles &amp; gold stars across the top of the public header (and pre-enables it in Email Campaigns). Turn off anytime in one click.
+                        </p>
+                      </div>
+                      <ToggleSwitch
+                        checked={draft.holiday_mode_enabled}
+                        onChange={(v) => updateField("holiday_mode_enabled", v)}
+                      />
+                    </div>
+
+                    {/* Full-width Header Live Preview */}
+                    <div className="relative rounded-xl bg-white border border-zinc-200/80 overflow-hidden">
+                      {draft.holiday_mode_enabled && <HolidayGarland variant="header" />}
+                      <div
+                        className={cn(
+                          "px-5 flex items-center justify-between gap-4 transition-all",
+                          draft.holiday_mode_enabled ? "pt-10 pb-3.5" : "py-4"
+                        )}
+                      >
+                        <div className="h-8 w-36 shrink-0">
+                          <img
+                            src="/images/logo-virginia-transparent.png"
+                            alt="Virginia Liquidation Preview"
+                            className="h-full w-full object-contain object-left"
+                          />
+                        </div>
+                        <div className="hidden sm:flex items-center gap-4 text-[10px] font-bold text-zinc-400">
+                          <span>Auctions</span>
+                          <span>How It Works</span>
+                          <span>Pickup</span>
+                          <span>Contact</span>
+                        </div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 shrink-0">
+                          {draft.holiday_mode_enabled ? "Holiday ornaments ON" : "Standard header"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
                   {/* Support & Analytics */}
                   <div className="bg-white border border-zinc-200 rounded-2xl p-5 shadow-sm space-y-4">
                     <div className="border-b border-zinc-100 pb-3.5">

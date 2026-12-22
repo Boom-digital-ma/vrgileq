@@ -174,6 +174,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             meta: { label: "Users" }
         },
         {
+            name: "email_campaigns",
+            list: "/admin/campaigns",
+            meta: { label: "Email Campaigns" }
+        },
+        {
             name: "site_settings",
             list: "/admin/settings",
             meta: { label: "System Settings" }

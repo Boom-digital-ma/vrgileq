@@ -31,8 +31,8 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useMemo, useState } from "react"
+import Link from "next/link"
 import { Modal, ConfirmModal } from "./Modal"
-import { EmailCampaignModal } from "./EmailCampaignModal"
 import { adminCreateUser, adminUpdateUser } from "@/app/actions/users"
 import { toast } from "sonner"
 import {
@@ -190,7 +190,6 @@ export const UserList = ({
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
-  const [isCampaignOpen, setIsCampaignOpen] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [selectedProfile, setSelectedProfile] = useState<any>(null)
   const [loading, setLoading] = useState(false)
@@ -360,13 +359,12 @@ export const UserList = ({
         </div>
         <div className="flex items-center gap-2 self-start sm:self-auto">
           {!isTeam && (
-            <button
-              type="button"
-              onClick={() => setIsCampaignOpen(true)}
+            <Link
+              href="/admin/campaigns"
               className="bg-white hover:bg-zinc-50 text-zinc-800 border border-zinc-200 px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm active:scale-95 transition-all flex items-center gap-1.5"
             >
-              <Mail size={14} className="text-primary" /> Email Campaign
-            </button>
+              <Mail size={14} className="text-primary" /> Email Campaigns
+            </Link>
           )}
           <button
             onClick={() => setIsCreateOpen(true)}
@@ -904,14 +902,6 @@ export const UserList = ({
           )}
         </div>
       </div>
-
-      {/* EMAIL CAMPAIGN MODAL (Customers view) */}
-      {!isTeam && (
-        <EmailCampaignModal
-          isOpen={isCampaignOpen}
-          onClose={() => setIsCampaignOpen(false)}
-        />
-      )}
 
       {/* CREATE MODAL */}
       <Modal

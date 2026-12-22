@@ -13,7 +13,8 @@ import {
   FileText,
   Truck,
   Globe,
-  Loader2
+  Loader2,
+  Mail
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -91,6 +92,13 @@ export const AdminSider = ({ isOpen, onClose }: { isOpen?: boolean, onClose?: ()
       roles: ["admin"],
       items: [
         { label: "Customers", route: "/admin/users", icon: UsersIcon, roles: ["admin"] },
+      ]
+    },
+    {
+      label: "Marketing",
+      roles: ["admin"],
+      items: [
+        { label: "Email Campaigns", route: "/admin/campaigns", icon: Mail, roles: ["admin"] },
       ]
     }
   ]
